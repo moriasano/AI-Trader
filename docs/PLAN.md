@@ -28,6 +28,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Options guidance** | High-level: put vs call; maybe suggested expiry. Not super specific to start. | Planned |
 | **Prediction tracking** | At end date, compare outcome to prediction; show right/wrong indicator. | Planned |
 | **Dynamic ticker input** | Single field with integrated autocomplete (TODO in app.py). | TODO |
+| **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
+| **Self-improving (Phases A+B)** | Features at creation, Advanced shows them; archive/log. Phase C/D (resolve, accuracy as feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial |
 
 ---
 
@@ -89,11 +91,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Phase 1 — Scaffold + data:** Project setup (Python, Streamlit, yfinance), fetch/store historic data for symbols. *(We may revisit later.)*
 - **Phase 2 — First prediction model:** Per-symbol classifier (sklearn RandomForest); put vs call + 0–100% confidence; 1‑month horizon; 6 months min data; model cache with retrain when new data; Streamlit "Get prediction" with status feedback.
 
-**Completed (UI enhancement)**
-- **Predictions table** — Main page is the table. Compact ticker bar at top; Get prediction fetches if needed, predicts, auto-adds to table. Table columns: Prediction (symbol + date range, large symbol / smaller dates), Days left, Initial, Updated (green = more confident in original, red = less confident or flipped; score [-1,1] relative to original), Action (Advanced | Remove).
-- **View modal** — Price chart, OHLC in expander, **confidence-over-time** line chart (avg confidence per day from `prediction_snapshots`).
-- **Refresh** — Button at bottom re-fetches data for all symbols and reruns so Updated predictions and snapshots refresh.
-- **Persistence** — `tracked_predictions` (id, symbol, recommendation, confidence, created_at, end_date, horizon); `prediction_snapshots` (prediction_id, timestamp, confidence, direction) for daily-average graph.
+**Completed (UI + self-improving A/B)**  
+- Predictions table (ticker, Timeframe, Get prediction, table with Advanced | Archive | Remove, Updated bubble). View modal: chart, OHLC, confidence-over-time, features at prediction time. Footer: Log + Refresh. Archive/Log with confirmations. See [HANDOFF-UI.md](HANDOFF-UI.md) and [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 
 **Next**
 1. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).
@@ -114,7 +113,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 ### 5.1 Future / later (notes only)
 
 - **Train model with live news (TODO):** Use live news to train the prediction model. Even a single number (e.g. good press / bad press as a percent) as an extra feature would help. Way later; keep in mind.
-- **Use predictions-over-time to improve accuracy (TODO):** Use the predictions-over-time table (and resolved outcomes) to improve prediction accuracy. **Plan:** See [docs/SELF-IMPROVING-PLAN.md](SELF-IMPROVING-PLAN.md) for the full proposal: store features per prediction, archive + log, resolve past-due, then use per-symbol / per-symbol-horizon / global accuracy as optional model features.
+- **Use predictions-over-time to improve accuracy (TODO):** See [docs/HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md): resolve past-due, then accuracy module + optional accuracy features in model.
 - **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a "good/bad publicity" score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
 - **Options chain:** Display strikes/expiries from Yahoo or similar as a follow-up to high-level options guidance.
 - **Export watchlist (TODO):** Export predictions table to CSV (or copy to clipboard) for records.
@@ -130,7 +129,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 **Requirement:** Every component, feature, and non-trivial module must be **well documented**. This helps future agents (and you) understand what is happening and how pieces connect.
 
 - **Code:** Docstrings for modules, classes, and public functions (what they do, main args, return value). Inline comments for non-obvious logic.
-- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-ML.md (ML/prediction optimization); use them to avoid duplicating detail in README or PLAN.
+- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-ML.md (ML), docs/HANDOFF-SELF-IMPROVING.md (archive/log, resolve, accuracy-as-feature); use them to avoid duplicating detail in README or PLAN.
 - **Features:** When adding a feature, document it briefly (e.g. in README or a `docs/` file): what it does, how it fits in, and how to use it from the UI.
 - **Living plan:** When scope or decisions change, update docs/PLAN.md and the changelog (§7).
 
@@ -166,6 +165,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Self-improving backend (Phase A + B):** DB: features_json, feature_set_version, archived, archived_at on tracked_predictions; get_prediction returns features (4 dp) + feature_set_version; add_tracked_prediction persists them; list_tracked_predictions returns only active; list_archived_predictions, archive_prediction, get_tracked_prediction. See SELF-IMPROVING-PLAN §7 and implementation status table. |
 | 2025-02-05 | **Self-improving UI (Phase A + B):** Advanced modal shows Features at prediction time + feature set version; Archive button (confirm when pre-expiry), Remove with confirm; Log button + Log modal (paginated, Restore, Delete with confirm). db: restore_prediction(). scripts/README.md added. |
 | 2025-02-05 | **Checkpoint:** docs/CHECKPOINT.md for resuming (current state, next = front-end/visual tweaks). SELF-IMPROVING-PLAN.md §8: remaining work (what app still can't do) documented. |
+| 2025-02-05 | **Doc cleanup:** CHECKPOINT merged into self-improving doc. SELF-IMPROVING-PLAN renamed to HANDOFF-SELF-IMPROVING.md (handoff format); CHECKPOINT.md removed. PLAN §2/§6/§8 and README/HANDOFF-UI/HANDOFF-ML updated; dedup and consistent handoff links. |
 
 ---
 
@@ -174,9 +174,9 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 - **Before building a feature:** Check docs/PLAN.md for current scope and decisions.
 - **When something is decided:** Update the relevant section and add a short line to §7 (changelog).
 - **When in doubt:** Prefer asking in chat and then updating the plan with the answer.
-- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI work see docs/HANDOFF-UI.md; for ML/prediction optimization see docs/HANDOFF-ML.md.
-- **Resuming work:** See docs/CHECKPOINT.md for current state, what’s done, and what’s next (including link to self-improvement remaining work in SELF-IMPROVING-PLAN.md §8).
+- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI see docs/HANDOFF-UI.md; for ML see docs/HANDOFF-ML.md; for self-improving (archive, resolve, accuracy) see docs/HANDOFF-SELF-IMPROVING.md.
+- **Resuming work:** See docs/HANDOFF-SELF-IMPROVING.md § Checkpoint for current state and §7 Remaining work.
 
 ---
 
-*Last updated: 2025-02-05 (refactor: PLAN → docs/, app logic → ai_trader)*
+*Last updated: 2025-02-05 (doc cleanup: HANDOFF-SELF-IMPROVING, checkpoint merged)*

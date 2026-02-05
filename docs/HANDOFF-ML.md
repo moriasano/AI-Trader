@@ -38,7 +38,7 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 1. **Model optimization (main)** — Improve accuracy: try more/different features, tune hyperparameters (depth, n_estimators), or change model type. Use resolved outcomes (once prediction tracking exists) to evaluate.
 2. **Default training window 1 year** — Increase `MIN_TRAINING_DAYS` to ~252; update any “6 months” messaging in app_logic or UI.
 3. **Multiple horizons** — Done: 1w, 2w, 1mo, 2mo, 3mo in labels/train/predict and UI dropdown. Optional: per-horizon threshold or more horizons.
-4. **Use predictions-over-time for accuracy** — Once we have resolved outcomes, use them to backtest, tune thresholds, or retrain (approach TBD).
+4. **Use predictions-over-time for accuracy** — Resolve past-due predictions, then add accuracy module and optional accuracy features. See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) §7.
 5. **Live news / sentiment (later)** — Add a single “good/bad press” style feature (e.g. percent) as extra model input; no commitment to source yet.
 
 ---

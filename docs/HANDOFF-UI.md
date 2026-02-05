@@ -1,6 +1,6 @@
 # AI Trader — UI handoff
 
-**When to use this doc:** UI work or onboarding. For full scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md). **For ML / prediction optimization see [HANDOFF-ML.md](HANDOFF-ML.md).**
+**When to use this doc:** UI work or onboarding. For full scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md). **For ML see [HANDOFF-ML.md](HANDOFF-ML.md). For archive/log and self-improving pipeline see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).**
 
 **Build order:** UI enhancement is done. Next (UI): dynamic ticker input (TODO), prediction tracking (outcome), options guidance. Then model optimization (see HANDOFF-ML.md).
 
@@ -26,10 +26,10 @@
 - Always relative to the **original** prediction (we never change it). Score on [-1, 1]: PUT = negative (e.g. -0.7), CALL = positive (e.g. 0.65). **Green** = updated is *more* confident in the original (alignment delta &gt; 0). **Red** = updated is *less* confident in the original, or direction flipped (PUT↔CALL). **White** = negligible change. Intensity by size of alignment delta.
 
 **Data**  
-- **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, resolved_at, outcome, features_json, feature_set_version, archived, archived_at.  
-- **prediction_snapshots:** one row per recalculation; aggregated by day for the graph.  
-- **DB:** add_tracked_prediction (accepts optional features_dict, feature_set_version), list_tracked_predictions (active only), list_archived_predictions, archive_prediction(id), restore_prediction(id), get_tracked_prediction(id), delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day.  
-- **Self-improving (Phase A + B):** Backend and UI done: features at creation, Advanced modal features display, Archive/Remove with confirmations, Log modal (paginated, Restore, Delete). See [SELF-IMPROVING-PLAN.md](SELF-IMPROVING-PLAN.md) implementation status.
+- **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived, archived_at, resolved_at, outcome.  
+- **prediction_snapshots:** per recalculation; daily agg for confidence graph.  
+- **DB:** add_tracked_prediction (optional features_dict, feature_set_version), list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction, delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day.  
+- **Archive/Log and self-improving:** See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 
 ---
 

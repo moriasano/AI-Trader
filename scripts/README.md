@@ -1,6 +1,6 @@
 # Scripts
 
-Helper scripts for development and testing. Run from the **project root**.
+Helper scripts for development and testing. Run from the **project root**. For self-improving context see [docs/HANDOFF-SELF-IMPROVING.md](../docs/HANDOFF-SELF-IMPROVING.md).
 
 ## test_self_improving_backend.py
 

@@ -5,8 +5,11 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 **Goal (for contributors and agents):** Improve the quality of those suggestions over time. The system is designed to (1) monitor every prediction vs outcome and store accuracy historically, (2) use that history as a feature for the model so it can self-improve, and (3) later scan the options chain and surface the most promising ideas—and eventually rank by opportunity size so suggestions stay relevant to your portfolio. All of this is local and non-custodial; no order execution.
 
 - **Scope and roadmap:** [docs/PLAN.md](docs/PLAN.md)
-- **UI work:** [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md) (current UI, what’s left, key files)
-- **ML / prediction work:** [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md) (model, features, tuning, what to optimize)
+- **UI:** [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md) — layout, table, key files
+- **ML / prediction:** [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md) — model, features, tuning
+- **Self-improving:** [docs/HANDOFF-SELF-IMPROVING.md](docs/HANDOFF-SELF-IMPROVING.md) — archive/log, resolve, accuracy-as-feature
+
+**For agents:** Before changing UI, model, or self-improving behavior, open the matching handoff and docs/PLAN.md for current scope and remaining work.
 
 ---
 
@@ -45,7 +48,7 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 | `ai_trader/app_logic.py` | Business logic: refresh_watchlist_cache, create_prediction, refresh_data_for_symbols |
 | `ai_trader/ui/` | Display helpers: formatting (date range, bubble CSS), build_prediction_display_rows for table |
 | `ai_trader/symbols.py` | Common tickers for UI autocomplete |
-| `docs/PLAN.md` | Living plan (scope, phases, TODOs) |
+| `docs/` | PLAN.md (scope, phases), HANDOFF-UI.md, HANDOFF-ML.md, HANDOFF-SELF-IMPROVING.md |
 | `tests/` | Unit tests (data, DB, model) |
 
 **Local DB:** `ai_trader_local.db` is created next to the project when you first fetch data. It’s **gitignored** so you can keep it locally without committing.
