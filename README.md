@@ -25,7 +25,7 @@ See **PLAN.md** for scope, phases, and decisions.
    streamlit run app.py
    ```
 
-   Open the URL shown (e.g. http://localhost:8501). Phase 1 UI: enter a ticker (or pick from the list), click **Fetch data** to load historic prices; they’re cached locally.
+   Open the URL shown (e.g. http://localhost:8501). Enter a ticker (or pick from the list), then: **Get prediction** — put/call + confidence (1-month horizon); needs at least 6 months of data. **Fetch data** — load historic prices; they’re cached locally.
 
 ---
 
@@ -36,9 +36,10 @@ See **PLAN.md** for scope, phases, and decisions.
 | `app.py` | **Single entry point** — run with `streamlit run app.py` |
 | `ai_trader/` | Main package |
 | `ai_trader/data/` | Fetch (yfinance) and store (SQLite cache) |
+| `ai_trader/model/` | Phase 2: per-symbol prediction (features, labels, train, predict) |
 | `ai_trader/db.py` | Local SQLite DB path and schema (price cache + tracked predictions) |
 | `ai_trader/symbols.py` | Common tickers for UI autocomplete |
-| `tests/` | Bare-bones unit tests |
+| `tests/` | Unit tests (data, DB, model) |
 
 **Local DB:** `ai_trader_local.db` is created next to the project when you first fetch data. It’s **gitignored** so you can keep it locally without committing.
 
@@ -51,4 +52,4 @@ pip install -r requirements.txt
 pytest tests/ -v
 ```
 
-Tests use a temporary DB (they don’t touch your real `ai_trader_local.db`). The fetch test may skip if the network or Yahoo is unavailable.
+Tests use a temporary DB (they don’t touch your real `ai_trader_local.db`). Model tests use a temp model cache. The fetch test may skip if the network or Yahoo is unavailable.

@@ -2,6 +2,7 @@
 *.db
 data/local/
 ai_trader_local.db
+.model_cache/
 
 # Python
 __pycache__/

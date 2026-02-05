@@ -8,13 +8,14 @@ Then open the URL (e.g. http://localhost:8501) in your browser.
 
 import streamlit as st
 from ai_trader.data import fetch_historic_prices, get_cached_prices, cache_prices, ensure_db
-from ai_trader.symbols import COMMON_SYMBOLS, search_symbols
+from ai_trader.symbols import search_symbols
+from ai_trader.model import get_prediction
 
 st.set_page_config(page_title="AI Trader", layout="centered")
 ensure_db()
 
 st.title("AI Trader")
-st.caption("Phase 1: data layer. Enter a ticker to fetch and view historic prices.")
+st.caption("Phase 2: data + prediction. Enter a ticker to fetch data and get put/call + confidence.")
 
 # Single text field with dropdown autocomplete: type to filter, or pick a suggestion
 st.session_state.setdefault("ticker_input", "")
@@ -43,6 +44,29 @@ symbol = (st.session_state.get("ticker_input", "") or "").strip().upper()
 if not symbol:
     st.info("Enter a ticker above; suggestions appear as you type.")
     st.stop()
+
+# --- Get prediction (Phase 2) ---
+if st.button("Get prediction"):
+    with st.status("Prediction in progress", expanded=True) as status:
+        step = st.empty()
+        def report(msg: str) -> None:
+            step.write(msg)
+        result = get_prediction(symbol, horizon="1mo", status_callback=report)
+        if result:
+            status.update(label="Done!", state="complete")
+            step.write("")
+            d = result["direction"]
+            c = result["confidence"]
+            st.success(f"**{d.upper()}** — {c}% confidence (1‑month horizon)")
+        else:
+            status.update(label="Could not get prediction", state="error")
+            step.write("")
+            st.error(
+                f"Not enough data for {symbol}. Need at least 6 months of history. "
+                "Click **Fetch data** first, then try again."
+            )
+
+st.divider()
 
 if st.button("Fetch data"):
     with st.spinner("Fetching..."):

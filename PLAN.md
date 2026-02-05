@@ -87,13 +87,13 @@ Build a **local** AI/ML app that:
 
 **Completed**
 - **Phase 1 — Scaffold + data:** Project setup (Python, Streamlit, yfinance), fetch/store historic data for symbols. *(We may revisit later.)*
+- **Phase 2 — First prediction model:** Per-symbol classifier (sklearn RandomForest); put vs call + 0–100% confidence; 1‑month horizon; 6 months min data; model cache with retrain when new data; Streamlit "Get prediction" with status feedback.
 
 **Planned**
-1. **First prediction model** — For a given stock: put vs call + confidence; app picks time frame.
-2. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-3. **Watchlist (tracked predictions)** — When user gets a prediction, add it to watchlist; persist and display list.
-4. **Prediction tracking** — For each watchlist item: compare outcome to prediction; compute right/wrong.
-5. **UI** — Streamlit: tab/section to enter stock & get prediction; stock graph; watchlist with correctness indicator. Options chain later.
+1. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+2. **Watchlist (tracked predictions)** — When user gets a prediction, add it to watchlist; persist and display list.
+3. **Prediction tracking** — For each watchlist item: compare outcome to prediction; compute right/wrong.
+4. **UI** — Streamlit: tab/section to enter stock & get prediction; stock graph; watchlist with correctness indicator. Options chain later.
 
 Phases can overlap or be reordered.
 
@@ -127,6 +127,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Documentation:** Added §6 — every component/feature must be well documented (docstrings, README/docs, feature docs, PLAN.md updates). Helps future agents and human understanding. §8: handoff note for dev agents (start Phase 1, document as you go). |
 | 2025-02-05 | **Future note (§5.1):** News/sentiment as model input (good/bad publicity as %) — way later; TODO to keep in mind. UI: single ticker field with dropdown autocomplete (no separate text + dropdown). |
 | 2025-02-05 | **Phase 1 marked done.** §5: added “Completed” list (Phase 1 — Scaffold + data); remaining phases renumbered as planned. |
+| 2025-02-05 | **Phase 2 done.** First prediction model: per-symbol RandomForest, put/call + confidence (0–100%), 1-month horizon, 6mo min data, model cache (.model_cache), retrain when new data. Streamlit "Get prediction" with st.status() feedback. Features: returns, volatility, volume ratio, MA crossover. Labels: forward 1-month return, 1% threshold. |
 
 ---
 
