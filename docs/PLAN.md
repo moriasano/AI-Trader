@@ -7,11 +7,7 @@
 ## 1. Project overview
 
 ### Goal
-Build a **local** AI/ML app that:
-- Predicts stock price direction (and optionally options guidance) for a small watchlist
-- Uses historic data (e.g. Yahoo Finance)
-- Tracks predictions vs actual outcomes
-- Does **not** execute trades
+Build a **local** research tool that suggests options-oriented direction (put/call) and confidence. The user executes any trades elsewhere. Over time the system should: (1) track every prediction vs outcome and keep historical accuracy, (2) use that accuracy as a model input so suggestions improve from past performance, and (3) eventually scan the options chain and surface the most promising ideas (and optionally rank by opportunity size). No order execution in the app.
 
 ### Non-goals (for now)
 - Real brokerage integration or order execution
@@ -163,6 +159,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **HANDOFF-ML:** Added docs/HANDOFF-ML.md for ML/prediction optimization (model, features, labels, tuning, key files). README and HANDOFF-UI updated to point to handoff docs and reduce duplication; PLAN §6/§8 reference handoffs. |
 | 2025-02-05 | **Multiple horizons:** Added 5 timeframes (1w, 2w, 1mo, 2mo, 3mo). labels.py: HORIZON_TO_FORWARD_DAYS; db.py: HORIZON_DAYS for end_date; predict/train use mapping. UI: Timeframe dropdown in Create Prediction; table shows horizon in Prediction column (e.g. date range · 1 mo). DB already had horizon column. |
 | 2025-02-05 | **Bubble logic (Updated column):** Green = more confident in *original* prediction; red = less confident or direction flipped. Score on [-1,1] (PUT negative, CALL positive); color always relative to original. §2, §5, HANDOFF-UI updated. |
+| 2025-02-05 | **Mission/vision:** README and PLAN §1 updated with shared goal: local options-suggestion tool; track predictions vs outcomes; use historical accuracy so model self-improves; future: options-chain scan and opportunity ranking. HANDOFF-ML objective aligned. |
 
 ---
 

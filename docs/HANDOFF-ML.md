@@ -2,6 +2,8 @@
 
 **When to use this doc:** When working on prediction quality, features, horizons, or model tuning. For UI see [HANDOFF-UI.md](HANDOFF-UI.md); for scope and phases see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md).
 
+**Objective:** Improve suggestion quality and feed historical prediction accuracy back into the model so it self-improves over time (see README and PLAN §1).
+
 ---
 
 ## What’s built (current model)

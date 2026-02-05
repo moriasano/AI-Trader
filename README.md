@@ -1,6 +1,8 @@
 # AI Trader
 
-Local app that predicts stock direction (put/call + confidence) for a watchlist, uses historic data from Yahoo Finance, and tracks predictions vs outcomes. No order execution.
+A **local** research tool that suggests options-oriented direction (put/call) and confidence for a watchlist, using historic price data. You run it; you execute any trades in your own brokerage.
+
+**Goal (for contributors and agents):** Improve the quality of those suggestions over time. The system is designed to (1) monitor every prediction vs outcome and store accuracy historically, (2) use that history as a feature for the model so it can self-improve, and (3) later scan the options chain and surface the most promising ideas—and eventually rank by opportunity size so suggestions stay relevant to your portfolio. All of this is local and non-custodial; no order execution.
 
 - **Scope and roadmap:** [docs/PLAN.md](docs/PLAN.md)
 - **UI work:** [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md) (current UI, what’s left, key files)
