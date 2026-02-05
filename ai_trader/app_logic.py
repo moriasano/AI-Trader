@@ -9,8 +9,8 @@ from ai_trader.data import fetch_historic_prices, get_cached_prices, cache_price
 from ai_trader.db import add_tracked_prediction, list_tracked_predictions
 from ai_trader.model import get_prediction
 
-# Minimum cached rows to avoid refetch before prediction (≈6 months of trading days)
-MIN_CACHED_DAYS = 180
+# Minimum cached rows to avoid refetch before prediction (≈1 year of trading days)
+MIN_CACHED_DAYS = 252
 
 
 def refresh_watchlist_cache() -> None:
@@ -75,7 +75,7 @@ def create_prediction(
         }
     return {
         "success": False,
-        "message": f"Not enough data for {symbol}. Need at least 6 months of history.",
+        "message": f"Not enough data for {symbol}. Need at least 1 year of history.",
         "result": None,
     }
 

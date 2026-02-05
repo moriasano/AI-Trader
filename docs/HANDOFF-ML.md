@@ -12,17 +12,17 @@
 
 **Data flow**
 
-1. **Input:** OHLCV from cache (or fetch). Requires at least `MIN_TRAINING_DAYS` rows (126 ≈ 6 months).
+1. **Input:** OHLCV from cache (or fetch). Requires at least `MIN_TRAINING_DAYS` rows (252 ≈ 1 year).
 2. **Features** ([features.py](../ai_trader/model/features.py)): `build_features(df, lookback_days=20, market_close=..., vix_close=...)` → return_5d, return_10d, return_20d, volatility_20d, volume_ratio, volume_trend, ma_crossover, dist_ma20, rsi_14d, hl_range_20d, **spy_return_20d**, **vix_level**, **relative_strength_20d**. The last three use SPY and VIX (Yahoo: SPY, ^VIX); predict.py fetches/caches them and passes into build_features and train_model. If missing, they are 0.
 3. **Labels** ([labels.py](../ai_trader/model/labels.py)): `build_labels(df, forward_days=21, up_threshold=0.01)` → binary: 1 (call) if forward 1‑month return > 1%, else 0 (put). Last 21 rows dropped (no future).
-4. **Train** ([train.py](../ai_trader/model/train.py)): `RandomForestClassifier(n_estimators=50, max_depth=5, random_state=42)`. Per-symbol, per-horizon. Saved under `.model_cache/` with metadata (last_data_date) so we retrain when new data exists.
+4. **Train** ([train.py](../ai_trader/model/train.py)): `RandomForestClassifier(n_estimators=100, max_depth=7, class_weight='balanced', random_state=42)`. Per-symbol, per-horizon. Saved under `.model_cache/` with metadata (last_data_date) so we retrain when new data exists.
 5. **Predict:** Latest feature row → `predict_proba` → direction and confidence (0–100%).
 
 **Constants (change these for tuning)**
 
 | Where | Constant | Current | Purpose |
 |-------|----------|---------|---------|
-| train.py | MIN_TRAINING_DAYS | 126 | Min rows to train (~6 months). |
+| train.py | MIN_TRAINING_DAYS | 252 | Min rows to train (~1 year). |
 | train.py | LOOKBACK_DAYS | 20 | Rolling window for features. |
 | labels.py | TRADING_DAYS_1MO | 21 | Forward window for 1‑month label. |
 | labels.py | UP_THRESHOLD | 0.01 | Min return to count as “up” (1%). |

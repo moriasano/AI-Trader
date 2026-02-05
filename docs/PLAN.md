@@ -102,7 +102,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 4. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
 5. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer with Refresh centered.
 6. **Expiration duration dropdown** — Done. Create Prediction has Timeframe dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months); horizon stored in DB and shown in table.
-7. **Default training window 1 year (TODO)** — Change default training timeframe from 6 months to 1 year into the past (MIN_TRAINING_DAYS in train.py; ~252 trading days). Laptop can handle it.
+7. **Default training window 1 year** — Done. MIN_TRAINING_DAYS=252; app_logic MIN_CACHED_DAYS and messaging updated.
 8. **Non-blocking refresh with per-row progress (TODO)** — When refreshing many predictions (or with 1-year training), don't block the whole page. Render the page first, then show a spinner or progress bar on each row while that row's prediction is updating (so long runs don't freeze the UI).
 9. **Notification popup cleanup (TODO)** — Success/error messages (e.g. after Get prediction) should appear as a popup on top of the page content, not inline in the middle of the layout, so they don't shift or move the page content.
 
@@ -161,6 +161,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Bubble logic (Updated column):** Green = more confident in *original* prediction; red = less confident or direction flipped. Score on [-1,1] (PUT negative, CALL positive); color always relative to original. §2, §5, HANDOFF-UI updated. |
 | 2025-02-05 | **Mission/vision:** README and PLAN §1 updated with shared goal: local options-suggestion tool; track predictions vs outcomes; use historical accuracy so model self-improves; future: options-chain scan and opportunity ranking. HANDOFF-ML objective aligned. |
 | 2025-02-05 | **External features:** Added 3 non–stock-derived features: SPY 20d return (market), VIX level, relative strength vs market (stock 20d − SPY 20d). predict.py fetches/caches SPY and ^VIX via Yahoo; build_features/train_model accept optional market_close, vix_close; if missing, features are 0. HANDOFF-ML and tests updated. |
+| 2025-02-05 | **Training tweaks:** MIN_TRAINING_DAYS=252 (1 year); RandomForest n_estimators=100, max_depth=7, class_weight='balanced'; MIN_CACHED_DAYS and “1 year” messaging in app_logic/predict; HANDOFF-ML and test_model updated. |
 
 ---
 

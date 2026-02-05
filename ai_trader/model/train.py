@@ -15,8 +15,8 @@ from sklearn.ensemble import RandomForestClassifier
 from ai_trader.model.features import build_features
 from ai_trader.model.labels import build_labels, TRADING_DAYS_1MO
 
-# Minimum trading days of history (6 months ~= 126)
-MIN_TRAINING_DAYS = 126
+# Minimum trading days of history (1 year ~= 252)
+MIN_TRAINING_DAYS = 252
 
 # Lookback for features (must be <= MIN_TRAINING_DAYS - forward_days for enough rows)
 LOOKBACK_DAYS = 20
@@ -103,7 +103,13 @@ def train_model(
     y = y.loc[common]
 
     report("Training model…")
-    clf = RandomForestClassifier(n_estimators=50, max_depth=5, random_state=42, n_jobs=-1)
+    clf = RandomForestClassifier(
+        n_estimators=100,
+        max_depth=7,
+        random_state=42,
+        n_jobs=-1,
+        class_weight="balanced",
+    )
     clf.fit(X, y)
 
     # Save cache: model + metadata (last data date, feature_names) so we know when to retrain

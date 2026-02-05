@@ -126,7 +126,7 @@ def test_get_prediction_returns_direction_and_confidence(temp_model_cache, monke
     """With enough synthetic data, get_prediction returns direction and confidence."""
     from ai_trader.model.predict import get_prediction
 
-    n = 200  # well over MIN_TRAINING_DAYS (126)
+    n = 260  # well over MIN_TRAINING_DAYS (252)
     df = pd.DataFrame({
         "close": 100 + 0.5 * pd.Series(range(n)).astype(float) + pd.Series(range(n)).astype(float).sample(frac=1).values,
         "volume": [1e6] * n,
