@@ -103,14 +103,18 @@ Build a **local** AI/ML app that:
 1. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).
 2. **Prediction tracking** — At end date, compare outcome to prediction; compute right/wrong; show indicator in UI.
 3. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+4. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer with Refresh centered.
+5. **Expiration duration dropdown (TODO)** — In "Make a prediction" section: dropdown to pick common expiry durations (e.g. 1 week, 1 month, 3 months). No options-chain check for now; will add later.
 
 **After that: model optimization**
-4. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
+6. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
 
 ---
 
 ### 5.1 Future / later (notes only)
 
+- **Train model with live news (TODO):** Use live news to train the prediction model. Even a single number (e.g. good press / bad press as a percent) as an extra feature would help. Way later; keep in mind.
+- **Use predictions-over-time to improve accuracy (TODO):** Use the predictions-over-time table (and resolved outcomes) to improve prediction accuracy. Exact approach TBD (e.g. backtest features, tune thresholds, or retrain on historical prediction outcomes).
 - **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a “good/bad publicity” score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
 - **Options chain:** Display strikes/expiries from Yahoo or similar as a follow-up to high-level options guidance.
 
@@ -142,6 +146,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Build order:** UI first, then model optimization. §5 reordered: next = UI enhancement (tabs, watchlist, add-to-watchlist, persistence); after UI in place, work on model optimization. |
 | 2025-02-05 | **UI enhancement done.** Predictions table as main page (symbol+date range column, days left, initial, updated with green/red/white bubble, View \| Remove). Get prediction auto-adds; View modal = price chart + OHLC + confidence-over-time graph. prediction_snapshots table + add_prediction_snapshot, get_prediction_snapshots_by_day; Refresh button at bottom. §2 features table and §4 architecture updated. Next: dynamic ticker input (TODO), prediction tracking (outcome), options guidance, then model optimization. |
 | 2025-02-05 | **Docs updated.** README: current flow (ticker bar, Get prediction, Predictions table, View modal, Refresh); project layout (db.py snapshots). HANDOFF-UI: rewritten for accomplished vs remaining. PLAN §5.1: Options chain added to future. |
+| 2025-02-05 | **TODOs added.** Next: UI layout cleanup (3 stacked sections — Make a prediction, Watchlist, Footer with Refresh centered); expiration duration dropdown in Make a prediction (1 week, 1 month, 3 months, etc.; no options chain yet). Future: train model with live news (good/bad press as percent); use predictions-over-time table to improve accuracy (approach TBD). |
 
 ---
 
