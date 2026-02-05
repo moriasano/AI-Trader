@@ -1,0 +1,19 @@
+# Local data and DB (keep locally, do not commit)
+*.db
+data/local/
+ai_trader_local.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# IDE / OS
+.idea/
+.DS_Store
+*.swp
+.env
+.env.local
