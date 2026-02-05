@@ -43,12 +43,15 @@ if "cache_refreshed" not in st.session_state:
             cache_prices(sym, df)
     st.session_state["cache_refreshed"] = True
 
-# --- Compact ticker bar at top ---
-# TODO: Replace with a single dynamic textbox — one input with integrated dropdown that updates
-# in real time as the user types (not separate text_input + selectbox). streamlit-searchbox
-# was tried but caused install issues; revisit or use a custom component later.
+# ---------------------------------------------------------------------------
+# 1. Header (menu bar may go here later)
+# ---------------------------------------------------------------------------
 st.title("AI Trader")
+st.divider()
 
+# ---------------------------------------------------------------------------
+# 2. Create prediction section (centered, one row: ticker + dropdown + button)
+# ---------------------------------------------------------------------------
 st.session_state.setdefault("ticker_input", "")
 
 
@@ -56,15 +59,20 @@ def _on_select():
     st.session_state["ticker_input"] = st.session_state.get("ticker_select", "")
 
 
-with st.container():
-    col_ticker, _ = st.columns([1, 5])
-    with col_ticker:
+_with_l, col_center, _with_r = st.columns([1, 2, 1])
+with col_center:
+    st.subheader("Create Prediction")
+    # Ticker, suggestions, and button inline to save vertical space (fields are short).
+    # TODO: Replace with a single dynamic textbox (integrated dropdown); streamlit-searchbox had install issues.
+    _ticker_col, _sugg_col, _btn_col = st.columns([1, 1, 1])
+    with _ticker_col:
         st.text_input(
             "Ticker",
-            placeholder="Type symbol (e.g. AAPL)",
+            placeholder="e.g. AAPL",
             key="ticker_input",
             label_visibility="collapsed",
         )
+    with _sugg_col:
         suggestions = search_symbols(st.session_state.get("ticker_input", ""), limit=12)
         if suggestions:
             st.selectbox(
@@ -74,12 +82,13 @@ with st.container():
                 label_visibility="collapsed",
                 on_change=_on_select,
             )
-        selected = st.session_state.get("ticker_input", "")
+    with _btn_col:
+        get_clicked = st.button("Get Prediction")
+    selected = st.session_state.get("ticker_input", "")
 
 symbol = (selected or "").strip().upper()
 
-# --- Get prediction: fetch if needed, predict, auto-add to watchlist ---
-if symbol and st.button("Get prediction"):
+if symbol and get_clicked:
     with st.status("Prediction in progress", expanded=True) as status:
         step = st.empty()
 
@@ -257,8 +266,19 @@ def show_detail(sym: str, prediction_id: int = None):
         st.rerun()
 
 
-# Render table: header row then data rows (View + Remove per row)
-st.subheader("Predictions")
+# ---------------------------------------------------------------------------
+# 3. Predictions table
+# ---------------------------------------------------------------------------
+# Slightly reduce column gap so Action buttons (Advanced | Remove) sit next to each other.
+st.markdown(
+    """<style> [data-testid="column"] { padding-left: 0.25rem !important; padding-right: 0.25rem !important; } </style>""",
+    unsafe_allow_html=True,
+)
+# Set to True to show a "Predictions" section label above the table (uses vertical space).
+_SHOW_TABLE_SECTION_LABEL = False
+if _SHOW_TABLE_SECTION_LABEL:
+    st.subheader("Predictions")
+
 # Header row: Prediction (symbol + date range), Days remaining, Initial, Updated (bubble), Action
 _h1, _h2, _h3, _h4, _h5 = st.columns([2.5, 0.8, 1.5, 1.5, 1.2])
 with _h1:
@@ -271,6 +291,8 @@ with _h4:
     st.markdown("**Updated**")
 with _h5:
     st.markdown("**Action**")
+# Reduce gap between header labels and the divider (Streamlit adds large block spacing by default).
+st.markdown("<div style='margin-top:-1rem; margin-bottom:-0.25rem; line-height:0;'></div>", unsafe_allow_html=True)
 st.divider()
 for i, r in df_display.iterrows():
     row_id = r["id"]
@@ -288,28 +310,36 @@ for i, r in df_display.iterrows():
         with c4:
             st.markdown(f'<span style="{bubble_css}">{updated_text}</span>', unsafe_allow_html=True)
         with c5:
-            col_view, col_remove = st.columns(2)
-            with col_view:
-                if st.button("View", key=f"view_{row_id}", type="secondary"):
+            # Buttons adjacent (minimal gap); use narrow columns so they sit next to each other
+            _adv_col, _rem_col = st.columns([1, 1])
+            with _adv_col:
+                if st.button("Advanced", key=f"view_{row_id}", type="secondary"):
                     st.session_state["detail_id"] = int(row_id)
                     st.session_state["detail_symbol"] = sym
                     st.rerun()
-            with col_remove:
+            with _rem_col:
                 if st.button("Remove", key=f"remove_{row_id}", type="secondary"):
                     delete_tracked_prediction(int(row_id))
                     st.rerun()
     st.divider()
 
-# Refresh button at bottom
+# ---------------------------------------------------------------------------
+# 4. Footer (centered Refresh button; menu/other actions may go here later)
+# ---------------------------------------------------------------------------
 st.markdown("<br>", unsafe_allow_html=True)
-if st.button("Refresh", key="refresh_predictions", help="Re-fetch data and recalculate Updated predictions"):
-    symbols = list({p["symbol"] for p in predictions})
-    with st.spinner("Refreshing data and recalculating…"):
-        for sym in symbols:
-            df = fetch_historic_prices(sym, period="2y")
-            if df is not None and not df.empty:
-                cache_prices(sym, df)
-    st.rerun()
+_foot_l, col_foot_center, _foot_r = st.columns([1, 1, 1])
+with col_foot_center:
+    # Nested columns so the button is centered within the middle third of the page
+    _fl, _fc, _fr = st.columns([1, 1, 1])
+    with _fc:
+        if st.button("Refresh", key="refresh_predictions", help="Re-fetch data and recalculate Updated predictions"):
+            symbols = list({p["symbol"] for p in predictions})
+            with st.spinner("Refreshing data and recalculating…"):
+                for sym in symbols:
+                    df = fetch_historic_prices(sym, period="2y")
+                    if df is not None and not df.empty:
+                        cache_prices(sym, df)
+            st.rerun()
 
 if detail_symbol:
     detail_id = st.session_state.get("detail_id")

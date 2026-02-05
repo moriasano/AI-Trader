@@ -25,7 +25,7 @@ See **PLAN.md** for scope, phases, and decisions. **Current:** Predictions table
    streamlit run app.py
    ```
 
-   Open the URL shown (e.g. http://localhost:8501). **Ticker bar** at top: type a symbol (suggestions below). **Get prediction** — fetches data if needed, runs model, adds row to **Predictions** table. Table: symbol + date range, days left, initial, updated (green/red/white bubble), View or Remove. **View** = modal with price chart, OHLC, confidence-over-time graph. **Refresh** (bottom) re-fetches data and recalculates.
+   Open the URL shown (e.g. http://localhost:8501). Page has four sections: **(1) Header** — title (menu bar may be added later). **(2) Create prediction** — centered: ticker + suggestions, Get prediction. **(3) Predictions table** — symbol + date range, days left, initial, updated (green/red/white bubble), View or Remove. **View** opens a modal: price chart, OHLC, confidence-over-time graph. **(4) Footer** — centered Refresh button (re-fetches data and recalculates).
 
 ---
 

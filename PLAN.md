@@ -77,7 +77,7 @@ Build a **local** AI/ML app that:
 [Data layer]        ← Yahoo Finance (yfinance) → local cache/DB (price_cache)
 [ML / prediction]   ← Features from history → model(s) → put/call + confidence
 [Tracking]         ← tracked_predictions (watchlist) + prediction_snapshots (confidence over time)
-[UI — Streamlit]   ← One page: ticker bar → Get prediction (auto-add) → Predictions table (symbol+range, days left, initial, updated bubble, View | Remove). View = modal with price chart, OHLC, confidence-over-time graph. Refresh at bottom.
+[UI — Streamlit]   ← One page, 4 sections: (1) Header (title; menu later). (2) Create prediction (centered: ticker + Get prediction). (3) Predictions table. (4) Footer (centered Refresh). View = modal with chart, OHLC, confidence-over-time.
 ```
 
 - All components run **locally**.
@@ -147,6 +147,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **UI enhancement done.** Predictions table as main page (symbol+date range column, days left, initial, updated with green/red/white bubble, View \| Remove). Get prediction auto-adds; View modal = price chart + OHLC + confidence-over-time graph. prediction_snapshots table + add_prediction_snapshot, get_prediction_snapshots_by_day; Refresh button at bottom. §2 features table and §4 architecture updated. Next: dynamic ticker input (TODO), prediction tracking (outcome), options guidance, then model optimization. |
 | 2025-02-05 | **Docs updated.** README: current flow (ticker bar, Get prediction, Predictions table, View modal, Refresh); project layout (db.py snapshots). HANDOFF-UI: rewritten for accomplished vs remaining. PLAN §5.1: Options chain added to future. |
 | 2025-02-05 | **TODOs added.** Next: UI layout cleanup (3 stacked sections — Make a prediction, Watchlist, Footer with Refresh centered); expiration duration dropdown in Make a prediction (1 week, 1 month, 3 months, etc.; no options chain yet). Future: train model with live news (good/bad press as percent); use predictions-over-time table to improve accuracy (approach TBD). |
+| 2025-02-05 | **Page layout:** 4 sections — (1) Header (title; menu later), (2) Create prediction (centered), (3) Predictions table, (4) Footer (centered Refresh). README, HANDOFF-UI, §4 updated. |
 
 ---
 

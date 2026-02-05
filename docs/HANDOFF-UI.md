@@ -8,12 +8,18 @@
 
 **Repo:** AI Trader. Single entry point: `streamlit run app.py`. App in [app.py](../app.py); backend in [ai_trader/](../ai_trader/). See [PLAN.md](../PLAN.md) and [README.md](../README.md).
 
-**Predictions table (main page)**
-- Compact **ticker bar** at top: text input + suggestions (type symbol; pick or type then Get prediction).
+**Page layout (4 sections)**
+1. **Header** — Title "AI Trader" (menu bar may be added later).
+2. **Create prediction** — Centered: ticker input + suggestions, Get prediction button.
+3. **Predictions table** — (see below).
+4. **Footer** — Centered Refresh button only (other actions may be added later).
+
+**Predictions table**
+- Compact **ticker** in Create prediction section: text input + suggestions (type symbol; pick or type then Get prediction).
 - **Get prediction** — Fetches 2y data if missing, runs model, **auto-adds** row to table. One action, no separate “Fetch data.”
 - Table columns: **Prediction** (symbol large, date range below in smaller font), **Days left**, **Initial**, **Updated** (green/red/white bubble by agreement and change size), **Action** (View | Remove).
 - **View** opens a **modal**: price chart, OHLC in expander, **confidence-over-time** line chart (avg confidence per day from recalculations).
-- **Refresh** button at bottom: re-fetches data for all symbols, reruns, recalculates Updated predictions and records new snapshots.
+- **Refresh** (in footer): re-fetches data for all symbols, recalculates Updated predictions and records new snapshots.
 - **Remove** deletes the row and its snapshots.
 
 **Data and persistence**
