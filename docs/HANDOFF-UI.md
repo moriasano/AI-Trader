@@ -1,26 +1,48 @@
-# AI Trader — handoff for UI work
+# AI Trader — UI and docs handoff
 
-**Build order (from PLAN.md):** After we enhance the UI, we will work on optimizing the model. This handoff describes the UI work to do next.
+**Build order (from PLAN.md):** UI enhancement is done. Next: dynamic ticker input (TODO), prediction tracking (outcome), options guidance, then model optimization.
 
 ---
 
-**Repo:** AI Trader. Single entry point: `streamlit run app.py`. Streamlit app in [app.py](../app.py); backend in [ai_trader/](../ai_trader/). See [PLAN.md](../PLAN.md) for full scope and [README.md](../README.md) for run instructions.
+## What we've accomplished
 
-**Current capabilities:**
-- One page: ticker input (text + suggestions from [ai_trader/symbols.py](../ai_trader/symbols.py)), "Get prediction" button, "Fetch data" button.
-- Get prediction: calls `get_prediction(symbol, horizon="1mo", status_callback)`; shows "CALL" or "PUT" + confidence % (1‑month horizon). Needs ≥6 months of cached or fetched data.
-- Fetch data: `fetch_historic_prices(symbol, period="2y")` then `cache_prices(symbol, df)`. Below: cached dataframe + line_chart for that symbol.
-- Data/API: `get_cached_prices(symbol)`, `fetch_historic_prices(symbol, period)`, `cache_prices(symbol, df)`, `ensure_db()`, `search_symbols(query, limit)`.
+**Repo:** AI Trader. Single entry point: `streamlit run app.py`. App in [app.py](../app.py); backend in [ai_trader/](../ai_trader/). See [PLAN.md](../PLAN.md) and [README.md](../README.md).
 
-**Current limitations:**
-- No tabs or sections. No watchlist; predictions are not saved. DB has `tracked_predictions` table (schema in [ai_trader/db.py](../ai_trader/db.py)) but no code inserts or reads it.
-- No prediction tracking (no resolution, no right/wrong indicator). Chart only in the fetch/cache block.
-- Target (from PLAN.md): tab/section to enter stock and get prediction; prediction added to watchlist; second tab/section = watchlist with stock graph and correctness indicator.
+**Predictions table (main page)**
+- Compact **ticker bar** at top: text input + suggestions (type symbol; pick or type then Get prediction).
+- **Get prediction** — Fetches 2y data if missing, runs model, **auto-adds** row to table. One action, no separate “Fetch data.”
+- Table columns: **Prediction** (symbol large, date range below in smaller font), **Days left**, **Initial**, **Updated** (green/red/white bubble by agreement and change size), **Action** (View | Remove).
+- **View** opens a **modal**: price chart, OHLC in expander, **confidence-over-time** line chart (avg confidence per day from recalculations).
+- **Refresh** button at bottom: re-fetches data for all symbols, reruns, recalculates Updated predictions and records new snapshots.
+- **Remove** deletes the row and its snapshots.
 
-**What to do next (UI focus):**
-- Introduce tabs or sections: e.g. "Predict" (current flow) and "Watchlist."
-- When user gets a prediction, add option to "Add to watchlist" and persist to `tracked_predictions` (id, symbol, recommendation, confidence, created_at; resolved_at, outcome can stay NULL for now).
-- Watchlist view: list saved predictions; show stock graph (use `get_cached_prices(symbol)` and same line_chart pattern). Correctness indicator: later phase when tracking/resolution is implemented; for now show "Pending" or hide column.
-- Keep existing behavior: same ticker input, get prediction, fetch data, and cache display; reuse existing APIs.
+**Data and persistence**
+- **tracked_predictions:** id, symbol, recommendation, confidence, created_at, end_date, horizon, resolved_at, outcome.
+- **prediction_snapshots:** prediction_id, timestamp, confidence, direction — one row per recalculation; aggregated by day for the graph.
+- **DB helpers:** add_tracked_prediction, list_tracked_predictions, delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day.
 
-**After UI:** Optimize the model (see PLAN.md §5).
+**Bubbles**
+- **White:** negligible change (same direction, &lt;1% confidence change).
+- **Green:** same direction; intensity by size of change (e.g. 5% change = visible green).
+- **Red:** opposite direction; intensity by how confident the initial prediction was.
+
+---
+
+## What's left to do
+
+1. **Dynamic ticker input** — Single text field with integrated dropdown that updates as you type (TODO in app.py; streamlit-searchbox had install issues; revisit or custom component).
+2. **Prediction tracking** — At end date, compare actual outcome to prediction; show right/wrong indicator in UI.
+3. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+4. **Model optimization** — After the above, improve model (features, horizon, tuning).
+
+---
+
+## Key files
+
+| Path | Purpose |
+|------|--------|
+| [app.py](../app.py) | Streamlit UI: ticker bar, Get prediction, Predictions table, View modal (chart + OHLC + confidence-over-time), Refresh, Remove. |
+| [ai_trader/db.py](../ai_trader/db.py) | SQLite: price_cache, tracked_predictions, prediction_snapshots; add/list/delete predictions, add_snapshot, get_snapshots_by_day. |
+| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | get_prediction(symbol, horizon, status_callback) → direction + confidence. |
+| [ai_trader/data/](../ai_trader/data/) | fetch_historic_prices, get_cached_prices, cache_prices, ensure_db. |
+| [ai_trader/symbols.py](../ai_trader/symbols.py) | search_symbols(query, limit) for ticker suggestions. |

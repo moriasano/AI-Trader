@@ -24,12 +24,14 @@ Build a **local** AI/ML app that:
 
 | Feature | Description | Status |
 |--------|-------------|--------|
-| **Watchlist** | In-app list of **tracked predictions** (stock + put/call + confidence). Each time you get a prediction, it’s added here so the app can monitor outcome. | Planned |
-| **Data** | Fetch historic prices (e.g. Yahoo Finance); store/cache locally | Planned |
-| **Predictions** | For a given stock: **put or call** + **confidence**. App chooses the time frame (for “best options to buy”). | Planned |
+| **Predictions table** | Tracked predictions (symbol + date range, initial/updated, View or Remove). Get prediction auto-adds; View = modal with chart, OHLC, confidence-over-time. | **Done** |
+| **Data** | Fetch historic prices (Yahoo Finance); store/cache locally; refresh on startup and via Refresh button. | **Done** |
+| **Predictions** | Per-symbol put/call + confidence (1-month horizon); Get prediction fetches if needed then adds to table. | **Done** |
+| **Confidence over time** | Recalculations stored in prediction_snapshots; daily avg as line chart in View modal. | **Done** |
+| **Updated vs initial** | Green/red/white bubble by agreement and change size. | **Done** |
 | **Options guidance** | High-level: put vs call; maybe suggested expiry. Not super specific to start. | Planned |
-| **Prediction tracking** | For each prediction on the watchlist: did it come true? Show indicator (right/wrong) in UI. | Planned |
-| **UI** | Tab/section: enter stock → get put/call + confidence → prediction added to watchlist. Stock graph + correctness indicator. | Planned |
+| **Prediction tracking** | At end date, compare outcome to prediction; show right/wrong indicator. | Planned |
+| **Dynamic ticker input** | Single field with integrated autocomplete (TODO in app.py). | TODO |
 
 ---
 
@@ -72,10 +74,10 @@ Build a **local** AI/ML app that:
 ## 4. Proposed high-level architecture (draft)
 
 ```
-[Data layer]     ← Yahoo Finance (yfinance) → local cache/DB
-[ML / prediction] ← Features from history → model(s) → put/call + confidence (+ maybe expiry)
-[Tracking]      ← Store each prediction on watchlist → later compare to actual → right/wrong indicator
-[UI — Streamlit] ← Tab 1: Enter stock → get put/call + confidence → add to watchlist. Tab 2 (or section): Watchlist = tracked predictions + stock graph + correctness indicator
+[Data layer]        ← Yahoo Finance (yfinance) → local cache/DB (price_cache)
+[ML / prediction]   ← Features from history → model(s) → put/call + confidence
+[Tracking]         ← tracked_predictions (watchlist) + prediction_snapshots (confidence over time)
+[UI — Streamlit]   ← One page: ticker bar → Get prediction (auto-add) → Predictions table (symbol+range, days left, initial, updated bubble, View | Remove). View = modal with price chart, OHLC, confidence-over-time graph. Refresh at bottom.
 ```
 
 - All components run **locally**.
@@ -91,21 +93,26 @@ Build a **local** AI/ML app that:
 - **Phase 1 — Scaffold + data:** Project setup (Python, Streamlit, yfinance), fetch/store historic data for symbols. *(We may revisit later.)*
 - **Phase 2 — First prediction model:** Per-symbol classifier (sklearn RandomForest); put vs call + 0–100% confidence; 1‑month horizon; 6 months min data; model cache with retrain when new data; Streamlit "Get prediction" with status feedback.
 
-**Next (UI first)**
-1. **UI enhancement** — Tabs/sections (e.g. "Predict" and "Watchlist"); add prediction to watchlist with persistence to `tracked_predictions`; watchlist view with stock graph and correctness placeholder (e.g. "Pending" until resolution exists).
-2. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-3. **Prediction tracking** — For each watchlist item: compare outcome to prediction; compute right/wrong; show indicator in UI.
+**Completed (UI enhancement)**
+- **Predictions table** — Main page is the table. Compact ticker bar at top; Get prediction fetches if needed, predicts, auto-adds to table. Table columns: Prediction (symbol + date range, large symbol / smaller dates), Days left, Initial, Updated (green/red/white bubble by agreement and change size), Action (View | Remove).
+- **View modal** — Price chart, OHLC in expander, **confidence-over-time** line chart (avg confidence per day from `prediction_snapshots`).
+- **Refresh** — Button at bottom re-fetches data for all symbols and reruns so Updated predictions and snapshots refresh.
+- **Persistence** — `tracked_predictions` (id, symbol, recommendation, confidence, created_at, end_date, horizon); `prediction_snapshots` (prediction_id, timestamp, confidence, direction) for daily-average graph.
 
-**After UI: model optimization**
+**Next**
+1. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).
+2. **Prediction tracking** — At end date, compare outcome to prediction; compute right/wrong; show indicator in UI.
+3. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+
+**After that: model optimization**
 4. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
-
-Phases can overlap within each group; UI work comes before model optimization.
 
 ---
 
 ### 5.1 Future / later (notes only)
 
 - **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a “good/bad publicity” score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
+- **Options chain:** Display strikes/expiries from Yahoo or similar as a follow-up to high-level options guidance.
 
 ---
 
@@ -133,6 +140,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Phase 1 marked done.** §5: added “Completed” list (Phase 1 — Scaffold + data); remaining phases renumbered as planned. |
 | 2025-02-05 | **Phase 2 done.** First prediction model: per-symbol RandomForest, put/call + confidence (0–100%), 1-month horizon, 6mo min data, model cache (.model_cache), retrain when new data. Streamlit "Get prediction" with st.status() feedback. Features: returns, volatility, volume ratio, MA crossover. Labels: forward 1-month return, 1% threshold. |
 | 2025-02-05 | **Build order:** UI first, then model optimization. §5 reordered: next = UI enhancement (tabs, watchlist, add-to-watchlist, persistence); after UI in place, work on model optimization. |
+| 2025-02-05 | **UI enhancement done.** Predictions table as main page (symbol+date range column, days left, initial, updated with green/red/white bubble, View \| Remove). Get prediction auto-adds; View modal = price chart + OHLC + confidence-over-time graph. prediction_snapshots table + add_prediction_snapshot, get_prediction_snapshots_by_day; Refresh button at bottom. §2 features table and §4 architecture updated. Next: dynamic ticker input (TODO), prediction tracking (outcome), options guidance, then model optimization. |
+| 2025-02-05 | **Docs updated.** README: current flow (ticker bar, Get prediction, Predictions table, View modal, Refresh); project layout (db.py snapshots). HANDOFF-UI: rewritten for accomplished vs remaining. PLAN §5.1: Options chain added to future. |
 
 ---
 
@@ -145,5 +154,5 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-05*
+*Last updated: 2025-02-05 (UI enhancement complete)*
 

@@ -52,6 +52,15 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
             resolved_at TEXT,
             outcome INTEGER
         );
+
+        CREATE TABLE IF NOT EXISTS prediction_snapshots (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            prediction_id INTEGER NOT NULL,
+            timestamp TEXT NOT NULL,
+            confidence REAL NOT NULL,
+            direction TEXT NOT NULL,
+            FOREIGN KEY (prediction_id) REFERENCES tracked_predictions(id) ON DELETE CASCADE
+        );
     """)
     conn.commit()
     # Add new columns to existing tables (no-op if already present).
@@ -123,6 +132,56 @@ def list_tracked_predictions() -> List[dict]:
             FROM tracked_predictions
             ORDER BY created_at DESC, id DESC
             """
+        )
+        return [dict(row) for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def delete_tracked_prediction(prediction_id: int) -> None:
+    """Remove a tracked prediction from the watchlist by id (and its snapshots)."""
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM prediction_snapshots WHERE prediction_id = ?", (prediction_id,))
+        conn.execute("DELETE FROM tracked_predictions WHERE id = ?", (prediction_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def add_prediction_snapshot(prediction_id: int, confidence: float, direction: str) -> None:
+    """Record one recalculation: timestamp + confidence + direction (for confidence-over-time graph)."""
+    conn = get_connection()
+    try:
+        conn.execute(
+            """
+            INSERT INTO prediction_snapshots (prediction_id, timestamp, confidence, direction)
+            VALUES (?, ?, ?, ?)
+            """,
+            (prediction_id, datetime.utcnow().isoformat(), confidence, (direction or "").lower()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_prediction_snapshots_by_day(prediction_id: int) -> List[dict]:
+    """
+    Return daily aggregates: one row per day with avg confidence.
+    Each row: day (YYYY-MM-DD), avg_confidence.
+    Ordered by day ascending (oldest first) for line chart.
+    """
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            """
+            SELECT date(timestamp) AS day, AVG(confidence) AS avg_confidence
+            FROM prediction_snapshots
+            WHERE prediction_id = ?
+            GROUP BY date(timestamp)
+            ORDER BY day ASC
+            """,
+            (prediction_id,),
         )
         return [dict(row) for row in cur.fetchall()]
     finally:

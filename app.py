@@ -22,6 +22,9 @@ from ai_trader.model import get_prediction
 from ai_trader.db import (
     HORIZON_DAYS,
     add_tracked_prediction,
+    add_prediction_snapshot,
+    delete_tracked_prediction,
+    get_prediction_snapshots_by_day,
     list_tracked_predictions,
     ensure_db as db_ensure,
 )
@@ -110,17 +113,54 @@ if symbol and st.button("Get prediction"):
                 f"Not enough data for {symbol}. Need at least 6 months of history."
             )
 
-# --- Watchlist table ---
+# --- Predictions table ---
 predictions = list_tracked_predictions()
 
 if not predictions:
     st.info("No predictions yet. Enter a ticker above and click **Get prediction** to add one.")
     st.stop()
 
-# Build display table: Symbol, End date, Days remaining, Initial prediction, Updated prediction
-# Compute days_remaining and fetch updated prediction per row (can be slow; we show a spinner)
+def _format_date_range(start_iso: str, end_iso: str) -> str:
+    """Format as 'Feb 5 2026 to Mar 7 2026'."""
+    try:
+        start = datetime.strptime(start_iso[:10], "%Y-%m-%d")
+        end = datetime.strptime(end_iso[:10], "%Y-%m-%d")
+        return f"{start:%b} {start.day} {start:%Y} to {end:%b} {end.day} {end:%Y}"
+    except Exception:
+        return f"{start_iso} to {end_iso}"
+
+
+def _bubble_style(bubble_type: str, intensity: float, text: str) -> str:
+    """Return CSS for bubble: white (no change), green or red by intensity (0.3–1.0), or gray."""
+    pad = "4px 10px"
+    radius = "12px"
+    if bubble_type == "white":
+        return f"background-color: #ffffff; color: #212529; padding: {pad}; border-radius: {radius}; border: 1px solid #dee2e6;"
+    if bubble_type == "green":
+        # Light green to bright green; dark text on light, white on bright
+        t = max(0, min(1, (intensity - 0.3) / 0.7)) if intensity else 0
+        r = int(0x0d + (0xd4 - 0x0d) * (1 - t))
+        g = int(0x6b + (0xed - 0x6b) * (1 - t))
+        b = int(0x0d + (0xda - 0x0d) * (1 - t))
+        bg = f"#{r:02x}{g:02x}{b:02x}"
+        fg = "#fff" if t > 0.5 else "#155724"
+        return f"background-color: {bg}; color: {fg}; padding: {pad}; border-radius: {radius};"
+    if bubble_type == "red":
+        # Light red to bright red; dark text on light, white on bright
+        t = max(0, min(1, (intensity - 0.3) / 0.7)) if intensity else 0
+        r = int(0xb7 + (0xf8 - 0xb7) * (1 - t))
+        g = int(0x1c + (0xd7 - 0x1c) * (1 - t))
+        b = int(0x1c + (0xda - 0x1c) * (1 - t))
+        bg = f"#{r:02x}{g:02x}{b:02x}"
+        fg = "#fff" if t > 0.5 else "#721c24"
+        return f"background-color: {bg}; color: {fg}; padding: {pad}; border-radius: {radius};"
+    # gray: no updated prediction
+    return f"background-color: #e9ecef; color: #495057; padding: {pad}; border-radius: {radius};"
+
+
+# Build display table: Prediction (symbol + date range), Days remaining, Initial, Updated (bubble), Action
 rows = []
-with st.spinner("Loading watchlist…"):
+with st.spinner("Loading predictions…"):
     for p in predictions:
         created = p.get("created_at") or ""
         end_date = p.get("end_date")
@@ -140,19 +180,47 @@ with st.spinner("Loading watchlist…"):
             days_remaining = max(0, (datetime.strptime(end_date, "%Y-%m-%d") - datetime.strptime(today, "%Y-%m-%d")).days)
         except Exception:
             days_remaining = "—"
+        date_range_str = _format_date_range(created, end_date) if (created and end_date != "—") else "—"
+        prediction_label = (
+            f'<div style="font-size: 1.35em; font-weight: 700;">{p["symbol"]}</div>'
+            f'<div style="font-size: 0.9em; color: #6c757d;">{date_range_str}</div>'
+        )
+        initial_dir = (p.get("recommendation") or "").lower()
+        initial_conf = float(p.get("confidence") or 0)
         initial = f"{p['recommendation'].upper()} {p['confidence']}%"
         updated_result = get_prediction(p["symbol"], horizon=horizon or "1mo")
         if updated_result:
             updated = f"{updated_result['direction'].upper()} {updated_result['confidence']}%"
+            updated_dir = (updated_result.get("direction") or "").lower()
+            updated_conf = float(updated_result.get("confidence") or 0)
+            add_prediction_snapshot(p["id"], updated_conf, updated_result.get("direction") or "")
         else:
             updated = "—"
+            updated_dir = None
+            updated_conf = None
+        same_direction = (updated_dir is not None and updated_dir == initial_dir) if initial_dir else None
+        delta_pct = abs(updated_conf - initial_conf) if updated_conf is not None else 0
+        # Bubble: white = negligible change (<1%), green = same direction (intensity by size of change), red = opposite
+        if updated_dir is None:
+            bubble_type, bubble_intensity = "gray", 0.0
+        elif same_direction:
+            if delta_pct < 1:
+                bubble_type, bubble_intensity = "white", 0.0
+            else:
+                # 5% change = subtle green; ~12%+ = bright green
+                bubble_type = "green"
+                bubble_intensity = 0.35 + 0.65 * min(1.0, delta_pct / 12.0)
+        else:
+            bubble_type, bubble_intensity = "red", 0.3 + 0.7 * (initial_conf / 100.0)
         rows.append({
             "id": p["id"],
             "symbol": p["symbol"],
-            "End date": end_date,
+            "Prediction": prediction_label,
             "Days remaining": days_remaining,
             "Initial prediction": initial,
             "Updated prediction": updated,
+            "bubble_type": bubble_type,
+            "bubble_intensity": bubble_intensity,
         })
 
 df_display = pd.DataFrame(rows)
@@ -160,7 +228,7 @@ detail_symbol = st.session_state.get("detail_symbol")
 
 
 @st.dialog("Prediction detail", width="large")
-def show_detail(sym: str):
+def show_detail(sym: str, prediction_id: int = None):
     st.subheader(sym)
     cached = get_cached_prices(sym)
     if cached is not None and not cached.empty:
@@ -171,36 +239,78 @@ def show_detail(sym: str):
             st.dataframe(cached.tail(60), use_container_width=True)
     else:
         st.info("No cached data for this symbol.")
+    # Confidence over time: avg confidence per day (from each time we recalculated)
+    if prediction_id is not None:
+        by_day = get_prediction_snapshots_by_day(prediction_id)
+        if by_day:
+            df_conf = pd.DataFrame(by_day)
+            df_conf["day"] = pd.to_datetime(df_conf["day"])
+            df_conf = df_conf.set_index("day").sort_index()
+            st.subheader("Updated prediction over time")
+            st.caption("Average confidence per day (each time you refresh or load the page).")
+            st.line_chart(df_conf[["avg_confidence"]].rename(columns={"avg_confidence": "Avg confidence %"}))
+        else:
+            st.caption("No history yet. Refresh or load the page to record confidence over time.")
     if st.button("Close"):
         for key in ("detail_id", "detail_symbol"):
             st.session_state.pop(key, None)
         st.rerun()
 
 
-# Render table: we need to show df_show but also have a way to click View per row
-# Streamlit doesn't let us embed buttons inside dataframe. So: render rows manually with columns
-st.subheader("Watchlist")
+# Render table: header row then data rows (View + Remove per row)
+st.subheader("Predictions")
+# Header row: Prediction (symbol + date range), Days remaining, Initial, Updated (bubble), Action
+_h1, _h2, _h3, _h4, _h5 = st.columns([2.5, 0.8, 1.5, 1.5, 1.2])
+with _h1:
+    st.markdown("**Prediction**")
+with _h2:
+    st.markdown("**Days left**")
+with _h3:
+    st.markdown("**Initial**")
+with _h4:
+    st.markdown("**Updated**")
+with _h5:
+    st.markdown("**Action**")
+st.divider()
 for i, r in df_display.iterrows():
     row_id = r["id"]
     sym = r["symbol"]
+    updated_text = r["Updated prediction"]
+    bubble_css = _bubble_style(r["bubble_type"], r["bubble_intensity"], updated_text)
     with st.container():
-        c1, c2, c3, c4, c5, c6 = st.columns([1, 1, 1, 2, 2, 1])
+        c1, c2, c3, c4, c5 = st.columns([2.5, 0.8, 1.5, 1.5, 1.2])
         with c1:
-            st.write(f"**{sym}**")
+            st.markdown(r["Prediction"], unsafe_allow_html=True)
         with c2:
-            st.write(r["End date"])
-        with c3:
             st.write(r["Days remaining"])
-        with c4:
+        with c3:
             st.write(r["Initial prediction"])
+        with c4:
+            st.markdown(f'<span style="{bubble_css}">{updated_text}</span>', unsafe_allow_html=True)
         with c5:
-            st.write(r["Updated prediction"])
-        with c6:
-            if st.button("View", key=f"view_{row_id}", type="secondary"):
-                st.session_state["detail_id"] = int(row_id)
-                st.session_state["detail_symbol"] = sym
-                st.rerun()
+            col_view, col_remove = st.columns(2)
+            with col_view:
+                if st.button("View", key=f"view_{row_id}", type="secondary"):
+                    st.session_state["detail_id"] = int(row_id)
+                    st.session_state["detail_symbol"] = sym
+                    st.rerun()
+            with col_remove:
+                if st.button("Remove", key=f"remove_{row_id}", type="secondary"):
+                    delete_tracked_prediction(int(row_id))
+                    st.rerun()
     st.divider()
 
+# Refresh button at bottom
+st.markdown("<br>", unsafe_allow_html=True)
+if st.button("Refresh", key="refresh_predictions", help="Re-fetch data and recalculate Updated predictions"):
+    symbols = list({p["symbol"] for p in predictions})
+    with st.spinner("Refreshing data and recalculating…"):
+        for sym in symbols:
+            df = fetch_historic_prices(sym, period="2y")
+            if df is not None and not df.empty:
+                cache_prices(sym, df)
+    st.rerun()
+
 if detail_symbol:
-    show_detail(detail_symbol)
+    detail_id = st.session_state.get("detail_id")
+    show_detail(detail_symbol, detail_id)
