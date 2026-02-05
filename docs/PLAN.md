@@ -114,7 +114,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 ### 5.1 Future / later (notes only)
 
 - **Train model with live news (TODO):** Use live news to train the prediction model. Even a single number (e.g. good press / bad press as a percent) as an extra feature would help. Way later; keep in mind.
-- **Use predictions-over-time to improve accuracy (TODO):** Use the predictions-over-time table (and resolved outcomes) to improve prediction accuracy. Exact approach TBD (e.g. backtest features, tune thresholds, or retrain on historical prediction outcomes).
+- **Use predictions-over-time to improve accuracy (TODO):** Use the predictions-over-time table (and resolved outcomes) to improve prediction accuracy. **Plan:** See [docs/SELF-IMPROVING-PLAN.md](SELF-IMPROVING-PLAN.md) for the full proposal: store features per prediction, archive + log, resolve past-due, then use per-symbol / per-symbol-horizon / global accuracy as optional model features.
 - **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a "good/bad publicity" score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
 - **Options chain:** Display strikes/expiries from Yahoo or similar as a follow-up to high-level options guidance.
 - **Export watchlist (TODO):** Export predictions table to CSV (or copy to clipboard) for records.
@@ -162,6 +162,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Mission/vision:** README and PLAN §1 updated with shared goal: local options-suggestion tool; track predictions vs outcomes; use historical accuracy so model self-improves; future: options-chain scan and opportunity ranking. HANDOFF-ML objective aligned. |
 | 2025-02-05 | **External features:** Added 3 non–stock-derived features: SPY 20d return (market), VIX level, relative strength vs market (stock 20d − SPY 20d). predict.py fetches/caches SPY and ^VIX via Yahoo; build_features/train_model accept optional market_close, vix_close; if missing, features are 0. HANDOFF-ML and tests updated. |
 | 2025-02-05 | **Training tweaks:** MIN_TRAINING_DAYS=252 (1 year); RandomForest n_estimators=100, max_depth=7, class_weight='balanced'; MIN_CACHED_DAYS and “1 year” messaging in app_logic/predict; HANDOFF-ML and test_model updated. |
+| 2025-02-05 | **Self-improving framework proposal:** Added docs/SELF-IMPROVING-PLAN.md — store features per prediction (Advanced tab), Archive + Log, optional accuracy features. |
 
 ---
 
