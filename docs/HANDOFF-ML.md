@@ -25,7 +25,7 @@
 | labels.py | TRADING_DAYS_1MO | 21 | Forward window for 1‑month label. |
 | labels.py | UP_THRESHOLD | 0.01 | Min return to count as “up” (1%). |
 
-**Horizon:** Only `"1mo"` is wired; `predict.py` uses `TRADING_DAYS_1MO` for any horizon. Adding 1w/3mo means new forward_days and label logic (and possibly separate constants in labels.py).
+**Horizons:** Supported: `1w`, `2w`, `1mo`, `2mo`, `3mo`. `labels.py` defines `HORIZON_TO_FORWARD_DAYS` (5, 10, 21, 42, 63 trading days). `predict.py` and `train.py` use this mapping; one model per (symbol, horizon) is cached.
 
 ---
 
@@ -35,7 +35,7 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 
 1. **Model optimization (main)** — Improve accuracy: try more/different features, tune hyperparameters (depth, n_estimators), or change model type. Use resolved outcomes (once prediction tracking exists) to evaluate.
 2. **Default training window 1 year** — Increase `MIN_TRAINING_DAYS` to ~252; update any “6 months” messaging in app_logic or UI.
-3. **Multiple horizons** — Support 1w, 1mo, 3mo (or more) in labels/train/predict and in the UI (expiry dropdown). Each horizon needs a forward_days (and optionally its own threshold).
+3. **Multiple horizons** — Done: 1w, 2w, 1mo, 2mo, 3mo in labels/train/predict and UI dropdown. Optional: per-horizon threshold or more horizons.
 4. **Use predictions-over-time for accuracy** — Once we have resolved outcomes, use them to backtest, tune thresholds, or retrain (approach TBD).
 5. **Live news / sentiment (later)** — Add a single “good/bad press” style feature (e.g. percent) as extra model input; no commitment to source yet.
 

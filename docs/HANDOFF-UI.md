@@ -10,8 +10,8 @@
 
 **Page layout (4 sections)**  
 1. **Header** — Title "AI Trader" (menu bar may be added later).  
-2. **Create Prediction** — Centered; one row: ticker input, suggestions dropdown, **Get Prediction** button (inline to save space).  
-3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). Columns: Prediction (symbol + date range), Days left, Initial, Updated (bubble), Action (Advanced | Remove).  
+2. **Create Prediction** — Centered; one row: ticker input, suggestions dropdown, **Timeframe** dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months), **Get Prediction** button (inline to save space).  
+3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). Columns: Prediction (symbol + date range · horizon), Days left, Initial, Updated (bubble), Action (Advanced | Remove).  
 4. **Footer** — Centered **Refresh** button only.
 
 **Table and actions**  

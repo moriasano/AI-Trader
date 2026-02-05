@@ -1,6 +1,7 @@
 """
 Label construction for the prediction model.
-Forward 1-month return with 1% threshold: up (call) vs down (put).
+Forward return with 1% threshold: up (call) vs down (put).
+Supports multiple horizons (1w, 2w, 1mo, 2mo, 3mo).
 """
 
 from typing import Optional
@@ -8,8 +9,21 @@ from typing import Optional
 import pandas as pd
 import numpy as np
 
-# Approximate 1 month in trading days
+# Trading days per horizon (for forward return / labels)
+TRADING_DAYS_1W = 5
+TRADING_DAYS_2W = 10
 TRADING_DAYS_1MO = 21
+TRADING_DAYS_2MO = 42
+TRADING_DAYS_3MO = 63
+
+# Horizon string -> forward_days (used by train/predict)
+HORIZON_TO_FORWARD_DAYS = {
+    "1w": TRADING_DAYS_1W,
+    "2w": TRADING_DAYS_2W,
+    "1mo": TRADING_DAYS_1MO,
+    "2mo": TRADING_DAYS_2MO,
+    "3mo": TRADING_DAYS_3MO,
+}
 
 # Threshold: ignore tiny moves; "up" only if forward return > this
 UP_THRESHOLD = 0.01  # 1%

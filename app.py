@@ -46,11 +46,20 @@ def _on_select():
     st.session_state["ticker_input"] = st.session_state.get("ticker_select", "")
 
 
+# Supported prediction horizons (value stored in DB and used by model)
+HORIZON_OPTIONS = [
+    ("1 week", "1w"),
+    ("2 weeks", "2w"),
+    ("1 month", "1mo"),
+    ("2 months", "2mo"),
+    ("3 months", "3mo"),
+]
+
 _with_l, col_center, _with_r = st.columns([1, 2, 1])
 with col_center:
     st.subheader("Create Prediction")
     # TODO: Replace with a single dynamic textbox (integrated dropdown); streamlit-searchbox had install issues.
-    _ticker_col, _sugg_col, _btn_col = st.columns([1, 1, 1])
+    _ticker_col, _sugg_col, _horizon_col, _btn_col = st.columns([1, 1, 1, 1])
     with _ticker_col:
         st.text_input(
             "Ticker",
@@ -68,9 +77,28 @@ with col_center:
                 label_visibility="collapsed",
                 on_change=_on_select,
             )
+    with _horizon_col:
+        st.selectbox(
+            "Timeframe",
+            range(len(HORIZON_OPTIONS)),
+            format_func=lambda i: HORIZON_OPTIONS[i][0],
+            label_visibility="collapsed",
+            key="horizon_select",
+        )
     with _btn_col:
         get_clicked = st.button("Get Prediction")
+
+# Resolve horizon from session (default index 2 = "1 month") so it's always defined when button is used
+_horizon_idx = st.session_state.get("horizon_select", 2)
+_horizon_idx = max(0, min(int(_horizon_idx), len(HORIZON_OPTIONS) - 1))
+selected_horizon = HORIZON_OPTIONS[_horizon_idx][1]
+
 selected = st.session_state.get("ticker_input", "")
+
+# Show success message from previous run (after rerun following add)
+_last_msg = st.session_state.pop("last_prediction_message", None)
+if _last_msg:
+    st.success(_last_msg)
 
 symbol = (selected or "").strip().upper()
 
@@ -81,11 +109,12 @@ if symbol and get_clicked:
         def report(msg: str) -> None:
             step.write(msg)
 
-        out = create_prediction(symbol, horizon="1mo", status_callback=report)
+        out = create_prediction(symbol, horizon=selected_horizon, status_callback=report)
         if out["success"]:
             status.update(label="Done!", state="complete")
             step.write("")
-            st.success(out["message"])
+            st.session_state["last_prediction_message"] = out["message"]
+            st.rerun()
         else:
             status.update(label="Could not get prediction", state="error")
             step.write("")

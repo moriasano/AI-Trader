@@ -10,6 +10,9 @@ from ai_trader.db import HORIZON_DAYS, add_prediction_snapshot
 from ai_trader.model import get_prediction
 from ai_trader.ui.formatting import format_date_range
 
+# Short labels for horizon in table (must match model/db horizons)
+HORIZON_DISPLAY = {"1w": "1 wk", "2w": "2 wk", "1mo": "1 mo", "2mo": "2 mo", "3mo": "3 mo"}
+
 
 def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
@@ -56,9 +59,10 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
         date_range_str = (
             format_date_range(created, end_date) if (created and end_date != "—") else "—"
         )
+        horizon_label = HORIZON_DISPLAY.get(horizon, horizon)
         prediction_label = (
             f'<div style="font-size: 1.35em; font-weight: 700;">{p["symbol"]}</div>'
-            f'<div style="font-size: 0.9em; color: #6c757d;">{date_range_str}</div>'
+            f'<div style="font-size: 0.9em; color: #6c757d;">{date_range_str} · {horizon_label}</div>'
         )
         initial_dir = (p.get("recommendation") or "").lower()
         initial_conf = float(p.get("confidence") or 0)

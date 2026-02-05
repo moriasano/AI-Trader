@@ -12,8 +12,15 @@ from typing import List, Optional
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = _PROJECT_ROOT / "ai_trader_local.db"
 
-# Horizon string -> days (for end_date). Extend as we add time scales.
-HORIZON_DAYS = {"1mo": 30, "2w": 14, "3mo": 90}
+# Horizon string -> calendar days (for end_date from created_at).
+# Must match horizons supported in model (labels.HORIZON_TO_FORWARD_DAYS).
+HORIZON_DAYS = {
+    "1w": 7,
+    "2w": 14,
+    "1mo": 30,
+    "2mo": 60,
+    "3mo": 90,
+}
 
 
 def get_connection() -> sqlite3.Connection:

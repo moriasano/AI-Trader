@@ -9,12 +9,12 @@ import pandas as pd
 
 from ai_trader.data import get_cached_prices, fetch_historic_prices, cache_prices
 from ai_trader.model.features import build_features
+from ai_trader.model.labels import HORIZON_TO_FORWARD_DAYS, TRADING_DAYS_1MO
 from ai_trader.model.train import (
     train_model,
     load_cached_model,
     MIN_TRAINING_DAYS,
     LOOKBACK_DAYS,
-    TRADING_DAYS_1MO,
 )
 
 
@@ -67,7 +67,7 @@ def get_prediction(
     else:
         last_data_date_str = str(last_data_date)[:10]
 
-    forward_days = TRADING_DAYS_1MO if horizon == "1mo" else TRADING_DAYS_1MO
+    forward_days = HORIZON_TO_FORWARD_DAYS.get(horizon) or TRADING_DAYS_1MO
 
     model = load_cached_model(symbol, horizon, last_data_date_str)
     if model is None:

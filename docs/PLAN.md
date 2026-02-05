@@ -105,7 +105,7 @@ Build a **local** AI/ML app that:
 3. **Accuracy stats (TODO)** — Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.
 4. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
 5. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer with Refresh centered.
-6. **Expiration duration dropdown (TODO)** — In "Make a prediction" section: dropdown to pick common expiry durations (e.g. 1 week, 1 month, 3 months). No options-chain check for now; will add later.
+6. **Expiration duration dropdown** — Done. Create Prediction has Timeframe dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months); horizon stored in DB and shown in table.
 7. **Default training window 1 year (TODO)** — Change default training timeframe from 6 months to 1 year into the past (MIN_TRAINING_DAYS in train.py; ~252 trading days). Laptop can handle it.
 8. **Non-blocking refresh with per-row progress (TODO)** — When refreshing many predictions (or with 1-year training), don't block the whole page. Render the page first, then show a spinner or progress bar on each row while that row's prediction is updating (so long runs don't freeze the UI).
 9. **Notification popup cleanup (TODO)** — Success/error messages (e.g. after Get prediction) should appear as a popup on top of the page content, not inline in the middle of the layout, so they don't shift or move the page content.
@@ -161,6 +161,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Refactor:** PLAN.md moved to docs/PLAN.md. app.py split: business logic moved to ai_trader (app_logic, ui.formatting, ui.table). §4 architecture updated. |
 | 2025-02-05 | **TODO:** Notification popup cleanup — show success/error as popup on top of page content so it doesn't move the layout. |
 | 2025-02-05 | **HANDOFF-ML:** Added docs/HANDOFF-ML.md for ML/prediction optimization (model, features, labels, tuning, key files). README and HANDOFF-UI updated to point to handoff docs and reduce duplication; PLAN §6/§8 reference handoffs. |
+| 2025-02-05 | **Multiple horizons:** Added 5 timeframes (1w, 2w, 1mo, 2mo, 3mo). labels.py: HORIZON_TO_FORWARD_DAYS; db.py: HORIZON_DAYS for end_date; predict/train use mapping. UI: Timeframe dropdown in Create Prediction; table shows horizon in Prediction column (e.g. date range · 1 mo). DB already had horizon column. |
 
 ---
 
