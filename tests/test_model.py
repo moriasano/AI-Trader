@@ -21,7 +21,7 @@ def test_build_features_returns_none_for_short_data():
 
 
 def test_build_features_returns_dataframe_with_expected_columns():
-    """Enough rows -> DataFrame with return_5d, return_20d, volatility_20d, volume_ratio, ma_crossover."""
+    """Enough rows -> DataFrame with all expected feature columns."""
     n = 50
     df = pd.DataFrame({
         "close": 100 + pd.Series(range(n)).astype(float),
@@ -31,7 +31,12 @@ def test_build_features_returns_dataframe_with_expected_columns():
     out = build_features(df, lookback_days=20)
     assert out is not None
     assert not out.empty
-    for col in ["return_5d", "return_20d", "volatility_20d", "volume_ratio", "ma_crossover"]:
+    expected = [
+        "return_5d", "return_10d", "return_20d", "volatility_20d",
+        "volume_ratio", "volume_trend", "ma_crossover", "dist_ma20",
+        "rsi_14d", "hl_range_20d",
+    ]
+    for col in expected:
         assert col in out.columns
 
 

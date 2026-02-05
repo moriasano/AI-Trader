@@ -8,7 +8,7 @@ from typing import Optional, Callable, Dict, Any
 import pandas as pd
 
 from ai_trader.data import get_cached_prices, fetch_historic_prices, cache_prices
-from ai_trader.model.features import build_features
+from ai_trader.model.features import build_features, FEATURE_NAMES
 from ai_trader.model.labels import HORIZON_TO_FORWARD_DAYS, TRADING_DAYS_1MO
 from ai_trader.model.train import (
     train_model,
@@ -69,7 +69,9 @@ def get_prediction(
 
     forward_days = HORIZON_TO_FORWARD_DAYS.get(horizon) or TRADING_DAYS_1MO
 
-    model = load_cached_model(symbol, horizon, last_data_date_str)
+    model = load_cached_model(
+        symbol, horizon, last_data_date_str, expected_feature_names=FEATURE_NAMES
+    )
     if model is None:
         model = train_model(
             df,

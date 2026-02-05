@@ -27,16 +27,46 @@ def _volume_series(df: pd.DataFrame) -> pd.Series:
     return pd.Series(index=df.index, dtype=float)  # no volume
 
 
+def _high_series(df: pd.DataFrame) -> pd.Series:
+    """Return high price series (handles both 'high' and 'High')."""
+    if "high" in df.columns:
+        return df["high"]
+    if "High" in df.columns:
+        return df["High"]
+    return _close_series(df)  # fallback
+
+
+def _low_series(df: pd.DataFrame) -> pd.Series:
+    """Return low price series (handles both 'low' and 'Low')."""
+    if "low" in df.columns:
+        return df["low"]
+    if "Low" in df.columns:
+        return df["Low"]
+    return _close_series(df)  # fallback
+
+
+# Canonical list of feature column names (order must match build_features output).
+# Used to invalidate cached models when the feature set changes.
+FEATURE_NAMES = [
+    "return_5d", "return_10d", "return_20d", "volatility_20d",
+    "volume_ratio", "volume_trend", "ma_crossover", "dist_ma20",
+    "rsi_14d", "hl_range_20d",
+]
+
+
 def build_features(df: pd.DataFrame, lookback_days: int = 20) -> Optional[pd.DataFrame]:
     """
     Build a feature matrix from OHLCV history.
 
     Features (all over lookback_days where applicable):
-    - return_5d: 5-day past return
-    - return_20d: 20-day past return (or full lookback)
+    - return_5d, return_10d, return_20d: past returns
     - volatility_20d: std of daily returns over lookback
     - volume_ratio: current volume / mean(volume over lookback)
+    - volume_trend: volume 5d MA / volume 20d MA
     - ma_crossover: (5d MA - 20d MA) / 20d MA
+    - dist_ma20: (close - 20d MA) / 20d MA
+    - rsi_14d: 14-day RSI (0-100)
+    - hl_range_20d: rolling mean of (high-low)/close
 
     Args:
         df: DataFrame with DatetimeIndex and OHLCV columns (close, volume).
@@ -55,31 +85,60 @@ def build_features(df: pd.DataFrame, lookback_days: int = 20) -> Optional[pd.Dat
     # Daily returns
     returns = close.pct_change().dropna()
 
-    # Past returns (5d and 20d)
+    # Past returns (5d, 10d, 20d)
     return_5d = close.pct_change(5)
+    return_10d = close.pct_change(10)
     return_20d = close.pct_change(lookback_days)
 
     # Volatility: rolling std of daily returns
     volatility_20d = returns.rolling(lookback_days, min_periods=min(10, lookback_days)).std()
 
-    # Volume ratio: today's volume / mean(volume over lookback)
+    # Volume ratio and volume trend
     vol_mean = volume.rolling(lookback_days, min_periods=1).mean()
     volume_ratio = volume / vol_mean.replace(0, np.nan)
     volume_ratio = volume_ratio.fillna(1.0)
+    vol_ma5 = volume.rolling(5, min_periods=1).mean()
+    volume_trend = vol_ma5 / vol_mean.replace(0, np.nan)
+    volume_trend = volume_trend.fillna(1.0)
 
-    # MA crossover: (5d MA - 20d MA) / 20d MA
+    # MA crossover and distance from 20d MA
     ma5 = close.rolling(5, min_periods=1).mean()
     ma20 = close.rolling(lookback_days, min_periods=1).mean()
     ma_crossover = (ma5 - ma20) / ma20.replace(0, np.nan)
     ma_crossover = ma_crossover.fillna(0.0)
+    dist_ma20 = (close - ma20) / ma20.replace(0, np.nan)
+    dist_ma20 = dist_ma20.fillna(0.0)
+
+    # RSI (14-day): 100 - 100/(1 + avg_gain/avg_loss)
+    delta = close.pct_change()
+    gain = delta.where(delta > 0, 0.0)
+    loss = (-delta).where(delta < 0, 0.0)
+    rsi_period = 14
+    avg_gain = gain.rolling(rsi_period, min_periods=1).mean()
+    avg_loss = loss.rolling(rsi_period, min_periods=1).mean()
+    rs = avg_gain / avg_loss.replace(0, np.nan)
+    rsi_14d = 100.0 - (100.0 / (1.0 + rs))
+    rsi_14d = rsi_14d.fillna(50.0)
+
+    # High-low range: rolling mean of (high - low) / close
+    high = _high_series(df)
+    low = _low_series(df)
+    daily_range_pct = (high - low) / close.replace(0, np.nan)
+    hl_range_20d = daily_range_pct.rolling(lookback_days, min_periods=1).mean()
+    hl_range_20d = hl_range_20d.fillna(0.0)
 
     out = pd.DataFrame(
         {
             "return_5d": return_5d,
+            "return_10d": return_10d,
             "return_20d": return_20d,
             "volatility_20d": volatility_20d,
             "volume_ratio": volume_ratio,
+            "volume_trend": volume_trend,
             "ma_crossover": ma_crossover,
+            "dist_ma20": dist_ma20,
+            "rsi_14d": rsi_14d,
+            "hl_range_20d": hl_range_20d,
         },
         index=df.index,
     )

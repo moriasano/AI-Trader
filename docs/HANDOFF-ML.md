@@ -13,7 +13,7 @@
 **Data flow**
 
 1. **Input:** OHLCV from cache (or fetch). Requires at least `MIN_TRAINING_DAYS` rows (126 ≈ 6 months).
-2. **Features** ([features.py](../ai_trader/model/features.py)): `build_features(df, lookback_days=20)` → return_5d, return_20d, volatility_20d, volume_ratio, ma_crossover.
+2. **Features** ([features.py](../ai_trader/model/features.py)): `build_features(df, lookback_days=20)` → return_5d, return_10d, return_20d, volatility_20d, volume_ratio, volume_trend, ma_crossover, dist_ma20, rsi_14d, hl_range_20d.
 3. **Labels** ([labels.py](../ai_trader/model/labels.py)): `build_labels(df, forward_days=21, up_threshold=0.01)` → binary: 1 (call) if forward 1‑month return > 1%, else 0 (put). Last 21 rows dropped (no future).
 4. **Train** ([train.py](../ai_trader/model/train.py)): `RandomForestClassifier(n_estimators=50, max_depth=5, random_state=42)`. Per-symbol, per-horizon. Saved under `.model_cache/` with metadata (last_data_date) so we retrain when new data exists.
 5. **Predict:** Latest feature row → `predict_proba` → direction and confidence (0–100%).

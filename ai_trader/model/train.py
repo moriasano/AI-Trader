@@ -5,7 +5,7 @@ Retrain when there is new price data; otherwise reuse cached model.
 
 import os
 from pathlib import Path
-from typing import Optional, Callable
+from typing import Callable, List, Optional
 
 import joblib
 import numpy as np
@@ -97,7 +97,7 @@ def train_model(
     clf = RandomForestClassifier(n_estimators=50, max_depth=5, random_state=42, n_jobs=-1)
     clf.fit(X, y)
 
-    # Save cache: model + metadata (last data date) so we know when to retrain
+    # Save cache: model + metadata (last data date, feature_names) so we know when to retrain
     last_date = _last_data_date_from_df(df)
     cache_path = _cache_path(symbol, horizon)
     payload = {
@@ -105,6 +105,7 @@ def train_model(
         "last_data_date": last_date,
         "horizon": horizon,
         "forward_days": forward_days,
+        "feature_names": list(X.columns),
     }
     joblib.dump(payload, cache_path)
 
@@ -115,18 +116,23 @@ def load_cached_model(
     symbol: str,
     horizon: str = "1mo",
     last_data_date: Optional[str] = None,
+    expected_feature_names: Optional[List[str]] = None,
 ) -> Optional[RandomForestClassifier]:
     """
     Load cached model for symbol/horizon if it exists and is up to date.
 
     If last_data_date is provided and is newer than the cache's last_data_date,
-    returns None (caller should retrain). Otherwise returns the cached model.
+    returns None (caller should retrain). If expected_feature_names is provided
+    and the cache was trained with a different feature set, returns None so the
+    caller retrains (e.g. after adding or removing features).
 
     Args:
         symbol: Ticker symbol.
         horizon: Horizon key (e.g. "1mo").
         last_data_date: Latest date in current price data (YYYY-MM-DD).
                         If None, always use cache if present.
+        expected_feature_names: If provided, cache is invalid when its
+                               feature_names differ (or are missing).
 
     Returns:
         Cached RandomForestClassifier or None.
@@ -140,6 +146,10 @@ def load_cached_model(
         cached_date = payload.get("last_data_date", "")
         if last_data_date and cached_date and last_data_date > cached_date:
             return None  # New data available; caller should retrain
+        if expected_feature_names is not None:
+            cached_features = payload.get("feature_names")
+            if cached_features != expected_feature_names:
+                return None  # Feature set changed; caller should retrain
         return model
     except Exception:
         return None
