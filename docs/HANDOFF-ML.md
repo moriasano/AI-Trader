@@ -13,7 +13,7 @@
 **Data flow**
 
 1. **Input:** OHLCV from cache (or fetch). Requires at least `MIN_TRAINING_DAYS` rows (126 ≈ 6 months).
-2. **Features** ([features.py](../ai_trader/model/features.py)): `build_features(df, lookback_days=20)` → return_5d, return_10d, return_20d, volatility_20d, volume_ratio, volume_trend, ma_crossover, dist_ma20, rsi_14d, hl_range_20d.
+2. **Features** ([features.py](../ai_trader/model/features.py)): `build_features(df, lookback_days=20, market_close=..., vix_close=...)` → return_5d, return_10d, return_20d, volatility_20d, volume_ratio, volume_trend, ma_crossover, dist_ma20, rsi_14d, hl_range_20d, **spy_return_20d**, **vix_level**, **relative_strength_20d**. The last three use SPY and VIX (Yahoo: SPY, ^VIX); predict.py fetches/caches them and passes into build_features and train_model. If missing, they are 0.
 3. **Labels** ([labels.py](../ai_trader/model/labels.py)): `build_labels(df, forward_days=21, up_threshold=0.01)` → binary: 1 (call) if forward 1‑month return > 1%, else 0 (put). Last 21 rows dropped (no future).
 4. **Train** ([train.py](../ai_trader/model/train.py)): `RandomForestClassifier(n_estimators=50, max_depth=5, random_state=42)`. Per-symbol, per-horizon. Saved under `.model_cache/` with metadata (last_data_date) so we retrain when new data exists.
 5. **Predict:** Latest feature row → `predict_proba` → direction and confidence (0–100%).
@@ -49,7 +49,7 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 |------|--------|
 | [ai_trader/model/predict.py](../ai_trader/model/predict.py) | `get_prediction()`: load/fetch data, load or train model, return direction + confidence. |
 | [ai_trader/model/train.py](../ai_trader/model/train.py) | `train_model()`, `load_cached_model()`; MIN_TRAINING_DAYS, LOOKBACK_DAYS; cache under `.model_cache/`. |
-| [ai_trader/model/features.py](../ai_trader/model/features.py) | `build_features()`: return_5d, return_20d, volatility_20d, volume_ratio, ma_crossover. |
+| [ai_trader/model/features.py](../ai_trader/model/features.py) | `build_features()`: 10 OHLCV-derived + spy_return_20d, vix_level, relative_strength_20d (SPY/VIX from Yahoo). |
 | [ai_trader/model/labels.py](../ai_trader/model/labels.py) | `build_labels()`; TRADING_DAYS_1MO, UP_THRESHOLD. |
 | [ai_trader/data/](../ai_trader/data/) | `get_cached_prices`, `fetch_historic_prices`, `cache_prices` — predict.py uses these. |
 | [tests/test_model.py](../tests/test_model.py) | Tests for features, labels, get_prediction (mocked data/cache). |

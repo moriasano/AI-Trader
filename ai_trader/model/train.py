@@ -51,6 +51,8 @@ def train_model(
     horizon: str = "1mo",
     forward_days: int = TRADING_DAYS_1MO,
     status_callback: Optional[Callable[[str], None]] = None,
+    market_close=None,
+    vix_close=None,
 ) -> Optional[RandomForestClassifier]:
     """
     Train a per-symbol classifier for up/down (call/put).
@@ -64,6 +66,8 @@ def train_model(
         horizon: Label horizon (e.g. "1mo"); used for cache key.
         forward_days: Trading days for forward return (default 21).
         status_callback: Optional callback for status messages.
+        market_close: Optional SPY/market close (DataFrame or Series) for spy_return_20d.
+        vix_close: Optional VIX close (DataFrame or Series) for vix_level.
 
     Returns:
         Fitted RandomForestClassifier, or None if insufficient data.
@@ -81,7 +85,12 @@ def train_model(
     if "Close" in df.columns and "close" not in df.columns:
         df = df.rename(columns={"Close": "close", "Open": "open", "High": "high", "Low": "low", "Volume": "volume"})
 
-    X = build_features(df, lookback_days=LOOKBACK_DAYS)
+    X = build_features(
+        df,
+        lookback_days=LOOKBACK_DAYS,
+        market_close=market_close,
+        vix_close=vix_close,
+    )
     y = build_labels(df, forward_days=forward_days)
     if X is None or y is None:
         return None

@@ -35,6 +35,7 @@ def test_build_features_returns_dataframe_with_expected_columns():
         "return_5d", "return_10d", "return_20d", "volatility_20d",
         "volume_ratio", "volume_trend", "ma_crossover", "dist_ma20",
         "rsi_14d", "hl_range_20d",
+        "spy_return_20d", "vix_level", "relative_strength_20d",
     ]
     for col in expected:
         assert col in out.columns

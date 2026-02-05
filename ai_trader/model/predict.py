@@ -17,6 +17,40 @@ from ai_trader.model.train import (
     LOOKBACK_DAYS,
 )
 
+# Tickers for external features (market and volatility regime)
+MARKET_TICKER = "SPY"
+VIX_TICKER = "^VIX"
+
+
+def _ensure_market_and_vix(
+    min_rows: int = 1,
+    status_callback: Optional[Callable[[str], None]] = None,
+) -> tuple:
+    """
+    Ensure SPY and VIX data are cached. Fetch if missing or too short.
+    Returns (spy_df or None, vix_df or None) for use as market_close, vix_close.
+    """
+    def report(msg: str) -> None:
+        if status_callback:
+            status_callback(msg)
+
+    spy_df = get_cached_prices(MARKET_TICKER)
+    if spy_df is None or len(spy_df) < min_rows:
+        report("Loading market data…")
+        spy_df = fetch_historic_prices(MARKET_TICKER, period="2y")
+        if spy_df is not None and not spy_df.empty:
+            cache_prices(MARKET_TICKER, spy_df)
+
+    vix_df = get_cached_prices(VIX_TICKER)
+    if vix_df is None or len(vix_df) < min_rows:
+        if spy_df is None or spy_df.empty:
+            report("Loading market data…")
+        vix_df = fetch_historic_prices(VIX_TICKER, period="2y")
+        if vix_df is not None and not vix_df.empty:
+            cache_prices(VIX_TICKER, vix_df)
+
+    return (spy_df, vix_df)
+
 
 def get_prediction(
     symbol: str,
@@ -61,6 +95,11 @@ def get_prediction(
     if "Close" in df.columns and "close" not in df.columns:
         df = df.rename(columns={"Close": "close", "Open": "open", "High": "high", "Low": "low", "Volume": "volume"})
 
+    spy_df, vix_df = _ensure_market_and_vix(
+        min_rows=LOOKBACK_DAYS + 1,
+        status_callback=report,
+    )
+
     last_data_date = df.index[-1]
     if hasattr(last_data_date, "strftime"):
         last_data_date_str = pd.Timestamp(last_data_date).strftime("%Y-%m-%d")
@@ -79,12 +118,19 @@ def get_prediction(
             horizon=horizon,
             forward_days=forward_days,
             status_callback=status_callback,
+            market_close=spy_df,
+            vix_close=vix_df,
         )
     if model is None:
         return None
 
     report("Predicting…")
-    X = build_features(df, lookback_days=LOOKBACK_DAYS)
+    X = build_features(
+        df,
+        lookback_days=LOOKBACK_DAYS,
+        market_close=spy_df,
+        vix_close=vix_df,
+    )
     if X is None or X.empty:
         return None
     X_latest = X.iloc[[-1]]
