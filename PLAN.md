@@ -85,14 +85,23 @@ Build a **local** AI/ML app that:
 
 ## 5. Phases (order we might build)
 
-1. **Scaffold + data** — Project setup (Python, Streamlit, yfinance), fetch/store historic data for symbols.
-2. **First prediction model** — For a given stock: put vs call + confidence; app picks time frame.
-3. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-4. **Watchlist (tracked predictions)** — When user gets a prediction, add it to watchlist; persist and display list.
-5. **Prediction tracking** — For each watchlist item: compare outcome to prediction; compute right/wrong.
-6. **UI** — Streamlit: tab/section to enter stock & get prediction; stock graph; watchlist with correctness indicator. Options chain later.
+**Completed**
+- **Phase 1 — Scaffold + data:** Project setup (Python, Streamlit, yfinance), fetch/store historic data for symbols. *(We may revisit later.)*
+
+**Planned**
+1. **First prediction model** — For a given stock: put vs call + confidence; app picks time frame.
+2. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+3. **Watchlist (tracked predictions)** — When user gets a prediction, add it to watchlist; persist and display list.
+4. **Prediction tracking** — For each watchlist item: compare outcome to prediction; compute right/wrong.
+5. **UI** — Streamlit: tab/section to enter stock & get prediction; stock graph; watchlist with correctness indicator. Options chain later.
 
 Phases can overlap or be reordered.
+
+---
+
+### 5.1 Future / later (notes only)
+
+- **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a “good/bad publicity” score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
 
 ---
 
@@ -116,6 +125,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | Initial living plan created. Captured goal, features, open questions (tech stack, UI, options depth, time spans, options chain display). |
 | 2025-02-05 | **Decisions:** Streamlit for UI (with brief explanation). Options = high-level + maybe suggested expiry. App picks time frame for “best options to buy.” UI = text-only for now; options chain later. **Watchlist** = in-app list of tracked predictions (add when user gets a prediction). **UI flow:** enter stock → put/call + confidence → add to watchlist; show stock graph + indicator if prediction was right. Phases and architecture updated. |
 | 2025-02-05 | **Documentation:** Added §6 — every component/feature must be well documented (docstrings, README/docs, feature docs, PLAN.md updates). Helps future agents and human understanding. §8: handoff note for dev agents (start Phase 1, document as you go). |
+| 2025-02-05 | **Future note (§5.1):** News/sentiment as model input (good/bad publicity as %) — way later; TODO to keep in mind. UI: single ticker field with dropdown autocomplete (no separate text + dropdown). |
+| 2025-02-05 | **Phase 1 marked done.** §5: added “Completed” list (Phase 1 — Scaffold + data); remaining phases renumbered as planned. |
 
 ---
 
@@ -129,3 +140,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 ---
 
 *Last updated: 2025-02-05*
+

@@ -16,16 +16,32 @@ ensure_db()
 st.title("AI Trader")
 st.caption("Phase 1: data layer. Enter a ticker to fetch and view historic prices.")
 
-# Ticker: text input + optional pick from list
-col1, col2 = st.columns([2, 1])
-with col1:
-    ticker_input = st.text_input("Ticker symbol", placeholder="e.g. AAPL, TSLA", key="ticker")
-with col2:
-    picked = st.selectbox("Or pick", options=[""] + sorted(COMMON_SYMBOLS), key="pick")
+# Single text field with dropdown autocomplete: type to filter, or pick a suggestion
+st.session_state.setdefault("ticker_input", "")
 
-symbol = (picked if picked else ticker_input or "").strip().upper()
+
+def _on_select():
+    st.session_state["ticker_input"] = st.session_state.get("ticker_select", "")
+
+
+ticker_input = st.text_input(
+    "Ticker symbol",
+    placeholder="e.g. AAPL, TSLA — type to see suggestions",
+    key="ticker_input",
+)
+suggestions = search_symbols(st.session_state.get("ticker_input", ""), limit=12)
+if suggestions:
+    st.selectbox(
+        "Suggestions",
+        options=suggestions,
+        key="ticker_select",
+        label_visibility="collapsed",
+        on_change=_on_select,
+    )
+
+symbol = (st.session_state.get("ticker_input", "") or "").strip().upper()
 if not symbol:
-    st.info("Enter a ticker above or pick one from the list.")
+    st.info("Enter a ticker above; suggestions appear as you type.")
     st.stop()
 
 if st.button("Fetch data"):
