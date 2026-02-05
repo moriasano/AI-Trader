@@ -163,6 +163,9 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **External features:** Added 3 non–stock-derived features: SPY 20d return (market), VIX level, relative strength vs market (stock 20d − SPY 20d). predict.py fetches/caches SPY and ^VIX via Yahoo; build_features/train_model accept optional market_close, vix_close; if missing, features are 0. HANDOFF-ML and tests updated. |
 | 2025-02-05 | **Training tweaks:** MIN_TRAINING_DAYS=252 (1 year); RandomForest n_estimators=100, max_depth=7, class_weight='balanced'; MIN_CACHED_DAYS and “1 year” messaging in app_logic/predict; HANDOFF-ML and test_model updated. |
 | 2025-02-05 | **Self-improving framework proposal:** Added docs/SELF-IMPROVING-PLAN.md — store features per prediction (Advanced tab), Archive + Log, optional accuracy features. |
+| 2025-02-05 | **Self-improving backend (Phase A + B):** DB: features_json, feature_set_version, archived, archived_at on tracked_predictions; get_prediction returns features (4 dp) + feature_set_version; add_tracked_prediction persists them; list_tracked_predictions returns only active; list_archived_predictions, archive_prediction, get_tracked_prediction. See SELF-IMPROVING-PLAN §7 and implementation status table. |
+| 2025-02-05 | **Self-improving UI (Phase A + B):** Advanced modal shows Features at prediction time + feature set version; Archive button (confirm when pre-expiry), Remove with confirm; Log button + Log modal (paginated, Restore, Delete with confirm). db: restore_prediction(). scripts/README.md added. |
+| 2025-02-05 | **Checkpoint:** docs/CHECKPOINT.md for resuming (current state, next = front-end/visual tweaks). SELF-IMPROVING-PLAN.md §8: remaining work (what app still can't do) documented. |
 
 ---
 
@@ -172,6 +175,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 - **When something is decided:** Update the relevant section and add a short line to §7 (changelog).
 - **When in doubt:** Prefer asking in chat and then updating the plan with the answer.
 - **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI work see docs/HANDOFF-UI.md; for ML/prediction optimization see docs/HANDOFF-ML.md.
+- **Resuming work:** See docs/CHECKPOINT.md for current state, what’s done, and what’s next (including link to self-improvement remaining work in SELF-IMPROVING-PLAN.md §8).
 
 ---
 

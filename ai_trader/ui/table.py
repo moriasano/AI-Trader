@@ -105,8 +105,9 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
         rows.append({
             "id": p["id"],
             "symbol": p["symbol"],
-            "Prediction": prediction_label,
+            "end_date": end_date,
             "Days remaining": days_remaining,
+            "Prediction": prediction_label,
             "Initial prediction": initial,
             "Updated prediction": updated,
             "bubble_type": bubble_type,

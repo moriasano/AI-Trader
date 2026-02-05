@@ -54,6 +54,9 @@ FEATURE_NAMES = [
     "spy_return_20d", "vix_level", "relative_strength_20d",
 ]
 
+# Bump when the feature set or semantics change; stored with each prediction for backtest/compare.
+FEATURE_SET_VERSION = "1"
+
 
 def _series_from_df_or_series(
     x: Union[pd.DataFrame, pd.Series], index: pd.Index

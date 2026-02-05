@@ -47,7 +47,7 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 
 | Path | Purpose |
 |------|--------|
-| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | `get_prediction()`: load/fetch data, load or train model, return direction + confidence. |
+| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | `get_prediction()`: load/fetch data, load or train model; returns direction, confidence, features (4 dp), feature_set_version. |
 | [ai_trader/model/train.py](../ai_trader/model/train.py) | `train_model()`, `load_cached_model()`; MIN_TRAINING_DAYS, LOOKBACK_DAYS; cache under `.model_cache/`. |
 | [ai_trader/model/features.py](../ai_trader/model/features.py) | `build_features()`: 10 OHLCV-derived + spy_return_20d, vix_level, relative_strength_20d (SPY/VIX from Yahoo). |
 | [ai_trader/model/labels.py](../ai_trader/model/labels.py) | `build_labels()`; TRADING_DAYS_1MO, UP_THRESHOLD. |

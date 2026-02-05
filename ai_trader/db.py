@@ -3,6 +3,7 @@ Local SQLite database for cached price data and tracked recommendations.
 DB file is gitignored so it stays local only.
 """
 
+import json
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -74,6 +75,10 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     for col_def in [
         "ALTER TABLE tracked_predictions ADD COLUMN end_date TEXT",
         "ALTER TABLE tracked_predictions ADD COLUMN horizon TEXT",
+        "ALTER TABLE tracked_predictions ADD COLUMN features_json TEXT",
+        "ALTER TABLE tracked_predictions ADD COLUMN feature_set_version TEXT",
+        "ALTER TABLE tracked_predictions ADD COLUMN archived INTEGER DEFAULT 0",
+        "ALTER TABLE tracked_predictions ADD COLUMN archived_at TEXT",
     ]:
         try:
             conn.execute(col_def)
@@ -96,12 +101,16 @@ def add_tracked_prediction(
     recommendation: str,
     confidence: float,
     horizon: str = "1mo",
+    features_dict: Optional[dict] = None,
+    feature_set_version: Optional[str] = None,
 ) -> int:
     """
     Insert a prediction into the watchlist. Returns the new row id.
 
     recommendation: "call" or "put".
     horizon: e.g. "1mo"; used to compute end_date from created_at.
+    features_dict: optional feature vector at creation (stored as JSON for logging/display).
+    feature_set_version: optional version string for backtest/reproducibility.
     """
     now = datetime.utcnow()
     created_at = now.strftime("%Y-%m-%d")
@@ -109,15 +118,26 @@ def add_tracked_prediction(
     end_dt = now + timedelta(days=days)
     end_date = end_dt.strftime("%Y-%m-%d")
 
+    features_json = json.dumps(features_dict) if features_dict is not None else None
+
     conn = get_connection()
     try:
         cur = conn.execute(
             """
             INSERT INTO tracked_predictions
-            (symbol, recommendation, confidence, created_at, end_date, horizon)
-            VALUES (?, ?, ?, ?, ?, ?)
+            (symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
             """,
-            (symbol.strip().upper(), recommendation.lower(), confidence, created_at, end_date, horizon),
+            (
+                symbol.strip().upper(),
+                recommendation.lower(),
+                confidence,
+                created_at,
+                end_date,
+                horizon,
+                features_json,
+                feature_set_version or None,
+            ),
         )
         conn.commit()
         return cur.lastrowid
@@ -127,20 +147,93 @@ def add_tracked_prediction(
 
 def list_tracked_predictions() -> List[dict]:
     """
-    Return all tracked predictions, newest first.
-    Each row: id, symbol, recommendation, confidence, created_at, end_date, horizon, resolved_at, outcome.
+    Return all active (non-archived) tracked predictions, newest first.
+    Each row includes: id, symbol, recommendation, confidence, created_at, end_date, horizon,
+    resolved_at, outcome, features_json, feature_set_version, archived, archived_at.
     Does not compute days_remaining or updated prediction; caller can derive those.
     """
     conn = get_connection()
     try:
         cur = conn.execute(
             """
-            SELECT id, symbol, recommendation, confidence, created_at, end_date, horizon, resolved_at, outcome
+            SELECT id, symbol, recommendation, confidence, created_at, end_date, horizon,
+                   resolved_at, outcome, features_json, feature_set_version, archived, archived_at
             FROM tracked_predictions
+            WHERE COALESCE(archived, 0) = 0
             ORDER BY created_at DESC, id DESC
             """
         )
         return [dict(row) for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def list_archived_predictions() -> List[dict]:
+    """
+    Return all archived predictions, newest first.
+    Same columns as list_tracked_predictions (features_json, feature_set_version, etc.).
+    """
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            """
+            SELECT id, symbol, recommendation, confidence, created_at, end_date, horizon,
+                   resolved_at, outcome, features_json, feature_set_version, archived, archived_at
+            FROM tracked_predictions
+            WHERE archived = 1
+            ORDER BY COALESCE(archived_at, created_at) DESC, id DESC
+            """
+        )
+        return [dict(row) for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def archive_prediction(prediction_id: int) -> None:
+    """Mark a prediction as archived. It will no longer appear in the active watchlist."""
+    conn = get_connection()
+    try:
+        now = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+        conn.execute(
+            "UPDATE tracked_predictions SET archived = 1, archived_at = ? WHERE id = ?",
+            (now, prediction_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def restore_prediction(prediction_id: int) -> None:
+    """Un-archive a prediction so it appears in the active watchlist again."""
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE tracked_predictions SET archived = 0, archived_at = NULL WHERE id = ?",
+            (prediction_id,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_tracked_prediction(prediction_id: int) -> Optional[dict]:
+    """
+    Return a single prediction by id, or None if not found.
+    Works for both active and archived predictions (e.g. for Advanced modal or Log detail).
+    """
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            """
+            SELECT id, symbol, recommendation, confidence, created_at, end_date, horizon,
+                   resolved_at, outcome, features_json, feature_set_version, archived, archived_at
+            FROM tracked_predictions
+            WHERE id = ?
+            """,
+            (prediction_id,),
+        )
+        row = cur.fetchone()
+        return dict(row) if row else None
     finally:
         conn.close()
 

@@ -7,14 +7,21 @@ Then open the URL (e.g. http://localhost:8501) in your browser.
 Business logic lives in ai_trader (app_logic, ui).
 """
 
+import json
+from datetime import datetime
+
 import pandas as pd
 import streamlit as st
 
 from ai_trader.data import ensure_db, get_cached_prices
 from ai_trader.db import (
+    archive_prediction,
     delete_tracked_prediction,
     get_prediction_snapshots_by_day,
+    get_tracked_prediction,
+    list_archived_predictions,
     list_tracked_predictions,
+    restore_prediction,
     ensure_db as db_ensure,
 )
 from ai_trader.symbols import search_symbols
@@ -114,6 +121,7 @@ if symbol and get_clicked:
             status.update(label="Done!", state="complete")
             step.write("")
             st.session_state["last_prediction_message"] = out["message"]
+            st.session_state.pop("show_log", None)
             st.rerun()
         else:
             status.update(label="Could not get prediction", state="error")
@@ -157,9 +165,125 @@ def show_detail(sym: str, prediction_id: int = None):
             st.line_chart(df_conf[["avg_confidence"]].rename(columns={"avg_confidence": "Avg confidence %"}))
         else:
             st.caption("No history yet. Refresh or load the page to record confidence over time.")
+        # Features at prediction time (self-improving)
+        pred = get_tracked_prediction(prediction_id)
+        if pred:
+            st.subheader("Features at prediction time")
+            if pred.get("features_json"):
+                try:
+                    features = json.loads(pred["features_json"])
+                    if features:
+                        st.caption("Feature vector stored when this prediction was created (for logging and backtest).")
+                        df_f = pd.DataFrame([features]).T.rename(columns={0: "Value"})
+                        st.dataframe(df_f, use_container_width=True, height=min(400, 50 + len(features) * 22))
+                    else:
+                        st.caption("No features recorded.")
+                except Exception:
+                    st.caption("Could not parse stored features.")
+            else:
+                st.caption("Not recorded (prediction created before this was added).")
+            if pred.get("feature_set_version"):
+                st.caption(f"Feature set version: **{pred['feature_set_version']}**")
     if st.button("Close"):
         for key in ("detail_id", "detail_symbol"):
             st.session_state.pop(key, None)
+        st.rerun()
+
+
+LOG_PAGE_SIZE = 20
+
+
+@st.dialog("Log — Archived predictions", width="large")
+def _show_log_modal():
+    """Show archived predictions with pagination, Restore, and Delete (double confirm)."""
+    archived = list_archived_predictions()
+    if not archived:
+        st.info("No archived predictions. Use **Archive** on a prediction to move it here.")
+        if st.button("Close", key="log_close_empty"):
+            st.session_state.pop("show_log", None)
+            st.session_state.pop("log_delete_id", None)
+            st.rerun()
+        return
+
+    page = st.session_state.get("log_page", 0)
+    total = len(archived)
+    total_pages = max(1, (total + LOG_PAGE_SIZE - 1) // LOG_PAGE_SIZE)
+    page = max(0, min(page, total_pages - 1))
+    start = page * LOG_PAGE_SIZE
+    chunk = archived[start : start + LOG_PAGE_SIZE]
+
+    log_delete_id = st.session_state.get("log_delete_id")
+
+    st.caption(f"Showing {start + 1}–{start + len(chunk)} of {total} archived. Use **Restore** to move back to the table.")
+
+    for p in chunk:
+        pid = p["id"]
+        sym = p["symbol"]
+        horizon = p.get("horizon") or "—"
+        created = (p.get("created_at") or "")[:10]
+        end = (p.get("end_date") or "")[:10]
+        date_range = f"{created} → {end}" if (created and end) else "—"
+        initial = f"{ (p.get('recommendation') or '').upper() } {p.get('confidence', 0)}%"
+        resolved = "—"
+        if p.get("resolved_at") is not None and p.get("outcome") is not None:
+            resolved = "✓" if p["outcome"] == 1 else "✗"
+        archived_at = (p.get("archived_at") or "")[:19].replace("T", " ")
+
+        with st.container():
+            if log_delete_id == pid:
+                st.warning(f"Permanently delete **{sym}** from the log? This cannot be undone.")
+                col_a, col_b = st.columns(2)
+                with col_a:
+                    if st.button("Confirm delete", key=f"log_del_confirm_{pid}", type="primary"):
+                        delete_tracked_prediction(pid)
+                        st.session_state.pop("log_delete_id", None)
+                        st.rerun()
+                with col_b:
+                    if st.button("Cancel", key=f"log_del_cancel_{pid}"):
+                        st.session_state.pop("log_delete_id", None)
+                        st.rerun()
+            else:
+                col_sym, col_hor, col_dates, col_initial, col_res, col_arch, col_act = st.columns([1.2, 0.6, 1.8, 1.2, 0.5, 1.2, 1.2])
+                with col_sym:
+                    st.markdown(f"**{sym}**")
+                with col_hor:
+                    st.write(horizon)
+                with col_dates:
+                    st.caption(date_range)
+                with col_initial:
+                    st.write(initial)
+                with col_res:
+                    st.write(resolved)
+                with col_arch:
+                    st.caption(archived_at)
+                with col_act:
+                    rcol, dcol = st.columns(2)
+                    with rcol:
+                        if st.button("Restore", key=f"log_restore_{pid}", type="secondary"):
+                            restore_prediction(pid)
+                            st.rerun()
+                    with dcol:
+                        if st.button("Delete", key=f"log_delete_{pid}", type="secondary"):
+                            st.session_state["log_delete_id"] = pid
+                            st.rerun()
+            st.divider()
+
+    if total_pages > 1:
+        st.caption(f"Page {page + 1} of {total_pages}")
+        prev_col, _, next_col = st.columns([1, 2, 1])
+        with prev_col:
+            if st.button("Previous", key="log_prev", disabled=(page == 0)):
+                st.session_state["log_page"] = page - 1
+                st.rerun()
+        with next_col:
+            if st.button("Next", key="log_next", disabled=(page >= total_pages - 1)):
+                st.session_state["log_page"] = page + 1
+                st.rerun()
+
+    if st.button("Close", key="log_close"):
+        st.session_state.pop("show_log", None)
+        st.session_state.pop("log_delete_id", None)
+        st.session_state.pop("log_page", None)
         st.rerun()
 
 
@@ -185,9 +309,16 @@ with _h5:
 st.markdown("<div style='margin-top:-1rem; margin-bottom:-0.25rem; line-height:0;'></div>", unsafe_allow_html=True)
 st.divider()
 
+# Confirmation state for Remove / Archive
+confirm_remove_id = st.session_state.get("confirm_remove_id")
+confirm_archive_id = st.session_state.get("confirm_archive_id")
+today_str = datetime.utcnow().strftime("%Y-%m-%d")
+
 for i, r in df_display.iterrows():
-    row_id = r["id"]
+    row_id = int(r["id"])
     sym = r["symbol"]
+    end_date = r.get("end_date") or ""
+    is_expired = end_date and end_date != "—" and end_date < today_str
     updated_text = r["Updated prediction"]
     bubble_css = bubble_style(r["bubble_type"], r["bubble_intensity"], updated_text)
     with st.container():
@@ -201,16 +332,53 @@ for i, r in df_display.iterrows():
         with c4:
             st.markdown(f'<span style="{bubble_css}">{updated_text}</span>', unsafe_allow_html=True)
         with c5:
-            _adv_col, _rem_col = st.columns([1, 1])
-            with _adv_col:
-                if st.button("Advanced", key=f"view_{row_id}", type="secondary"):
-                    st.session_state["detail_id"] = int(row_id)
-                    st.session_state["detail_symbol"] = sym
-                    st.rerun()
-            with _rem_col:
-                if st.button("Remove", key=f"remove_{row_id}", type="secondary"):
-                    delete_tracked_prediction(int(row_id))
-                    st.rerun()
+            if confirm_remove_id == row_id:
+                _c1, _c2 = st.columns([1, 1])
+                with _c1:
+                    if st.button("Confirm remove", key=f"confirm_rem_{row_id}", type="primary"):
+                        delete_tracked_prediction(row_id)
+                        st.session_state.pop("confirm_remove_id", None)
+                        st.session_state.pop("show_log", None)
+                        st.rerun()
+                with _c2:
+                    if st.button("Cancel", key=f"cancel_rem_{row_id}"):
+                        st.session_state.pop("confirm_remove_id", None)
+                        st.session_state.pop("show_log", None)
+                        st.rerun()
+            elif confirm_archive_id == row_id:
+                _c1, _c2 = st.columns([1, 1])
+                with _c1:
+                    if st.button("Confirm archive", key=f"confirm_arch_{row_id}", type="primary"):
+                        archive_prediction(row_id)
+                        st.session_state.pop("confirm_archive_id", None)
+                        st.session_state.pop("show_log", None)
+                        st.rerun()
+                with _c2:
+                    if st.button("Cancel", key=f"cancel_arch_{row_id}"):
+                        st.session_state.pop("confirm_archive_id", None)
+                        st.session_state.pop("show_log", None)
+                        st.rerun()
+            else:
+                _adv_col, _arch_col, _rem_col = st.columns([1, 1, 1])
+                with _adv_col:
+                    if st.button("Advanced", key=f"view_{row_id}", type="secondary"):
+                        st.session_state["detail_id"] = row_id
+                        st.session_state["detail_symbol"] = sym
+                        st.session_state.pop("show_log", None)
+                        st.rerun()
+                with _arch_col:
+                    if st.button("Archive", key=f"archive_{row_id}", type="secondary", help="Move to Log"):
+                        if not is_expired:
+                            st.session_state["confirm_archive_id"] = row_id
+                        else:
+                            archive_prediction(row_id)
+                        st.session_state.pop("show_log", None)
+                        st.rerun()
+                with _rem_col:
+                    if st.button("Remove", key=f"remove_{row_id}", type="secondary"):
+                        st.session_state["confirm_remove_id"] = row_id
+                        st.session_state.pop("show_log", None)
+                        st.rerun()
     st.divider()
 
 # ---------------------------------------------------------------------------
@@ -220,13 +388,25 @@ st.markdown("<br>", unsafe_allow_html=True)
 _foot_l, col_foot_center, _foot_r = st.columns([1, 1, 1])
 with col_foot_center:
     _fl, _fc, _fr = st.columns([1, 1, 1])
+    with _fl:
+        if st.button("Log", key="open_log", help="View archived predictions"):
+            st.session_state["show_log"] = True
+            st.session_state.pop("detail_id", None)
+            st.session_state.pop("detail_symbol", None)
+            st.rerun()
     with _fc:
         if st.button("Refresh", key="refresh_predictions", help="Re-fetch data and recalculate Updated predictions"):
             symbols = list({p["symbol"] for p in predictions})
             with st.spinner("Refreshing data and recalculating…"):
                 refresh_data_for_symbols(symbols)
+            st.session_state.pop("show_log", None)
             st.rerun()
+    with _fr:
+        pass  # balance columns
 
-if detail_symbol:
+# Only one dialog at a time (Streamlit limitation)
+if st.session_state.get("show_log"):
+    _show_log_modal()
+elif detail_symbol:
     detail_id = st.session_state.get("detail_id")
     show_detail(detail_symbol, detail_id)

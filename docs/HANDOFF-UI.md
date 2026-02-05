@@ -12,21 +12,24 @@
 1. **Header** — Title "AI Trader" (menu bar may be added later).  
 2. **Create Prediction** — Centered; one row: ticker input, suggestions dropdown, **Timeframe** dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months), **Get Prediction** button (inline to save space).  
 3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). Columns: Prediction (symbol + date range · horizon), Days left, Initial, Updated (bubble), Action (Advanced | Remove).  
-4. **Footer** — Centered **Refresh** button only.
+4. **Footer** — **Log** button (view archived predictions) and **Refresh** button.
 
 **Table and actions**  
 - **Get Prediction** — Uses `create_prediction()` in ai_trader.app_logic (fetch if needed, run model, add to DB).  
-- **Advanced** — Opens modal: price chart, OHLC in expander, confidence-over-time line chart (daily average).  
-- **Remove** — Deletes the row and its snapshots.  
-- **Refresh** — Calls `refresh_data_for_symbols()` then reruns; table is built via `build_prediction_display_rows()`.
+- **Advanced** — Opens modal: price chart, OHLC, confidence-over-time line chart; **Features at prediction time** (stored feature vector and feature set version; “Not recorded” for old rows).  
+- **Archive** — Moves the prediction to the Log (confirm when prediction has not yet expired).  
+- **Remove** — Deletes the row and its snapshots (with confirmation).  
+- **Refresh** — Re-fetches data and recalculates; table is built via `build_prediction_display_rows()`.  
+- **Log** — Opens modal listing archived predictions (paginated); **Restore** (un-archive), **Delete** (with confirmation, permanent).
 
 **Bubbles (Updated column)**  
 - Always relative to the **original** prediction (we never change it). Score on [-1, 1]: PUT = negative (e.g. -0.7), CALL = positive (e.g. 0.65). **Green** = updated is *more* confident in the original (alignment delta &gt; 0). **Red** = updated is *less* confident in the original, or direction flipped (PUT↔CALL). **White** = negligible change. Intensity by size of alignment delta.
 
 **Data**  
-- **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, etc.  
+- **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, resolved_at, outcome, features_json, feature_set_version, archived, archived_at.  
 - **prediction_snapshots:** one row per recalculation; aggregated by day for the graph.  
-- **DB:** add_tracked_prediction, list_tracked_predictions, delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day.
+- **DB:** add_tracked_prediction (accepts optional features_dict, feature_set_version), list_tracked_predictions (active only), list_archived_predictions, archive_prediction(id), restore_prediction(id), get_tracked_prediction(id), delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day.  
+- **Self-improving (Phase A + B):** Backend and UI done: features at creation, Advanced modal features display, Archive/Remove with confirmations, Log modal (paginated, Restore, Delete). See [SELF-IMPROVING-PLAN.md](SELF-IMPROVING-PLAN.md) implementation status.
 
 ---
 

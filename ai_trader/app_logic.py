@@ -67,7 +67,14 @@ def create_prediction(
 
     result = get_prediction(symbol, horizon=horizon, status_callback=report)
     if result:
-        add_tracked_prediction(symbol, result["direction"], result["confidence"], horizon=horizon)
+        add_tracked_prediction(
+            symbol,
+            result["direction"],
+            result["confidence"],
+            horizon=horizon,
+            features_dict=result.get("features"),
+            feature_set_version=result.get("feature_set_version"),
+        )
         return {
             "success": True,
             "message": f"**{result['direction'].upper()}** — {result['confidence']}% confidence. Added to watchlist.",

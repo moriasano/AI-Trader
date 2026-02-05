@@ -8,7 +8,7 @@ from typing import Optional, Callable, Dict, Any
 import pandas as pd
 
 from ai_trader.data import get_cached_prices, fetch_historic_prices, cache_prices
-from ai_trader.model.features import build_features, FEATURE_NAMES
+from ai_trader.model.features import build_features, FEATURE_NAMES, FEATURE_SET_VERSION
 from ai_trader.model.labels import HORIZON_TO_FORWARD_DAYS, TRADING_DAYS_1MO
 from ai_trader.model.train import (
     train_model,
@@ -144,7 +144,13 @@ def get_prediction(
         direction = "put"
         confidence = float(proba[0][0]) * 100
 
+    # Serialize features for storage (rounded to 4 decimals for stability/readability).
+    features_row = X_latest.iloc[0]
+    features = {k: round(float(v), 4) for k, v in features_row.items()}
+
     return {
         "direction": direction,
         "confidence": round(confidence, 1),
+        "features": features,
+        "feature_set_version": FEATURE_SET_VERSION,
     }

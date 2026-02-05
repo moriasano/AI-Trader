@@ -25,11 +25,11 @@
   - Show “Features at creation” (from prediction row) and “Features at each refresh” (from snapshots, e.g. latest snapshot or a time series). If no features stored (old rows), show “Not recorded (prediction created before this was added).”
 
 **Deliverables**
-- DB: add `features_json` to `tracked_predictions` (creation) and to `prediction_snapshots` (per refresh); migration for existing DBs.
-- `get_prediction()`: return `features` in the result dict (serializable dict from `X_latest`, rounded).
-- `add_tracked_prediction()`: accept optional `features_dict` and persist on the prediction row.
-- When adding a snapshot: persist current feature vector with the snapshot.
-- Advanced modal: show features at creation and (optionally) at latest refresh or over time.
+- DB: add `features_json` to `tracked_predictions` (creation) and to `prediction_snapshots` (per refresh); migration for existing DBs. *(Creation done; snapshots pending.)*
+- `get_prediction()`: return `features` in the result dict (serializable dict from `X_latest`, rounded). **Done.**
+- `add_tracked_prediction()`: accept optional `features_dict` and `feature_set_version`; persist on the prediction row. **Done.**
+- When adding a snapshot: persist current feature vector with the snapshot. *Pending.*
+- Advanced modal: show features at creation and (optionally) at latest refresh or over time. **Done.** (Features at refresh/snapshots not yet stored.)
 
 ---
 
@@ -54,9 +54,9 @@
   - **Log size:** No maximum; **paginate** if there are many archived predictions.
 
 **Deliverables**
-- DB: add `archived` (and optionally `archived_at`) to `tracked_predictions`; list active vs archived.
-- Table: show completed mark + accurate/not; Archive and Remove both available; confirmation for Remove; confirmation for Archive only when not yet expired.
-- Footer: Log button; Log view with pagination, Restore, and Delete (double confirm).
+- DB: add `archived` (and optionally `archived_at`) to `tracked_predictions`; list active vs archived. **Done.** `list_tracked_predictions()` returns only active; `list_archived_predictions()`, `archive_prediction(id)`, `get_tracked_prediction(id)`.
+- Table: show completed mark + accurate/not; Archive and Remove both available; confirmation for Remove; confirmation for Archive only when not yet expired. **Done.** (Completed mark/accurate not yet implemented — Phase C.)
+- Footer: Log button; Log view with pagination, Restore, and Delete (confirm). **Done.**
 
 ---
 
@@ -120,6 +120,15 @@ When we make a new prediction (e.g. AAPL, 1 week), we want the model to optional
 
 Phases A and B are your two explicit points; C and D complete the self-improving loop. Phase E is a refinement.
 
+**Implementation status**
+
+| Phase | Backend | UI |
+|-------|---------|-----|
+| **A** | **Done.** DB: `features_json`, `feature_set_version` on `tracked_predictions`; `get_prediction()` returns `features` (4 dp) + `feature_set_version`; `add_tracked_prediction()` persists them. Features at refresh (snapshots) not yet implemented. | **Done.** Advanced modal shows “Features at prediction time” (from prediction row) and feature set version; “Not recorded” for old rows. |
+| **B** | **Done.** DB: `archived`, `archived_at`; `list_tracked_predictions()` returns only active; `list_archived_predictions()`, `archive_prediction(id)`, `restore_prediction(id)`, `get_tracked_prediction(id)`. | **Done.** Archive button (confirm when pre-expiry); Remove with confirm; Log button + Log modal (paginated, Restore, Delete with confirm). |
+| **C** | Pending. | Pending. |
+| **D** | Pending. | Pending. |
+
 ---
 
 ## 4. Summary
@@ -160,3 +169,31 @@ If this matches your vision, next step is to implement in order A → B → C �
 - **Accuracy metric:** Accuracy = correct / total. If we removed incorrect predictions we’d only count correct ones and the fraction would be misleading (e.g. 100% with no information about how often we’re wrong). Incorrect predictions are **required** for the accuracy feature to be meaningful.
 - **Model learning:** If we ever train on (features, outcome) pairs, the model learns from both correct and incorrect outcomes. Wrong predictions tell it what feature patterns led to mistakes.
 - **In this app:** Users can still **delete** individual predictions (from the table or from the Log). That’s a choice to remove that row from the system; accuracy then recalculates without it. We should **not** encourage deleting predictions just because they were wrong — keeping them improves the quality of the past-accuracy feature and any future training. The doc assumes we **count both correct and incorrect** resolved predictions when computing accuracy.
+
+---
+
+## 7. Implementation changelog
+
+| Date | Change |
+|------|--------|
+| 2025-02-05 | Backend for Phase A + B: DB columns `features_json`, `feature_set_version`, `archived`, `archived_at`; `get_prediction()` returns features (4 dp) + feature_set_version; `add_tracked_prediction()` accepts and persists them; `list_tracked_predictions()` filters to active only; `list_archived_predictions()`, `archive_prediction()`, `get_tracked_prediction()`. Features at refresh (snapshots) and all UI (Advanced, Archive, Log) pending. |
+| 2025-02-05 | UI for Phase A + B: Advanced modal shows “Features at prediction time” and feature set version; Archive button (confirm when pre-expiry), Remove with confirm; Log button + Log modal (paginated, Restore, Delete with confirm). Added `restore_prediction()` in db. scripts/README.md for test_self_improving_backend.py. |
+
+---
+
+## 8. Remaining work (what the app still can't do)
+
+*Use this list when resuming self-improvement work or planning the next sprint.*
+
+| # | Capability | Phase | Notes |
+|---|------------|--------|--------|
+| 1 | **Store features at each refresh** (with each snapshot) | A | Add `features_json` to `prediction_snapshots`; when adding a snapshot in table build or on Refresh, persist current feature vector. |
+| 2 | **Resolve past-due predictions** | C | When `end_date` has passed: compute actual return (trading-day window, same threshold as labels); set `outcome` (1=correct, 0=wrong) and `resolved_at`. |
+| 3 | **Mark completed in the table** | C | When resolved or end_date passed: show a clear "completed" mark on the row (e.g. badge or styling). |
+| 4 | **Show accurate / not (✓/✗)** on resolved predictions | C | In table and in Log: display outcome (correct vs wrong) once resolved. |
+| 5 | **Handle missing price data at resolution** | C | If we can't compute outcome (no data, delisted): alert user via notification; leave prediction unresolved. |
+| 6 | **Accuracy module** | D | Implement e.g. `get_accuracy_for_symbol(symbol)`, `get_accuracy_for_symbol_horizon(symbol, horizon)`, `get_accuracy_global()` from DB (resolved rows, active + archived). |
+| 7 | **Past accuracy as model features** | D | Add `accuracy_symbol`, `accuracy_symbol_horizon`, `accuracy_global` to feature set; wire into `build_features()` and into `get_prediction()` / `train_model()`. |
+| 8 | **Point-in-time accuracy** (for strict backtest) | E | Optional later: compute accuracy as of historical date when training/backtesting. |
+
+**Order to implement:** Phase C (resolve + completed/accurate UI) then Phase D (accuracy module + wire into model). Phase A "features at refresh" can be done anytime. Phase E is optional.
