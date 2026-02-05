@@ -1,45 +1,41 @@
-# AI Trader — UI and docs handoff
+# AI Trader — UI handoff
 
-**Build order (from PLAN.md):** UI enhancement is done. Next: dynamic ticker input (TODO), prediction tracking (outcome), options guidance, then model optimization.
+**When to use this doc:** UI work or onboarding. For full scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md). **For ML / prediction optimization see [HANDOFF-ML.md](HANDOFF-ML.md).**
 
----
-
-## What we've accomplished
-
-**Repo:** AI Trader. Single entry point: `streamlit run app.py`. App in [app.py](../app.py); backend in [ai_trader/](../ai_trader/). See [PLAN.md](../PLAN.md) and [README.md](../README.md).
-
-**Page layout (4 sections)**
-1. **Header** — Title "AI Trader" (menu bar may be added later).
-2. **Create prediction** — Centered: ticker input + suggestions, Get prediction button.
-3. **Predictions table** — (see below).
-4. **Footer** — Centered Refresh button only (other actions may be added later).
-
-**Predictions table**
-- Compact **ticker** in Create prediction section: text input + suggestions (type symbol; pick or type then Get prediction).
-- **Get prediction** — Fetches 2y data if missing, runs model, **auto-adds** row to table. One action, no separate “Fetch data.”
-- Table columns: **Prediction** (symbol large, date range below in smaller font), **Days left**, **Initial**, **Updated** (green/red/white bubble by agreement and change size), **Action** (View | Remove).
-- **View** opens a **modal**: price chart, OHLC in expander, **confidence-over-time** line chart (avg confidence per day from recalculations).
-- **Refresh** (in footer): re-fetches data for all symbols, recalculates Updated predictions and records new snapshots.
-- **Remove** deletes the row and its snapshots.
-
-**Data and persistence**
-- **tracked_predictions:** id, symbol, recommendation, confidence, created_at, end_date, horizon, resolved_at, outcome.
-- **prediction_snapshots:** prediction_id, timestamp, confidence, direction — one row per recalculation; aggregated by day for the graph.
-- **DB helpers:** add_tracked_prediction, list_tracked_predictions, delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day.
-
-**Bubbles**
-- **White:** negligible change (same direction, &lt;1% confidence change).
-- **Green:** same direction; intensity by size of change (e.g. 5% change = visible green).
-- **Red:** opposite direction; intensity by how confident the initial prediction was.
+**Build order:** UI enhancement is done. Next (UI): dynamic ticker input (TODO), prediction tracking (outcome), options guidance. Then model optimization (see HANDOFF-ML.md).
 
 ---
 
-## What's left to do
+## Current UI (what’s built)
 
-1. **Dynamic ticker input** — Single text field with integrated dropdown that updates as you type (TODO in app.py; streamlit-searchbox had install issues; revisit or custom component).
-2. **Prediction tracking** — At end date, compare actual outcome to prediction; show right/wrong indicator in UI.
-3. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-4. **Model optimization** — After the above, improve model (features, horizon, tuning).
+**Page layout (4 sections)**  
+1. **Header** — Title "AI Trader" (menu bar may be added later).  
+2. **Create Prediction** — Centered; one row: ticker input, suggestions dropdown, **Get Prediction** button (inline to save space).  
+3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). Columns: Prediction (symbol + date range), Days left, Initial, Updated (bubble), Action (Advanced | Remove).  
+4. **Footer** — Centered **Refresh** button only.
+
+**Table and actions**  
+- **Get Prediction** — Uses `create_prediction()` in ai_trader.app_logic (fetch if needed, run model, add to DB).  
+- **Advanced** — Opens modal: price chart, OHLC in expander, confidence-over-time line chart (daily average).  
+- **Remove** — Deletes the row and its snapshots.  
+- **Refresh** — Calls `refresh_data_for_symbols()` then reruns; table is built via `build_prediction_display_rows()`.
+
+**Bubbles (Updated column)**  
+- White: negligible change (&lt;1% confidence). Green: same direction, intensity by size of change. Red: opposite direction, intensity by initial confidence.
+
+**Data**  
+- **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, etc.  
+- **prediction_snapshots:** one row per recalculation; aggregated by day for the graph.  
+- **DB:** add_tracked_prediction, list_tracked_predictions, delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day.
+
+---
+
+## What’s left (UI / product)
+
+1. **Dynamic ticker input** — Single field with integrated autocomplete (TODO in app.py; streamlit-searchbox had install issues).  
+2. **Prediction tracking** — At end date, compare outcome to prediction; show right/wrong in UI.  
+3. **Options guidance** — High-level text (+ maybe suggested expiry).  
+4. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
 
 ---
 
@@ -47,8 +43,10 @@
 
 | Path | Purpose |
 |------|--------|
-| [app.py](../app.py) | Streamlit UI: ticker bar, Get prediction, Predictions table, View modal (chart + OHLC + confidence-over-time), Refresh, Remove. |
-| [ai_trader/db.py](../ai_trader/db.py) | SQLite: price_cache, tracked_predictions, prediction_snapshots; add/list/delete predictions, add_snapshot, get_snapshots_by_day. |
-| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | get_prediction(symbol, horizon, status_callback) → direction + confidence. |
+| [app.py](../app.py) | Thin Streamlit UI: 4 sections, wiring only; business logic in ai_trader. |
+| [ai_trader/app_logic.py](../ai_trader/app_logic.py) | refresh_watchlist_cache, create_prediction, refresh_data_for_symbols. |
+| [ai_trader/ui/](../ai_trader/ui/) | format_date_range, bubble_style, build_prediction_display_rows (table rows). |
+| [ai_trader/db.py](../ai_trader/db.py) | SQLite: price_cache, tracked_predictions, prediction_snapshots; prediction and snapshot helpers. |
+| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | get_prediction() — used by app; model details in [HANDOFF-ML.md](HANDOFF-ML.md). |
 | [ai_trader/data/](../ai_trader/data/) | fetch_historic_prices, get_cached_prices, cache_prices, ensure_db. |
 | [ai_trader/symbols.py](../ai_trader/symbols.py) | search_symbols(query, limit) for ticker suggestions. |

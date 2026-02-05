@@ -54,18 +54,18 @@ Build a **local** AI/ML app that:
 ### 3.3 ML / predictions — **DECIDED**
 
 - **Approach:** Start simple (trend + lightweight model), then iterate.
-- **Options guidance:** **High-level** for v1: put vs call + confidence. **Maybe** a suggested expiry (e.g. “2–4 weeks”) but not super specific (no exact strike/expiry yet).
-- **Time frame:** The **app** picks the prediction horizon (we’re predicting “best options to buy,” so the model/logic chooses the timeframe; we’ll define what “best” means when we build it, e.g. a typical holding period).
+- **Options guidance:** **High-level** for v1: put vs call + confidence. **Maybe** a suggested expiry (e.g. "2–4 weeks") but not super specific (no exact strike/expiry yet).
+- **Time frame:** The **app** picks the prediction horizon (we're predicting "best options to buy," so the model/logic chooses the timeframe; we'll define what "best" means when we build it, e.g. a typical holding period).
 
 ### 3.4 Options display in UI — **DECIDED**
 
-- **v1:** Simple **text description** only (e.g. “Call, ~70% confidence, consider ~2–4 week expiry”).
+- **v1:** Simple **text description** only (e.g. "Call, ~70% confidence, consider ~2–4 week expiry").
 - **Later:** Add **options chain** (strikes/expiries from Yahoo or similar) as a follow-up feature.
 
 ### 3.5 UI flow & requirements — **DECIDED**
 
 - **Flow:** One tab/section where you **enter a stock** → app returns **put or call + confidence** → that **prediction is added** to an in-app **watchlist** (tracked predictions).
-- **Watchlist** = list of predictions we’re monitoring; each has stock, recommendation, confidence, and (once resolved) **indicator if the prediction was right or not**.
+- **Watchlist** = list of predictions we're monitoring; each has stock, recommendation, confidence, and (once resolved) **indicator if the prediction was right or not**.
 - **Stock graph:** UI must show the **stock price chart** (historic; and we can show the prediction point / outcome later).
 - **Correctness:** Some clear **indicator** (e.g. ✓/✗ or color) showing whether each tracked prediction came true.
 
@@ -77,7 +77,7 @@ Build a **local** AI/ML app that:
 [Data layer]        ← Yahoo Finance (yfinance) → local cache/DB (price_cache)
 [ML / prediction]   ← Features from history → model(s) → put/call + confidence
 [Tracking]         ← tracked_predictions (watchlist) + prediction_snapshots (confidence over time)
-[UI — Streamlit]   ← One page, 4 sections: (1) Header (title; menu later). (2) Create prediction (centered: ticker + Get prediction). (3) Predictions table. (4) Footer (centered Refresh). View = modal with chart, OHLC, confidence-over-time.
+[UI — Streamlit]   ← app.py (thin entry point); business logic in ai_trader (app_logic, ui).
 ```
 
 - All components run **locally**.
@@ -102,12 +102,16 @@ Build a **local** AI/ML app that:
 **Next**
 1. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).
 2. **Prediction tracking** — At end date, compare outcome to prediction; compute right/wrong; show indicator in UI.
-3. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-4. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer with Refresh centered.
-5. **Expiration duration dropdown (TODO)** — In "Make a prediction" section: dropdown to pick common expiry durations (e.g. 1 week, 1 month, 3 months). No options-chain check for now; will add later.
+3. **Accuracy stats (TODO)** — Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.
+4. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+5. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer with Refresh centered.
+6. **Expiration duration dropdown (TODO)** — In "Make a prediction" section: dropdown to pick common expiry durations (e.g. 1 week, 1 month, 3 months). No options-chain check for now; will add later.
+7. **Default training window 1 year (TODO)** — Change default training timeframe from 6 months to 1 year into the past (MIN_TRAINING_DAYS in train.py; ~252 trading days). Laptop can handle it.
+8. **Non-blocking refresh with per-row progress (TODO)** — When refreshing many predictions (or with 1-year training), don't block the whole page. Render the page first, then show a spinner or progress bar on each row while that row's prediction is updating (so long runs don't freeze the UI).
+9. **Notification popup cleanup (TODO)** — Success/error messages (e.g. after Get prediction) should appear as a popup on top of the page content, not inline in the middle of the layout, so they don't shift or move the page content.
 
 **After that: model optimization**
-6. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
+10. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
 
 ---
 
@@ -115,8 +119,13 @@ Build a **local** AI/ML app that:
 
 - **Train model with live news (TODO):** Use live news to train the prediction model. Even a single number (e.g. good press / bad press as a percent) as an extra feature would help. Way later; keep in mind.
 - **Use predictions-over-time to improve accuracy (TODO):** Use the predictions-over-time table (and resolved outcomes) to improve prediction accuracy. Exact approach TBD (e.g. backtest features, tune thresholds, or retrain on historical prediction outcomes).
-- **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a “good/bad publicity” score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
+- **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a "good/bad publicity" score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
 - **Options chain:** Display strikes/expiries from Yahoo or similar as a follow-up to high-level options guidance.
+- **Export watchlist (TODO):** Export predictions table to CSV (or copy to clipboard) for records.
+- **Accuracy stats (TODO):** Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.
+- **View modal: show date range on chart (TODO):** Draw the prediction's date range (created_at → end_date) on the price chart in the View modal.
+- **Symbol validation (TODO):** Before Get prediction, validate symbol (e.g. quick yfinance check); show clear error if invalid instead of generic fetch failure.
+- **Backfill resolve (TODO):** When prediction tracking exists, add a way to "Resolve all past-due" predictions in one go (button or background job).
 
 ---
 
@@ -125,9 +134,9 @@ Build a **local** AI/ML app that:
 **Requirement:** Every component, feature, and non-trivial module must be **well documented**. This helps future agents (and you) understand what is happening and how pieces connect.
 
 - **Code:** Docstrings for modules, classes, and public functions (what they do, main args, return value). Inline comments for non-obvious logic.
-- **Structure:** A README (or `docs/`) that describes the project layout, how to run the app, and where to find data vs ML vs UI code.
+- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-ML.md (ML/prediction optimization); use them to avoid duplicating detail in README or PLAN.
 - **Features:** When adding a feature, document it briefly (e.g. in README or a `docs/` file): what it does, how it fits in, and how to use it from the UI.
-- **Living plan:** When scope or decisions change, update PLAN.md and the changelog (§7).
+- **Living plan:** When scope or decisions change, update docs/PLAN.md and the changelog (§7).
 
 Agents starting development should follow this from Phase 1 so the codebase stays understandable as it grows.
 
@@ -138,27 +147,30 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | Date | Change |
 |------|--------|
 | 2025-02-05 | Initial living plan created. Captured goal, features, open questions (tech stack, UI, options depth, time spans, options chain display). |
-| 2025-02-05 | **Decisions:** Streamlit for UI (with brief explanation). Options = high-level + maybe suggested expiry. App picks time frame for “best options to buy.” UI = text-only for now; options chain later. **Watchlist** = in-app list of tracked predictions (add when user gets a prediction). **UI flow:** enter stock → put/call + confidence → add to watchlist; show stock graph + indicator if prediction was right. Phases and architecture updated. |
-| 2025-02-05 | **Documentation:** Added §6 — every component/feature must be well documented (docstrings, README/docs, feature docs, PLAN.md updates). Helps future agents and human understanding. §8: handoff note for dev agents (start Phase 1, document as you go). |
+| 2025-02-05 | **Decisions:** Streamlit for UI (with brief explanation). Options = high-level + maybe suggested expiry. App picks time frame for "best options to buy." UI = text-only for now; options chain later. **Watchlist** = in-app list of tracked predictions (add when user gets a prediction). **UI flow:** enter stock → put/call + confidence → add to watchlist; show stock graph + indicator if prediction was right. Phases and architecture updated. |
+| 2025-02-05 | **Documentation:** Added §6 — every component/feature must be well documented (docstrings, README/docs, feature docs, PLAN updates). Helps future agents and human understanding. §8: handoff note for dev agents (start Phase 1, document as you go). |
 | 2025-02-05 | **Future note (§5.1):** News/sentiment as model input (good/bad publicity as %) — way later; TODO to keep in mind. UI: single ticker field with dropdown autocomplete (no separate text + dropdown). |
-| 2025-02-05 | **Phase 1 marked done.** §5: added “Completed” list (Phase 1 — Scaffold + data); remaining phases renumbered as planned. |
+| 2025-02-05 | **Phase 1 marked done.** §5: added "Completed" list (Phase 1 — Scaffold + data); remaining phases renumbered as planned. |
 | 2025-02-05 | **Phase 2 done.** First prediction model: per-symbol RandomForest, put/call + confidence (0–100%), 1-month horizon, 6mo min data, model cache (.model_cache), retrain when new data. Streamlit "Get prediction" with st.status() feedback. Features: returns, volatility, volume ratio, MA crossover. Labels: forward 1-month return, 1% threshold. |
 | 2025-02-05 | **Build order:** UI first, then model optimization. §5 reordered: next = UI enhancement (tabs, watchlist, add-to-watchlist, persistence); after UI in place, work on model optimization. |
 | 2025-02-05 | **UI enhancement done.** Predictions table as main page (symbol+date range column, days left, initial, updated with green/red/white bubble, View \| Remove). Get prediction auto-adds; View modal = price chart + OHLC + confidence-over-time graph. prediction_snapshots table + add_prediction_snapshot, get_prediction_snapshots_by_day; Refresh button at bottom. §2 features table and §4 architecture updated. Next: dynamic ticker input (TODO), prediction tracking (outcome), options guidance, then model optimization. |
 | 2025-02-05 | **Docs updated.** README: current flow (ticker bar, Get prediction, Predictions table, View modal, Refresh); project layout (db.py snapshots). HANDOFF-UI: rewritten for accomplished vs remaining. PLAN §5.1: Options chain added to future. |
 | 2025-02-05 | **TODOs added.** Next: UI layout cleanup (3 stacked sections — Make a prediction, Watchlist, Footer with Refresh centered); expiration duration dropdown in Make a prediction (1 week, 1 month, 3 months, etc.; no options chain yet). Future: train model with live news (good/bad press as percent); use predictions-over-time table to improve accuracy (approach TBD). |
 | 2025-02-05 | **Page layout:** 4 sections — (1) Header (title; menu later), (2) Create prediction (centered), (3) Predictions table, (4) Footer (centered Refresh). README, HANDOFF-UI, §4 updated. |
+| 2025-02-05 | **TODOs:** Default training 1 year (not 6 months); non-blocking refresh with spinner/progress per row. Future: export watchlist, accuracy stats, date range on View chart, symbol validation, backfill resolve. |
+| 2025-02-05 | **Refactor:** PLAN.md moved to docs/PLAN.md. app.py split: business logic moved to ai_trader (app_logic, ui.formatting, ui.table). §4 architecture updated. |
+| 2025-02-05 | **TODO:** Notification popup cleanup — show success/error as popup on top of page content so it doesn't move the layout. |
+| 2025-02-05 | **HANDOFF-ML:** Added docs/HANDOFF-ML.md for ML/prediction optimization (model, features, labels, tuning, key files). README and HANDOFF-UI updated to point to handoff docs and reduce duplication; PLAN §6/§8 reference handoffs. |
 
 ---
 
 ## 8. How to use this plan
 
-- **Before building a feature:** Check PLAN.md for current scope and decisions.
+- **Before building a feature:** Check docs/PLAN.md for current scope and decisions.
 - **When something is decided:** Update the relevant section and add a short line to §7 (changelog).
 - **When in doubt:** Prefer asking in chat and then updating the plan with the answer.
-- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. **Start development with Phase 1** (Scaffold + data) and document as you go (§6).
+- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI work see docs/HANDOFF-UI.md; for ML/prediction optimization see docs/HANDOFF-ML.md.
 
 ---
 
-*Last updated: 2025-02-05 (UI enhancement complete)*
-
+*Last updated: 2025-02-05 (refactor: PLAN → docs/, app logic → ai_trader)*

@@ -2,7 +2,9 @@
 
 Local app that predicts stock direction (put/call + confidence) for a watchlist, uses historic data from Yahoo Finance, and tracks predictions vs outcomes. No order execution.
 
-See **PLAN.md** for scope, phases, and decisions. **Current:** Predictions table (symbol + date range, initial/updated with green-red-white bubbles, View \| Remove), confidence-over-time graph in View modal, Refresh at bottom. **Next:** dynamic ticker input (TODO), prediction tracking (outcome), then model optimization.
+- **Scope and roadmap:** [docs/PLAN.md](docs/PLAN.md)
+- **UI work:** [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md) (current UI, what’s left, key files)
+- **ML / prediction work:** [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md) (model, features, tuning, what to optimize)
 
 ---
 
@@ -25,7 +27,7 @@ See **PLAN.md** for scope, phases, and decisions. **Current:** Predictions table
    streamlit run app.py
    ```
 
-   Open the URL shown (e.g. http://localhost:8501). Page has four sections: **(1) Header** — title (menu bar may be added later). **(2) Create prediction** — centered: ticker + suggestions, Get prediction. **(3) Predictions table** — symbol + date range, days left, initial, updated (green/red/white bubble), View or Remove. **View** opens a modal: price chart, OHLC, confidence-over-time graph. **(4) Footer** — centered Refresh button (re-fetches data and recalculates).
+   Open the URL shown (e.g. http://localhost:8501). For page layout and flows see [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md).
 
 ---
 
@@ -33,12 +35,15 @@ See **PLAN.md** for scope, phases, and decisions. **Current:** Predictions table
 
 | Path | Purpose |
 |------|--------|
-| `app.py` | **Single entry point** — run with `streamlit run app.py` |
-| `ai_trader/` | Main package |
+| `app.py` | **Entry point** — thin Streamlit UI; run with `streamlit run app.py` |
+| `ai_trader/` | Main package (data, model, db, app logic, UI helpers) |
 | `ai_trader/data/` | Fetch (yfinance) and store (SQLite cache) |
-| `ai_trader/model/` | Phase 2: per-symbol prediction (features, labels, train, predict) |
-| `ai_trader/db.py` | Local SQLite DB (price_cache, tracked_predictions, prediction_snapshots); add/list/delete predictions, add_snapshot, get_snapshots_by_day |
+| `ai_trader/model/` | Per-symbol prediction (features, labels, train, predict). See [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md). |
+| `ai_trader/db.py` | Local SQLite (price_cache, tracked_predictions, prediction_snapshots); add/list/delete predictions, snapshots |
+| `ai_trader/app_logic.py` | Business logic: refresh_watchlist_cache, create_prediction, refresh_data_for_symbols |
+| `ai_trader/ui/` | Display helpers: formatting (date range, bubble CSS), build_prediction_display_rows for table |
 | `ai_trader/symbols.py` | Common tickers for UI autocomplete |
+| `docs/PLAN.md` | Living plan (scope, phases, TODOs) |
 | `tests/` | Unit tests (data, DB, model) |
 
 **Local DB:** `ai_trader_local.db` is created next to the project when you first fetch data. It’s **gitignored** so you can keep it locally without committing.
