@@ -9,6 +9,9 @@ import pandas as pd
 
 from ai_trader.db import get_connection, ensure_schema, ensure_db
 
+# yfinance-style column names -> lowercase for DB/code
+OHLCV_COLUMN_RENAME = {"Open": "open", "High": "high", "Low": "low", "Close": "close", "Volume": "volume"}
+
 
 def ensure_db() -> None:
     """Ensure the local DB file and schema exist. Idempotent."""
@@ -49,7 +52,7 @@ def _save_prices(symbol: str, df: pd.DataFrame) -> None:
     df.index = pd.to_datetime(df.index)
     df["date"] = df.index.strftime("%Y-%m-%d")
     df["symbol"] = sym
-    df = df.rename(columns={"Open": "open", "High": "high", "Low": "low", "Close": "close", "Volume": "volume"})
+    df = df.rename(columns=OHLCV_COLUMN_RENAME)
     cols = ["symbol", "date", "open", "high", "low", "close", "volume"]
     available = [c for c in cols if c in df.columns]
     if not available:

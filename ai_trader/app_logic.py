@@ -3,7 +3,7 @@ Application business logic used by the Streamlit app: cache refresh and create-p
 Keeps app.py thin (UI only); logic and data access live here.
 """
 
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from ai_trader.data import fetch_historic_prices, get_cached_prices, cache_prices
 from ai_trader.db import add_tracked_prediction, list_tracked_predictions
@@ -87,7 +87,7 @@ def create_prediction(
     }
 
 
-def refresh_data_for_symbols(symbols: list) -> None:
+def refresh_data_for_symbols(symbols: List[str]) -> None:
     """
     Re-fetch and cache historic data for the given list of symbols.
     Used when the user clicks Refresh (data + recalc).

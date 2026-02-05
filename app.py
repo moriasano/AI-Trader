@@ -32,6 +32,19 @@ st.set_page_config(page_title="AI Trader", layout="wide")
 ensure_db()
 db_ensure()
 
+# Layout and display constants (single place to tweak)
+TABLE_COLUMNS = (2.5, 0.8, 1.5, 1.5, 1.2)
+CHART_TAIL = 120
+OHLC_PREVIEW_ROWS = 60
+LOG_PAGE_SIZE = 20
+
+
+def _clear_modals() -> None:
+    """Clear modal/dialog state so only one dialog can show after rerun."""
+    for key in ("show_log", "detail_id", "detail_symbol"):
+        st.session_state.pop(key, None)
+
+
 # Startup: refresh cache for all watchlist symbols (once per session)
 if "cache_refreshed" not in st.session_state:
     refresh_watchlist_cache()
@@ -44,7 +57,7 @@ st.title("AI Trader")
 st.divider()
 
 # ---------------------------------------------------------------------------
-# 2. Create prediction section
+# 2. Create prediction section (fragment: interactions here don't rerun footer/table)
 # ---------------------------------------------------------------------------
 st.session_state.setdefault("ticker_input", "")
 
@@ -53,7 +66,7 @@ def _on_select():
     st.session_state["ticker_input"] = st.session_state.get("ticker_select", "")
 
 
-# Supported prediction horizons (value stored in DB and used by model)
+# Horizon options for dropdown; keys must match db.HORIZON_DAYS and model horizons.
 HORIZON_OPTIONS = [
     ("1 week", "1w"),
     ("2 weeks", "2w"),
@@ -62,71 +75,72 @@ HORIZON_OPTIONS = [
     ("3 months", "3mo"),
 ]
 
-_with_l, col_center, _with_r = st.columns([1, 2, 1])
-with col_center:
-    st.subheader("Create Prediction")
-    # TODO: Replace with a single dynamic textbox (integrated dropdown); streamlit-searchbox had install issues.
-    _ticker_col, _sugg_col, _horizon_col, _btn_col = st.columns([1, 1, 1, 1])
-    with _ticker_col:
-        st.text_input(
-            "Ticker",
-            placeholder="e.g. AAPL",
-            key="ticker_input",
-            label_visibility="collapsed",
-        )
-    with _sugg_col:
-        suggestions = search_symbols(st.session_state.get("ticker_input", ""), limit=12)
-        if suggestions:
-            st.selectbox(
-                "Suggestions",
-                options=suggestions,
-                key="ticker_select",
+
+@st.fragment
+def _create_prediction_section():
+    """Create-prediction UI. In a fragment so typing/selecting only reruns this block, not the footer (avoids Log opening)."""
+    _with_l, col_center, _with_r = st.columns([1, 2, 1])
+    with col_center:
+        st.subheader("Create Prediction")
+        _ticker_col, _sugg_col, _horizon_col, _btn_col = st.columns([1, 1, 1, 1])
+        with _ticker_col:
+            st.text_input(
+                "Ticker",
+                placeholder="e.g. AAPL",
+                key="ticker_input",
                 label_visibility="collapsed",
-                on_change=_on_select,
             )
-    with _horizon_col:
-        st.selectbox(
-            "Timeframe",
-            range(len(HORIZON_OPTIONS)),
-            format_func=lambda i: HORIZON_OPTIONS[i][0],
-            label_visibility="collapsed",
-            key="horizon_select",
-        )
-    with _btn_col:
-        get_clicked = st.button("Get Prediction")
+        with _sugg_col:
+            suggestions = search_symbols(st.session_state.get("ticker_input", ""), limit=12)
+            if suggestions:
+                st.selectbox(
+                    "Suggestions",
+                    options=suggestions,
+                    key="ticker_select",
+                    label_visibility="collapsed",
+                    on_change=_on_select,
+                )
+        with _horizon_col:
+            st.selectbox(
+                "Timeframe",
+                range(len(HORIZON_OPTIONS)),
+                format_func=lambda i: HORIZON_OPTIONS[i][0],
+                label_visibility="collapsed",
+                key="horizon_select",
+            )
+        with _btn_col:
+            get_clicked = st.button("Get Prediction", key="create_prediction_btn")
 
-# Resolve horizon from session (default index 2 = "1 month") so it's always defined when button is used
-_horizon_idx = st.session_state.get("horizon_select", 2)
-_horizon_idx = max(0, min(int(_horizon_idx), len(HORIZON_OPTIONS) - 1))
-selected_horizon = HORIZON_OPTIONS[_horizon_idx][1]
+    _horizon_idx = st.session_state.get("horizon_select", 2)
+    _horizon_idx = max(0, min(int(_horizon_idx), len(HORIZON_OPTIONS) - 1))
+    selected_horizon = HORIZON_OPTIONS[_horizon_idx][1]
+    selected = st.session_state.get("ticker_input", "")
+    _last_msg = st.session_state.pop("last_prediction_message", None)
+    if _last_msg:
+        st.success(_last_msg)
+    symbol = (selected or "").strip().upper()
 
-selected = st.session_state.get("ticker_input", "")
+    if symbol and get_clicked:
+        with st.status("Prediction in progress", expanded=True) as status:
+            step = st.empty()
 
-# Show success message from previous run (after rerun following add)
-_last_msg = st.session_state.pop("last_prediction_message", None)
-if _last_msg:
-    st.success(_last_msg)
+            def report(msg: str) -> None:
+                step.write(msg)
 
-symbol = (selected or "").strip().upper()
+            out = create_prediction(symbol, horizon=selected_horizon, status_callback=report)
+            if out["success"]:
+                status.update(label="Done!", state="complete")
+                step.write("")
+                st.session_state["last_prediction_message"] = out["message"]
+                _clear_modals()
+                st.rerun()
+            else:
+                status.update(label="Could not get prediction", state="error")
+                step.write("")
+                st.error(out["message"])
 
-if symbol and get_clicked:
-    with st.status("Prediction in progress", expanded=True) as status:
-        step = st.empty()
 
-        def report(msg: str) -> None:
-            step.write(msg)
-
-        out = create_prediction(symbol, horizon=selected_horizon, status_callback=report)
-        if out["success"]:
-            status.update(label="Done!", state="complete")
-            step.write("")
-            st.session_state["last_prediction_message"] = out["message"]
-            st.session_state.pop("show_log", None)
-            st.rerun()
-        else:
-            status.update(label="Could not get prediction", state="error")
-            step.write("")
-            st.error(out["message"])
+_create_prediction_section()
 
 # ---------------------------------------------------------------------------
 # 3. Predictions table
@@ -142,6 +156,26 @@ df_display = pd.DataFrame(rows)
 detail_symbol = st.session_state.get("detail_symbol")
 
 
+def _render_stored_features(pred: dict) -> None:
+    """Render 'Features at prediction time' section in Advanced modal (self-improving)."""
+    st.subheader("Features at prediction time")
+    if pred.get("features_json"):
+        try:
+            features = json.loads(pred["features_json"])
+            if features:
+                st.caption("Feature vector stored when this prediction was created (for logging and backtest).")
+                df_f = pd.DataFrame([features]).T.rename(columns={0: "Value"})
+                st.dataframe(df_f, use_container_width=True, height=min(400, 50 + len(features) * 22))
+            else:
+                st.caption("No features recorded.")
+        except Exception:
+            st.caption("Could not parse stored features.")
+    else:
+        st.caption("Not recorded (prediction created before this was added).")
+    if pred.get("feature_set_version"):
+        st.caption(f"Feature set version: **{pred['feature_set_version']}**")
+
+
 @st.dialog("Prediction detail", width="large")
 def show_detail(sym: str, prediction_id: int = None):
     st.subheader(sym)
@@ -149,9 +183,9 @@ def show_detail(sym: str, prediction_id: int = None):
     if cached is not None and not cached.empty:
         close_col = "close" if "close" in cached.columns else "Close"
         if close_col in cached.columns:
-            st.line_chart(cached[[close_col]].tail(120))
+            st.line_chart(cached[[close_col]].tail(CHART_TAIL))
         with st.expander("OHLC data"):
-            st.dataframe(cached.tail(60), use_container_width=True)
+            st.dataframe(cached.tail(OHLC_PREVIEW_ROWS), use_container_width=True)
     else:
         st.info("No cached data for this symbol.")
     if prediction_id is not None:
@@ -165,32 +199,12 @@ def show_detail(sym: str, prediction_id: int = None):
             st.line_chart(df_conf[["avg_confidence"]].rename(columns={"avg_confidence": "Avg confidence %"}))
         else:
             st.caption("No history yet. Refresh or load the page to record confidence over time.")
-        # Features at prediction time (self-improving)
         pred = get_tracked_prediction(prediction_id)
         if pred:
-            st.subheader("Features at prediction time")
-            if pred.get("features_json"):
-                try:
-                    features = json.loads(pred["features_json"])
-                    if features:
-                        st.caption("Feature vector stored when this prediction was created (for logging and backtest).")
-                        df_f = pd.DataFrame([features]).T.rename(columns={0: "Value"})
-                        st.dataframe(df_f, use_container_width=True, height=min(400, 50 + len(features) * 22))
-                    else:
-                        st.caption("No features recorded.")
-                except Exception:
-                    st.caption("Could not parse stored features.")
-            else:
-                st.caption("Not recorded (prediction created before this was added).")
-            if pred.get("feature_set_version"):
-                st.caption(f"Feature set version: **{pred['feature_set_version']}**")
+            _render_stored_features(pred)
     if st.button("Close"):
-        for key in ("detail_id", "detail_symbol"):
-            st.session_state.pop(key, None)
+        _clear_modals()
         st.rerun()
-
-
-LOG_PAGE_SIZE = 20
 
 
 @st.dialog("Log — Archived predictions", width="large")
@@ -200,7 +214,7 @@ def _show_log_modal():
     if not archived:
         st.info("No archived predictions. Use **Archive** on a prediction to move it here.")
         if st.button("Close", key="log_close_empty"):
-            st.session_state.pop("show_log", None)
+            _clear_modals()
             st.session_state.pop("log_delete_id", None)
             st.rerun()
         return
@@ -236,10 +250,12 @@ def _show_log_modal():
                 with col_a:
                     if st.button("Confirm delete", key=f"log_del_confirm_{pid}", type="primary"):
                         delete_tracked_prediction(pid)
+                        _clear_modals()
                         st.session_state.pop("log_delete_id", None)
                         st.rerun()
                 with col_b:
                     if st.button("Cancel", key=f"log_del_cancel_{pid}"):
+                        _clear_modals()
                         st.session_state.pop("log_delete_id", None)
                         st.rerun()
             else:
@@ -261,6 +277,7 @@ def _show_log_modal():
                     with rcol:
                         if st.button("Restore", key=f"log_restore_{pid}", type="secondary"):
                             restore_prediction(pid)
+                            _clear_modals()
                             st.rerun()
                     with dcol:
                         if st.button("Delete", key=f"log_delete_{pid}", type="secondary"):
@@ -281,7 +298,7 @@ def _show_log_modal():
                 st.rerun()
 
     if st.button("Close", key="log_close"):
-        st.session_state.pop("show_log", None)
+        _clear_modals()
         st.session_state.pop("log_delete_id", None)
         st.session_state.pop("log_page", None)
         st.rerun()
@@ -295,7 +312,7 @@ _SHOW_TABLE_SECTION_LABEL = False
 if _SHOW_TABLE_SECTION_LABEL:
     st.subheader("Predictions")
 
-_h1, _h2, _h3, _h4, _h5 = st.columns([2.5, 0.8, 1.5, 1.5, 1.2])
+_h1, _h2, _h3, _h4, _h5 = st.columns(TABLE_COLUMNS)
 with _h1:
     st.markdown("**Prediction**")
 with _h2:
@@ -322,7 +339,7 @@ for i, r in df_display.iterrows():
     updated_text = r["Updated prediction"]
     bubble_css = bubble_style(r["bubble_type"], r["bubble_intensity"], updated_text)
     with st.container():
-        c1, c2, c3, c4, c5 = st.columns([2.5, 0.8, 1.5, 1.5, 1.2])
+        c1, c2, c3, c4, c5 = st.columns(TABLE_COLUMNS)
         with c1:
             st.markdown(r["Prediction"], unsafe_allow_html=True)
         with c2:
@@ -337,34 +354,34 @@ for i, r in df_display.iterrows():
                 with _c1:
                     if st.button("Confirm remove", key=f"confirm_rem_{row_id}", type="primary"):
                         delete_tracked_prediction(row_id)
+                        _clear_modals()
                         st.session_state.pop("confirm_remove_id", None)
-                        st.session_state.pop("show_log", None)
                         st.rerun()
                 with _c2:
                     if st.button("Cancel", key=f"cancel_rem_{row_id}"):
+                        _clear_modals()
                         st.session_state.pop("confirm_remove_id", None)
-                        st.session_state.pop("show_log", None)
                         st.rerun()
             elif confirm_archive_id == row_id:
                 _c1, _c2 = st.columns([1, 1])
                 with _c1:
                     if st.button("Confirm archive", key=f"confirm_arch_{row_id}", type="primary"):
                         archive_prediction(row_id)
+                        _clear_modals()
                         st.session_state.pop("confirm_archive_id", None)
-                        st.session_state.pop("show_log", None)
                         st.rerun()
                 with _c2:
                     if st.button("Cancel", key=f"cancel_arch_{row_id}"):
+                        _clear_modals()
                         st.session_state.pop("confirm_archive_id", None)
-                        st.session_state.pop("show_log", None)
                         st.rerun()
             else:
                 _adv_col, _arch_col, _rem_col = st.columns([1, 1, 1])
                 with _adv_col:
                     if st.button("Advanced", key=f"view_{row_id}", type="secondary"):
+                        _clear_modals()
                         st.session_state["detail_id"] = row_id
                         st.session_state["detail_symbol"] = sym
-                        st.session_state.pop("show_log", None)
                         st.rerun()
                 with _arch_col:
                     if st.button("Archive", key=f"archive_{row_id}", type="secondary", help="Move to Log"):
@@ -372,12 +389,12 @@ for i, r in df_display.iterrows():
                             st.session_state["confirm_archive_id"] = row_id
                         else:
                             archive_prediction(row_id)
-                        st.session_state.pop("show_log", None)
+                        _clear_modals()
                         st.rerun()
                 with _rem_col:
                     if st.button("Remove", key=f"remove_{row_id}", type="secondary"):
                         st.session_state["confirm_remove_id"] = row_id
-                        st.session_state.pop("show_log", None)
+                        _clear_modals()
                         st.rerun()
     st.divider()
 
@@ -390,16 +407,15 @@ with col_foot_center:
     _fl, _fc, _fr = st.columns([1, 1, 1])
     with _fl:
         if st.button("Log", key="open_log", help="View archived predictions"):
+            _clear_modals()
             st.session_state["show_log"] = True
-            st.session_state.pop("detail_id", None)
-            st.session_state.pop("detail_symbol", None)
             st.rerun()
     with _fc:
         if st.button("Refresh", key="refresh_predictions", help="Re-fetch data and recalculate Updated predictions"):
             symbols = list({p["symbol"] for p in predictions})
             with st.spinner("Refreshing data and recalculating…"):
                 refresh_data_for_symbols(symbols)
-            st.session_state.pop("show_log", None)
+            _clear_modals()
             st.rerun()
     with _fr:
         pass  # balance columns

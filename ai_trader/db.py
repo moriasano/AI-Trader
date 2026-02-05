@@ -23,6 +23,12 @@ HORIZON_DAYS = {
     "3mo": 90,
 }
 
+# SELECT column list for tracked_predictions (shared by list_tracked, list_archived, get_tracked).
+_TRACKED_PREDICTIONS_SELECT = (
+    "id, symbol, recommendation, confidence, created_at, end_date, horizon, "
+    "resolved_at, outcome, features_json, feature_set_version, archived, archived_at"
+)
+
 
 def get_connection() -> sqlite3.Connection:
     """Open a connection to the local DB. Creates the file and schema if needed."""
@@ -71,7 +77,8 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         );
     """)
     conn.commit()
-    # Add new columns to existing tables (no-op if already present).
+
+    # Migrations: add columns to existing tables (no-op if already present).
     for col_def in [
         "ALTER TABLE tracked_predictions ADD COLUMN end_date TEXT",
         "ALTER TABLE tracked_predictions ADD COLUMN horizon TEXT",
@@ -155,13 +162,8 @@ def list_tracked_predictions() -> List[dict]:
     conn = get_connection()
     try:
         cur = conn.execute(
-            """
-            SELECT id, symbol, recommendation, confidence, created_at, end_date, horizon,
-                   resolved_at, outcome, features_json, feature_set_version, archived, archived_at
-            FROM tracked_predictions
-            WHERE COALESCE(archived, 0) = 0
-            ORDER BY created_at DESC, id DESC
-            """
+            f"SELECT {_TRACKED_PREDICTIONS_SELECT} FROM tracked_predictions "
+            "WHERE COALESCE(archived, 0) = 0 ORDER BY created_at DESC, id DESC"
         )
         return [dict(row) for row in cur.fetchall()]
     finally:
@@ -176,13 +178,8 @@ def list_archived_predictions() -> List[dict]:
     conn = get_connection()
     try:
         cur = conn.execute(
-            """
-            SELECT id, symbol, recommendation, confidence, created_at, end_date, horizon,
-                   resolved_at, outcome, features_json, feature_set_version, archived, archived_at
-            FROM tracked_predictions
-            WHERE archived = 1
-            ORDER BY COALESCE(archived_at, created_at) DESC, id DESC
-            """
+            f"SELECT {_TRACKED_PREDICTIONS_SELECT} FROM tracked_predictions "
+            "WHERE archived = 1 ORDER BY COALESCE(archived_at, created_at) DESC, id DESC"
         )
         return [dict(row) for row in cur.fetchall()]
     finally:
@@ -224,12 +221,7 @@ def get_tracked_prediction(prediction_id: int) -> Optional[dict]:
     conn = get_connection()
     try:
         cur = conn.execute(
-            """
-            SELECT id, symbol, recommendation, confidence, created_at, end_date, horizon,
-                   resolved_at, outcome, features_json, feature_set_version, archived, archived_at
-            FROM tracked_predictions
-            WHERE id = ?
-            """,
+            f"SELECT {_TRACKED_PREDICTIONS_SELECT.strip()} FROM tracked_predictions WHERE id = ?",
             (prediction_id,),
         )
         row = cur.fetchone()

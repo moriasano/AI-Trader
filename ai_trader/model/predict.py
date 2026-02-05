@@ -60,8 +60,9 @@ def get_prediction(
     """
     Get put/call and confidence for a symbol.
 
-    Loads cached price data (or fetches if missing); ensures at least 1 year of history.
-    Uses cached per-symbol model or trains one; retrains when new data is available.
+    Loads cached price data (or fetches if missing); requires at least MIN_TRAINING_DAYS
+    trading days of history. Uses cached per-symbol model or trains one; retrains when
+    new data is available.
     Returns direction ("call" | "put") and confidence (0–100%).
 
     Args:
