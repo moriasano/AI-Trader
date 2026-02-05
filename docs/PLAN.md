@@ -28,7 +28,7 @@ Build a **local** AI/ML app that:
 | **Data** | Fetch historic prices (Yahoo Finance); store/cache locally; refresh on startup and via Refresh button. | **Done** |
 | **Predictions** | Per-symbol put/call + confidence (1-month horizon); Get prediction fetches if needed then adds to table. | **Done** |
 | **Confidence over time** | Recalculations stored in prediction_snapshots; daily avg as line chart in View modal. | **Done** |
-| **Updated vs initial** | Green/red/white bubble by agreement and change size. | **Done** |
+| **Updated vs initial** | Green = more confident in *original* prediction; red = less confident or direction flipped. Score [-1,1] (PUT negative, CALL positive); always relative to original. | **Done** |
 | **Options guidance** | High-level: put vs call; maybe suggested expiry. Not super specific to start. | Planned |
 | **Prediction tracking** | At end date, compare outcome to prediction; show right/wrong indicator. | Planned |
 | **Dynamic ticker input** | Single field with integrated autocomplete (TODO in app.py). | TODO |
@@ -94,7 +94,7 @@ Build a **local** AI/ML app that:
 - **Phase 2 — First prediction model:** Per-symbol classifier (sklearn RandomForest); put vs call + 0–100% confidence; 1‑month horizon; 6 months min data; model cache with retrain when new data; Streamlit "Get prediction" with status feedback.
 
 **Completed (UI enhancement)**
-- **Predictions table** — Main page is the table. Compact ticker bar at top; Get prediction fetches if needed, predicts, auto-adds to table. Table columns: Prediction (symbol + date range, large symbol / smaller dates), Days left, Initial, Updated (green/red/white bubble by agreement and change size), Action (View | Remove).
+- **Predictions table** — Main page is the table. Compact ticker bar at top; Get prediction fetches if needed, predicts, auto-adds to table. Table columns: Prediction (symbol + date range, large symbol / smaller dates), Days left, Initial, Updated (green = more confident in original, red = less confident or flipped; score [-1,1] relative to original), Action (Advanced | Remove).
 - **View modal** — Price chart, OHLC in expander, **confidence-over-time** line chart (avg confidence per day from `prediction_snapshots`).
 - **Refresh** — Button at bottom re-fetches data for all symbols and reruns so Updated predictions and snapshots refresh.
 - **Persistence** — `tracked_predictions` (id, symbol, recommendation, confidence, created_at, end_date, horizon); `prediction_snapshots` (prediction_id, timestamp, confidence, direction) for daily-average graph.
@@ -162,6 +162,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **TODO:** Notification popup cleanup — show success/error as popup on top of page content so it doesn't move the layout. |
 | 2025-02-05 | **HANDOFF-ML:** Added docs/HANDOFF-ML.md for ML/prediction optimization (model, features, labels, tuning, key files). README and HANDOFF-UI updated to point to handoff docs and reduce duplication; PLAN §6/§8 reference handoffs. |
 | 2025-02-05 | **Multiple horizons:** Added 5 timeframes (1w, 2w, 1mo, 2mo, 3mo). labels.py: HORIZON_TO_FORWARD_DAYS; db.py: HORIZON_DAYS for end_date; predict/train use mapping. UI: Timeframe dropdown in Create Prediction; table shows horizon in Prediction column (e.g. date range · 1 mo). DB already had horizon column. |
+| 2025-02-05 | **Bubble logic (Updated column):** Green = more confident in *original* prediction; red = less confident or direction flipped. Score on [-1,1] (PUT negative, CALL positive); color always relative to original. §2, §5, HANDOFF-UI updated. |
 
 ---
 

@@ -81,21 +81,26 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             updated_dir = None
             updated_conf = None
 
-        same_direction = (
-            (updated_dir is not None and updated_dir == initial_dir) if initial_dir else None
-        )
-        delta_pct = abs(updated_conf - initial_conf) if updated_conf is not None else 0
-
-        if updated_dir is None:
+        # Score on [-1, 1]: PUT = negative (e.g. -0.7), CALL = positive (e.g. 0.65).
+        # Green = more confident in *original* prediction. Red = less confident, or flip.
+        # We never change the original; color is always relative to it.
+        if updated_dir is None or updated_conf is None:
             bubble_type, bubble_intensity = "gray", 0.0
-        elif same_direction:
-            if delta_pct < 1:
-                bubble_type, bubble_intensity = "white", 0.0
-            else:
-                bubble_type = "green"
-                bubble_intensity = 0.35 + 0.65 * min(1.0, delta_pct / 12.0)
         else:
-            bubble_type, bubble_intensity = "red", 0.3 + 0.7 * (initial_conf / 100.0)
+            sign = 1 if (initial_dir or "").lower() == "call" else -1
+            initial_score = (initial_conf / 100.0) * sign  # call: +, put: -
+            updated_sign = 1 if (updated_dir or "").lower() == "call" else -1
+            updated_score = (updated_conf / 100.0) * updated_sign
+            # Positive = moved further in direction of original (more confident in original).
+            alignment_delta = (updated_score - initial_score) * sign
+            if abs(alignment_delta) < 0.01:
+                bubble_type, bubble_intensity = "white", 0.0
+            elif alignment_delta > 0:
+                bubble_type = "green"  # more confident in original
+                bubble_intensity = 0.35 + 0.65 * min(1.0, alignment_delta / 0.5)
+            else:
+                bubble_type = "red"  # less confident in original, or flipped
+                bubble_intensity = 0.35 + 0.65 * min(1.0, abs(alignment_delta) / 0.5)
 
         rows.append({
             "id": p["id"],

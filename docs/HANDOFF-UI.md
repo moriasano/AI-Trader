@@ -21,7 +21,7 @@
 - **Refresh** — Calls `refresh_data_for_symbols()` then reruns; table is built via `build_prediction_display_rows()`.
 
 **Bubbles (Updated column)**  
-- White: negligible change (&lt;1% confidence). Green: same direction, intensity by size of change. Red: opposite direction, intensity by initial confidence.
+- Always relative to the **original** prediction (we never change it). Score on [-1, 1]: PUT = negative (e.g. -0.7), CALL = positive (e.g. 0.65). **Green** = updated is *more* confident in the original (alignment delta &gt; 0). **Red** = updated is *less* confident in the original, or direction flipped (PUT↔CALL). **White** = negligible change. Intensity by size of alignment delta.
 
 **Data**  
 - **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, etc.  
