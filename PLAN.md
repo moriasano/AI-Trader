@@ -83,19 +83,23 @@ Build a **local** AI/ML app that:
 
 ---
 
-## 5. Phases (order we might build)
+## 5. Phases (order we build)
+
+**Build order:** We enhance the **UI first** (tabs, watchlist, add-to-watchlist, persistence). **After** the UI is in place, we work on **optimizing the model**.
 
 **Completed**
 - **Phase 1 — Scaffold + data:** Project setup (Python, Streamlit, yfinance), fetch/store historic data for symbols. *(We may revisit later.)*
 - **Phase 2 — First prediction model:** Per-symbol classifier (sklearn RandomForest); put vs call + 0–100% confidence; 1‑month horizon; 6 months min data; model cache with retrain when new data; Streamlit "Get prediction" with status feedback.
 
-**Planned**
-1. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-2. **Watchlist (tracked predictions)** — When user gets a prediction, add it to watchlist; persist and display list.
-3. **Prediction tracking** — For each watchlist item: compare outcome to prediction; compute right/wrong.
-4. **UI** — Streamlit: tab/section to enter stock & get prediction; stock graph; watchlist with correctness indicator. Options chain later.
+**Next (UI first)**
+1. **UI enhancement** — Tabs/sections (e.g. "Predict" and "Watchlist"); add prediction to watchlist with persistence to `tracked_predictions`; watchlist view with stock graph and correctness placeholder (e.g. "Pending" until resolution exists).
+2. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+3. **Prediction tracking** — For each watchlist item: compare outcome to prediction; compute right/wrong; show indicator in UI.
 
-Phases can overlap or be reordered.
+**After UI: model optimization**
+4. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
+
+Phases can overlap within each group; UI work comes before model optimization.
 
 ---
 
@@ -128,6 +132,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Future note (§5.1):** News/sentiment as model input (good/bad publicity as %) — way later; TODO to keep in mind. UI: single ticker field with dropdown autocomplete (no separate text + dropdown). |
 | 2025-02-05 | **Phase 1 marked done.** §5: added “Completed” list (Phase 1 — Scaffold + data); remaining phases renumbered as planned. |
 | 2025-02-05 | **Phase 2 done.** First prediction model: per-symbol RandomForest, put/call + confidence (0–100%), 1-month horizon, 6mo min data, model cache (.model_cache), retrain when new data. Streamlit "Get prediction" with st.status() feedback. Features: returns, volatility, volume ratio, MA crossover. Labels: forward 1-month return, 1% threshold. |
+| 2025-02-05 | **Build order:** UI first, then model optimization. §5 reordered: next = UI enhancement (tabs, watchlist, add-to-watchlist, persistence); after UI in place, work on model optimization. |
 
 ---
 

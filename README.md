@@ -2,7 +2,7 @@
 
 Local app that predicts stock direction (put/call + confidence) for a watchlist, uses historic data from Yahoo Finance, and tracks predictions vs outcomes. No order execution.
 
-See **PLAN.md** for scope, phases, and decisions.
+See **PLAN.md** for scope, phases, and decisions. **Next:** enhance the UI (tabs, watchlist, persistence); then optimize the model.
 
 ---
 
