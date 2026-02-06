@@ -67,7 +67,7 @@ def get_prediction(
 
     Args:
         symbol: Ticker symbol (e.g. AAPL).
-        horizon: Prediction horizon (e.g. "1mo"); only "1mo" supported for now.
+        horizon: Prediction horizon; supported: "1w", "2w", "1mo", "2mo", "3mo" (see labels.HORIZON_TO_FORWARD_DAYS).
         status_callback: Optional callback for status messages (e.g. "Loading data…").
 
     Returns:

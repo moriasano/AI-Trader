@@ -1,5 +1,6 @@
 """
 Common ticker symbols for UI autocomplete. User can still type any symbol; this list is for suggestions.
+Not yet wired in the Create Prediction form; kept for future dynamic ticker input (TODO).
 """
 
 # Curated list of widely traded US symbols (alphabetical). Used for type-ahead suggestions.

@@ -120,7 +120,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Accuracy stats (TODO):** Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.
 - **View modal: show date range on chart (TODO):** Draw the prediction's date range (created_at → end_date) on the price chart in the View modal.
 - **Symbol validation (TODO):** Before Get prediction, validate symbol (e.g. quick yfinance check); show clear error if invalid instead of generic fetch failure.
-- **Backfill resolve (TODO):** When prediction tracking exists, add a way to "Resolve all past-due" predictions in one go (button or background job).
+- **Resolution at start/Refresh (TODO):** When Phase C (prediction tracking) is implemented, resolution runs at app start and on Refresh only—no separate "Resolve all" button. Optional later: one-time backfill for existing past-due rows when first deploying Phase C.
 
 ---
 

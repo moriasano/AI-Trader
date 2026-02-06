@@ -4,12 +4,12 @@
 
 ---
 
-## Checkpoint (where we left off)
+## Checkpoint
 
 **Date:** 2025-02-05  
 **Next focus:** Front-end and visual tweaks; then return to self-improvement Phase C/D when ready.
 
-**Current state:** App runs (`streamlit run app.py`). Create prediction, table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived** (archived predictions). Phases A + B done: features stored at creation, Advanced modal shows them, Archive/Log with confirmations and Restore/Delete. Remaining: Phase C (resolve, completed/accurate UI), Phase D (accuracy module, past accuracy as features). See **§8 Remaining work** below.
+**Current state:** App runs (`streamlit run app.py`). Create prediction, table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived** (archived predictions). Phases A + B done: features stored at creation, Advanced modal shows them, Archive/Log with confirmations and Restore/Delete. Remaining: Phase C (resolve, completed/accurate UI), Phase D (accuracy module, past accuracy as features). See **Remaining work** below.
 
 **Quick commands:**
 ```bash
@@ -19,16 +19,18 @@ python scripts/test_self_improving_backend.py
 
 ---
 
-## 1. Core requirements (in scope)
+## What's built
 
-### 1.1 Store features and metadata with each prediction — visible in Advanced
+### Core requirements (in scope)
+
+**Store features and metadata with each prediction — visible in Advanced**
 
 - **At creation:** Feature vector (same columns as `FEATURE_NAMES`) on prediction row (`features_json`, `feature_set_version`). **Done.**
 - **At each refresh:** Feature vector with each snapshot. **Done** (`features_json`, `feature_set_version` on `prediction_snapshots`; persisted when adding snapshot).
-- **Advanced modal:** Shows “Features at prediction time” and feature set version; “Not recorded” for old rows. **Done.**
+- **Advanced modal:** Shows "Features at prediction time" and feature set version; "Not recorded" for old rows. **Done.**
 - Stored features are for logging/display only; training always uses current feature set. Float serialization: 4 decimal places.
 
-### 1.2 Archive + Log
+**Archive + Log**
 
 - **No auto-archive.** User chooses Archive or Delete after completion.
 - **Archive:** Moves prediction to Log (confirm when pre-expiry). **Done.**
@@ -36,18 +38,14 @@ python scripts/test_self_improving_backend.py
 - **View Archived:** Button in footer; modal with paginated list, Restore, Delete (confirm). **Done.**
 - **DB:** `archived`, `archived_at`; `list_tracked_predictions()` = active only; `list_archived_predictions()`, `archive_prediction(id)`, `restore_prediction(id)`, `get_tracked_prediction(id)`. **Done.**
 
----
-
-## 2. Self-improving: past accuracy as optional feature
+### Self-improving: past accuracy as optional feature (goal)
 
 - **Goal:** When making a new prediction (e.g. AAPL, 1w), optionally use **aggregate accuracy** (per symbol, per symbol+horizon, or global) from resolved predictions so the model can self-improve.
-- **Resolve step (Phase C):** When `end_date` has passed, compute actual return (trading days, same threshold as labels); set `outcome` (1=correct, 0=wrong) and `resolved_at`. If price data missing, notify user and leave unresolved.
+- **Resolve step (Phase C):** When `end_date` has passed, compute actual return **by end date** (options-style: start close vs end close, same threshold as labels). Set `outcome` (1=correct, 0=wrong) and `resolved_at`. If price data missing, notify user and leave unresolved. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md) for details.
 - **Accuracy module (Phase D):** `get_accuracy_for_symbol(symbol)`, `get_accuracy_for_symbol_horizon(symbol, horizon)`, `get_accuracy_global()` from DB (resolved rows). Add `accuracy_symbol`, `accuracy_symbol_horizon`, `accuracy_global` to feature set; wire into `build_features()` and predict/train. Default 0.5 when no history.
 - **Incorrect predictions:** Keep in the pool; accuracy = correct/total. Deleting wrong predictions is a user choice; we do not encourage it for model quality.
 
----
-
-## 3. Build order (phases)
+### Build order (phases)
 
 | Phase | What | Status |
 |-------|------|--------|
@@ -59,7 +57,34 @@ python scripts/test_self_improving_backend.py
 
 ---
 
-## 4. Decisions (locked)
+## Remaining work
+
+| # | Capability | Phase | Notes |
+|---|------------|--------|--------|
+| 1 | Store features at each refresh (with each snapshot) | A | **Done.** prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot persists them. |
+| 2 | Resolve past-due predictions | C | end_date passed → compute actual return by end date (options-style), same threshold; set outcome, resolved_at. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md). |
+| 3 | Mark completed in table | C | Show "completed" mark on row when resolved or end_date passed. |
+| 4 | Show accurate/not (✓/✗) on resolved | C | In table and Log. |
+| 5 | Handle missing price data at resolution | C | Notify user; leave unresolved. |
+| 6 | Accuracy module | D | get_accuracy_for_symbol, get_accuracy_for_symbol_horizon, get_accuracy_global from DB. |
+| 7 | Past accuracy as model features | D | Add accuracy_* to feature set; wire into build_features, get_prediction, train_model. |
+| 8 | Point-in-time accuracy (backtest) | E | Optional later. |
+
+**Order:** Phase C (resolve + completed/accurate UI) then Phase D (accuracy module + wire into model). Phase A "features at refresh" anytime. Phase E optional.
+
+---
+
+## Key files
+
+| Path | Purpose |
+|------|--------|
+| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions (features_json, feature_set_version, archived, archived_at, outcome, resolved_at); prediction_snapshots (features_json, feature_set_version); add_prediction_snapshot persists features at refresh; list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction. |
+| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | Returns features (4 dp) + feature_set_version; add_tracked_prediction persists at creation; table.py passes them to add_prediction_snapshot at refresh. |
+| [scripts/test_self_improving_backend.py](../scripts/test_self_improving_backend.py) | Test backend without UI. See [scripts/README.md](../scripts/README.md). |
+
+---
+
+## Decisions
 
 | Topic | Decision |
 |-------|----------|
@@ -70,41 +95,14 @@ python scripts/test_self_improving_backend.py
 | Completed flow | Mark row, show accurate/not; user chooses Archive or Delete. |
 | Delete from Log | Double confirmation; permanent. |
 | Log size | No max; paginate. |
-| Resolution | Same threshold as labels; trading-day window. Missing data → notify user, leave unresolved. |
+| Resolution | Same threshold as labels; **by end date** (options-style, not trading-day count). Missing data → notify user, leave unresolved. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md). |
 
 ---
 
-## 5. Key files
-
-| Path | Purpose |
-|------|--------|
-| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions (features_json, feature_set_version, archived, archived_at, outcome, resolved_at); prediction_snapshots (features_json, feature_set_version); add_prediction_snapshot persists features at refresh; list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction. |
-| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | Returns features (4 dp) + feature_set_version; add_tracked_prediction persists at creation; table.py passes them to add_prediction_snapshot at refresh. |
-| [scripts/test_self_improving_backend.py](../scripts/test_self_improving_backend.py) | Test backend without UI. See [scripts/README.md](../scripts/README.md). |
-
----
-
-## 6. Implementation changelog
+## Implementation changelog
 
 | Date | Change |
 |------|--------|
 | 2025-02-05 | Phase A + B backend: features_json, feature_set_version, archived, archived_at; get_prediction returns features; add_tracked_prediction persists; list active/archived, archive, get_tracked_prediction. |
 | 2025-02-05 | Phase A + B UI: Advanced shows features at prediction time; Archive (confirm when pre-expiry), Remove with confirm; Log modal (paginated, Restore, Delete with confirm). restore_prediction(). scripts/README. |
 | 2025-02-06 | Phase A complete: prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot accepts and persists them; table.py passes features from get_prediction when adding snapshot. |
-
----
-
-## 7. Remaining work (what the app still can’t do)
-
-| # | Capability | Phase | Notes |
-|---|------------|--------|--------|
-| 1 | Store features at each refresh (with each snapshot) | A | **Done.** prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot persists them. |
-| 2 | Resolve past-due predictions | C | end_date passed → compute actual return (trading days, same threshold); set outcome, resolved_at. |
-| 3 | Mark completed in table | C | Show “completed” mark on row when resolved or end_date passed. |
-| 4 | Show accurate/not (✓/✗) on resolved | C | In table and Log. |
-| 5 | Handle missing price data at resolution | C | Notify user; leave unresolved. |
-| 6 | Accuracy module | D | get_accuracy_for_symbol, get_accuracy_for_symbol_horizon, get_accuracy_global from DB. |
-| 7 | Past accuracy as model features | D | Add accuracy_* to feature set; wire into build_features, get_prediction, train_model. |
-| 8 | Point-in-time accuracy (backtest) | E | Optional later. |
-
-**Order:** Phase C (resolve + completed/accurate UI) then Phase D (accuracy module + wire into model). Phase A “features at refresh” anytime. Phase E optional.

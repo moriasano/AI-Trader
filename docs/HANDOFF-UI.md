@@ -1,12 +1,16 @@
 # AI Trader — UI handoff
 
-**When to use this doc:** UI work or onboarding. For full scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md). **For ML see [HANDOFF-ML.md](HANDOFF-ML.md). For archive/log and self-improving pipeline see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).**
+**When to use this doc:** UI work or onboarding. For full scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md). For ML see [HANDOFF-ML.md](HANDOFF-ML.md). For archive/log and self-improving pipeline see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
+
+---
+
+## Checkpoint
 
 **Build order:** UI enhancement is done. Next (UI): dynamic ticker input (TODO), prediction tracking (outcome), options guidance. Then model optimization (see HANDOFF-ML.md).
 
 ---
 
-## Current UI (what’s built)
+## What's built
 
 **Page layout (4 sections)**  
 1. **Header** — Title "AI Trader" (menu bar may be added later).  
@@ -16,7 +20,7 @@
 
 **Table and actions**  
 - **Get Prediction** — Uses `create_prediction()` in ai_trader.app_logic (fetch if needed, run model, add to DB).  
-- **Advanced** — Opens modal: price chart, OHLC, confidence-over-time line chart; **Features at prediction time** (stored feature vector and feature set version; “Not recorded” for old rows).  
+- **Advanced** — Opens modal: price chart, OHLC, confidence-over-time line chart; **Features at prediction time** (stored feature vector and feature set version; "Not recorded" for old rows).  
 - **Archive** — Moves the prediction to the Log (confirm when prediction has not yet expired).  
 - **Remove** — Deletes the row and its snapshots (with confirmation).  
 - **Refresh** — Re-fetches data and recalculates; table is built via `build_prediction_display_rows()`.  
@@ -33,10 +37,10 @@
 
 ---
 
-## What’s left (UI / product)
+## Remaining work
 
-1. **Ticker input** — Simple text box with validation (empty, too long, or invalid characters show an error). Backend still returns errors for unknown symbols or no data.  
-2. **Prediction tracking** — At end date, compare outcome to prediction; show right/wrong in UI.  
+1. **Ticker input** — Simple text box with validation (empty, too long, or invalid characters show an error). Backend still returns errors for unknown symbols or no data. TODO: integrate `search_symbols()` for autocomplete (see [ai_trader/symbols.py](../ai_trader/symbols.py)).  
+2. **Prediction tracking** — At end date, compare outcome to prediction; show right/wrong in UI. (Phase C; see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).)  
 3. **Options guidance** — High-level text (+ maybe suggested expiry).  
 4. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
 
@@ -52,4 +56,4 @@
 | [ai_trader/db.py](../ai_trader/db.py) | SQLite: price_cache, tracked_predictions, prediction_snapshots; prediction and snapshot helpers. |
 | [ai_trader/model/predict.py](../ai_trader/model/predict.py) | get_prediction() — used by app; model details in [HANDOFF-ML.md](HANDOFF-ML.md). |
 | [ai_trader/data/](../ai_trader/data/) | fetch_historic_prices, get_cached_prices, cache_prices, ensure_db. |
-| [ai_trader/symbols.py](../ai_trader/symbols.py) | search_symbols(query, limit) for ticker suggestions. |
+| [ai_trader/symbols.py](../ai_trader/symbols.py) | search_symbols(query, limit) for ticker suggestions (for future autocomplete). |

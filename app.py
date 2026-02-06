@@ -22,7 +22,6 @@ from ai_trader.db import (
     list_archived_predictions,
     list_tracked_predictions,
     restore_prediction,
-    ensure_db as db_ensure,
 )
 from ai_trader.app_logic import refresh_watchlist_cache, create_prediction, refresh_data_for_symbols
 from ai_trader.ui import bubble_style, build_prediction_display_rows, format_date_range
@@ -30,7 +29,6 @@ from ai_trader.ui import bubble_style, build_prediction_display_rows, format_dat
 st.set_page_config(page_title="AI Trader", layout="wide")
 
 ensure_db()
-db_ensure()
 
 # Layout and display constants (single place to tweak)
 TABLE_COLUMNS = (2.5, 0.8, 1.5, 1.5, 1.2)

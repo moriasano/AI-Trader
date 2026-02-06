@@ -6,7 +6,13 @@
 
 ---
 
-## What’s built (current model)
+## Checkpoint
+
+**Current model:** Per-symbol, per-horizon RandomForest; horizons 1w, 2w, 1mo, 2mo, 3mo. Features at creation and refresh stored for display; resolution and accuracy-as-feature (Phases C/D) not yet implemented. Next: see Remaining work.
+
+---
+
+## What's built
 
 **Entry point:** The app calls `get_prediction(symbol, horizon="1mo", status_callback)` from [ai_trader/model/predict.py](../ai_trader/model/predict.py). It returns `{"direction": "call"|"put", "confidence": float}` or `None`.
 
@@ -25,21 +31,21 @@
 | train.py | MIN_TRAINING_DAYS | 252 | Min rows to train (~1 year). |
 | train.py | LOOKBACK_DAYS | 20 | Rolling window for features. |
 | labels.py | TRADING_DAYS_1MO | 21 | Forward window for 1‑month label. |
-| labels.py | UP_THRESHOLD | 0.01 | Min return to count as “up” (1%). |
+| labels.py | UP_THRESHOLD | 0.01 | Min return to count as "up" (1%). |
 
 **Horizons:** Supported: `1w`, `2w`, `1mo`, `2mo`, `3mo`. `labels.py` defines `HORIZON_TO_FORWARD_DAYS` (5, 10, 21, 42, 63 trading days). `predict.py` and `train.py` use this mapping; one model per (symbol, horizon) is cached.
 
 ---
 
-## What to work on (optimization)
+## Remaining work
 
 From [PLAN.md](PLAN.md) §5 and §5.1:
 
 1. **Model optimization (main)** — Improve accuracy: try more/different features, tune hyperparameters (depth, n_estimators), or change model type. Use resolved outcomes (once prediction tracking exists) to evaluate.
-2. **Default training window 1 year** — Increase `MIN_TRAINING_DAYS` to ~252; update any “6 months” messaging in app_logic or UI.
+2. **Default training window 1 year** — Done: `MIN_TRAINING_DAYS` = 252; app_logic and messaging use 1 year.
 3. **Multiple horizons** — Done: 1w, 2w, 1mo, 2mo, 3mo in labels/train/predict and UI dropdown. Optional: per-horizon threshold or more horizons.
-4. **Use predictions-over-time for accuracy** — Resolve past-due predictions, then add accuracy module and optional accuracy features. See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) §7.
-5. **Live news / sentiment (later)** — Add a single “good/bad press” style feature (e.g. percent) as extra model input; no commitment to source yet.
+4. **Use predictions-over-time for accuracy** — Resolve past-due predictions (Phase C), then add accuracy module and optional accuracy features (Phase D). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
+5. **Live news / sentiment (later)** — Add a single "good/bad press" style feature (e.g. percent) as extra model input; no commitment to source yet.
 
 ---
 
