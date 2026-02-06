@@ -9,19 +9,19 @@ from typing import Tuple
 
 def format_date_range(start_iso: str, end_iso: str) -> str:
     """
-    Format a date range for display (e.g. "Feb 5 2026 to Mar 7 2026").
+    Format a date range for display (e.g. "2/5/26 to 3/7/26").
 
     Args:
         start_iso: Start date as ISO string (YYYY-MM-DD or longer).
         end_iso: End date as ISO string.
 
     Returns:
-        Human-readable date range string, or "start_iso to end_iso" on parse error.
+        Short date range string (m/d/yy to m/d/yy), or "start_iso to end_iso" on parse error.
     """
     try:
         start = datetime.strptime(start_iso[:10], "%Y-%m-%d")
         end = datetime.strptime(end_iso[:10], "%Y-%m-%d")
-        return f"{start:%b} {start.day} {start:%Y} to {end:%b} {end.day} {end:%Y}"
+        return f"{start.month}/{start.day}/{start:%y} to {end.month}/{end.day}/{end:%y}"
     except Exception:
         return f"{start_iso} to {end_iso}"
 

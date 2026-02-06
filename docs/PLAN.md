@@ -20,7 +20,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 | Feature | Description | Status |
 |--------|-------------|--------|
-| **Predictions table** | Tracked predictions (symbol + date range, initial/updated, View or Remove). Get prediction auto-adds; View = modal with chart, OHLC, confidence-over-time. | **Done** |
+| **Predictions table** | Tracked predictions (symbol + timeframe on one line, date range below as 2/6/26 to 2/13/26; initial/updated; icon actions Advanced | Archive | Remove). Get prediction auto-adds; View = modal with chart, OHLC, confidence-over-time. | **Done** |
 | **Data** | Fetch historic prices (Yahoo Finance); store/cache locally; refresh on startup and via Refresh button. | **Done** |
 | **Predictions** | Per-symbol put/call + confidence (1-month horizon); Get prediction fetches if needed then adds to table. | **Done** |
 | **Confidence over time** | Recalculations stored in prediction_snapshots; daily avg as line chart in View modal. | **Done** |
@@ -92,7 +92,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Phase 2 — First prediction model:** Per-symbol classifier (sklearn RandomForest); put vs call + 0–100% confidence; 1‑month horizon; 6 months min data; model cache with retrain when new data; Streamlit "Get prediction" with status feedback.
 
 **Completed (UI + self-improving A/B)**  
-- Predictions table (ticker, Timeframe, Get prediction, table with Advanced | Archive | Remove, Updated bubble). View modal: chart, OHLC, confidence-over-time, features at prediction time. Footer: Log + Refresh. Archive/Log with confirmations. See [HANDOFF-UI.md](HANDOFF-UI.md) and [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
+- Predictions table (ticker, Timeframe, Get prediction; table: symbol + timeframe + short date range, icon actions 📊 Advanced | 📦 Archive | 🗑️ Remove, Updated bubble). View modal: chart, OHLC, confidence-over-time, features at prediction time. Footer: View Archived + Refresh (centered). Archive/View Archived with confirmations. See [HANDOFF-UI.md](HANDOFF-UI.md) and [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 
 **Next**
 1. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).

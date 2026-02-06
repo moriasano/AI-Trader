@@ -25,7 +25,7 @@ from ai_trader.db import (
     ensure_db as db_ensure,
 )
 from ai_trader.app_logic import refresh_watchlist_cache, create_prediction, refresh_data_for_symbols
-from ai_trader.ui import bubble_style, build_prediction_display_rows
+from ai_trader.ui import bubble_style, build_prediction_display_rows, format_date_range
 
 st.set_page_config(page_title="AI Trader", layout="wide")
 
@@ -239,7 +239,7 @@ def _show_log_modal():
         horizon = p.get("horizon") or "—"
         created = (p.get("created_at") or "")[:10]
         end = (p.get("end_date") or "")[:10]
-        date_range = f"{created} → {end}" if (created and end) else "—"
+        date_range = format_date_range(created, end) if (created and end) else "—"
         initial = f"{ (p.get('recommendation') or '').upper() } {p.get('confidence', 0)}%"
         resolved = "—"
         if p.get("resolved_at") is not None and p.get("outcome") is not None:
@@ -381,13 +381,13 @@ for i, r in df_display.iterrows():
             else:
                 _adv_col, _arch_col, _rem_col = st.columns([1, 1, 1])
                 with _adv_col:
-                    if st.button("Advanced", key=f"view_{row_id}", type="secondary"):
+                    if st.button("📊", key=f"view_{row_id}", type="secondary", help="Advanced"):
                         _clear_modals()
                         st.session_state["detail_id"] = row_id
                         st.session_state["detail_symbol"] = sym
                         st.rerun()
                 with _arch_col:
-                    if st.button("Archive", key=f"archive_{row_id}", type="secondary", help="Move to Log"):
+                    if st.button("📦", key=f"archive_{row_id}", type="secondary", help="Archive"):
                         if not is_expired:
                             st.session_state["confirm_archive_id"] = row_id
                         else:
@@ -395,7 +395,7 @@ for i, r in df_display.iterrows():
                         _clear_modals()
                         st.rerun()
                 with _rem_col:
-                    if st.button("Remove", key=f"remove_{row_id}", type="secondary"):
+                    if st.button("🗑️", key=f"remove_{row_id}", type="secondary", help="Remove"):
                         st.session_state["confirm_remove_id"] = row_id
                         _clear_modals()
                         st.rerun()
@@ -407,21 +407,19 @@ for i, r in df_display.iterrows():
 st.markdown("<br>", unsafe_allow_html=True)
 _foot_l, col_foot_center, _foot_r = st.columns([1, 1, 1])
 with col_foot_center:
-    _fl, _fc, _fr = st.columns([1, 1, 1])
-    with _fl:
-        if st.button("Log", key="open_log", help="View archived predictions"):
+    _log_col, _refresh_col = st.columns([1, 1])
+    with _log_col:
+        if st.button("View Archived", key="open_log", help="View archived predictions"):
             _clear_modals()
             st.session_state["show_log"] = True
             st.rerun()
-    with _fc:
+    with _refresh_col:
         if st.button("Refresh", key="refresh_predictions", help="Re-fetch data and recalculate Updated predictions"):
             symbols = list({p["symbol"] for p in predictions})
             with st.spinner("Refreshing data and recalculating…"):
                 refresh_data_for_symbols(symbols)
             _clear_modals()
             st.rerun()
-    with _fr:
-        pass  # balance columns
 
 # Only one dialog at a time (Streamlit limitation)
 if st.session_state.get("show_log"):

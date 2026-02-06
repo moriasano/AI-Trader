@@ -11,8 +11,8 @@
 **Page layout (4 sections)**  
 1. **Header** — Title "AI Trader" (menu bar may be added later).  
 2. **Create Prediction** — Centered; **Ticker** text input (e.g. AAPL, MSFT), **Timeframe** dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months), **Get Prediction** button. Invalid or empty ticker shows an error message; backend errors (e.g. no data for symbol) are shown after the request.  
-3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). Columns: Prediction (symbol + date range · horizon), Days left, Initial, Updated (bubble), Action (Advanced | Remove).  
-4. **Footer** — **Log** button (view archived predictions) and **Refresh** button.
+3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). Columns: **Prediction** (symbol and timeframe on first line, e.g. "AAPL 1mo" with timeframe in smaller/lighter font; date range on second line as "2/6/26 to 2/13/26"), Days left, Initial, Updated (bubble), Action (📊 Advanced | 📦 Archive | 🗑️ Remove, icon buttons with tooltips).  
+4. **Footer** — **View Archived** and **Refresh** buttons (centered, side by side).
 
 **Table and actions**  
 - **Get Prediction** — Uses `create_prediction()` in ai_trader.app_logic (fetch if needed, run model, add to DB).  
@@ -20,7 +20,7 @@
 - **Archive** — Moves the prediction to the Log (confirm when prediction has not yet expired).  
 - **Remove** — Deletes the row and its snapshots (with confirmation).  
 - **Refresh** — Re-fetches data and recalculates; table is built via `build_prediction_display_rows()`.  
-- **Log** — Opens modal listing archived predictions (paginated); **Restore** (un-archive), **Delete** (with confirmation, permanent).
+- **View Archived** — Opens modal listing archived predictions (paginated); **Restore** (un-archive), **Delete** (with confirmation, permanent). Dates in log shown as short format (e.g. 2/6/26 to 2/13/26).
 
 **Bubbles (Updated column)**  
 - Always relative to the **original** prediction (we never change it). Score on [-1, 1]: PUT = negative (e.g. -0.7), CALL = positive (e.g. 0.65). **Green** = updated is *more* confident in the original (alignment delta &gt; 0). **Red** = updated is *less* confident in the original, or direction flipped (PUT↔CALL). **White** = negligible change. Intensity by size of alignment delta.

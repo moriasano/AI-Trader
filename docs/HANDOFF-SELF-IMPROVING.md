@@ -9,7 +9,7 @@
 **Date:** 2025-02-05  
 **Next focus:** Front-end and visual tweaks; then return to self-improvement Phase C/D when ready.
 
-**Current state:** App runs (`streamlit run app.py`). Create prediction, table (Advanced | Archive | Remove), Refresh, **Log** (archived predictions). Phases A + B done: features stored at creation, Advanced modal shows them, Archive/Log with confirmations and Restore/Delete. Remaining: Phase C (resolve, completed/accurate UI), Phase D (accuracy module, past accuracy as features). See **§8 Remaining work** below.
+**Current state:** App runs (`streamlit run app.py`). Create prediction, table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived** (archived predictions). Phases A + B done: features stored at creation, Advanced modal shows them, Archive/Log with confirmations and Restore/Delete. Remaining: Phase C (resolve, completed/accurate UI), Phase D (accuracy module, past accuracy as features). See **§8 Remaining work** below.
 
 **Quick commands:**
 ```bash
@@ -33,7 +33,7 @@ python scripts/test_self_improving_backend.py
 - **No auto-archive.** User chooses Archive or Delete after completion.
 - **Archive:** Moves prediction to Log (confirm when pre-expiry). **Done.**
 - **Remove** (active table): Confirm before delete. **Done.**
-- **Log:** Button in footer; modal with paginated list, Restore, Delete (confirm). **Done.**
+- **View Archived:** Button in footer; modal with paginated list, Restore, Delete (confirm). **Done.**
 - **DB:** `archived`, `archived_at`; `list_tracked_predictions()` = active only; `list_archived_predictions()`, `archive_prediction(id)`, `restore_prediction(id)`, `get_tracked_prediction(id)`. **Done.**
 
 ---

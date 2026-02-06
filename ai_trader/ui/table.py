@@ -61,8 +61,11 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
         )
         horizon_label = HORIZON_DISPLAY.get(horizon, horizon)
         prediction_label = (
-            f'<div style="font-size: 1.35em; font-weight: 700;">{p["symbol"]}</div>'
-            f'<div style="font-size: 0.9em; color: #6c757d;">{date_range_str} · {horizon_label}</div>'
+            f'<div>'
+            f'<span style="font-size: 1.35em; font-weight: 700;">{p["symbol"]}</span>'
+            f'<span style="font-size: 0.9em; color: #6c757d; margin-left: 0.35em;">{horizon_label}</span>'
+            f'</div>'
+            f'<div style="font-size: 0.9em; color: #6c757d;">{date_range_str}</div>'
         )
         initial_dir = (p.get("recommendation") or "").lower()
         initial_conf = float(p.get("confidence") or 0)
