@@ -24,7 +24,7 @@ python scripts/test_self_improving_backend.py
 ### 1.1 Store features and metadata with each prediction — visible in Advanced
 
 - **At creation:** Feature vector (same columns as `FEATURE_NAMES`) on prediction row (`features_json`, `feature_set_version`). **Done.**
-- **At each refresh:** Feature vector with each snapshot. *Pending* (add `features_json` to `prediction_snapshots`).
+- **At each refresh:** Feature vector with each snapshot. **Done** (`features_json`, `feature_set_version` on `prediction_snapshots`; persisted when adding snapshot).
 - **Advanced modal:** Shows “Features at prediction time” and feature set version; “Not recorded” for old rows. **Done.**
 - Stored features are for logging/display only; training always uses current feature set. Float serialization: 4 decimal places.
 
@@ -51,7 +51,7 @@ python scripts/test_self_improving_backend.py
 
 | Phase | What | Status |
 |-------|------|--------|
-| **A** | Store features + metadata at creation (and at refresh with snapshots) | Backend + UI done for creation; features at refresh pending. |
+| **A** | Store features + metadata at creation (and at refresh with snapshots) | **Done.** Creation and refresh both persist features_json + feature_set_version. |
 | **B** | Archive + Log | **Done.** |
 | **C** | Resolve past-due predictions; mark completed; show ✓/✗ | Pending. |
 | **D** | Accuracy module + optional accuracy features in model | Pending. |
@@ -78,8 +78,8 @@ python scripts/test_self_improving_backend.py
 
 | Path | Purpose |
 |------|--------|
-| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions (features_json, feature_set_version, archived, archived_at, outcome, resolved_at); list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction. |
-| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | Returns features (4 dp) + feature_set_version; add_tracked_prediction persists them. |
+| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions (features_json, feature_set_version, archived, archived_at, outcome, resolved_at); prediction_snapshots (features_json, feature_set_version); add_prediction_snapshot persists features at refresh; list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction. |
+| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | Returns features (4 dp) + feature_set_version; add_tracked_prediction persists at creation; table.py passes them to add_prediction_snapshot at refresh. |
 | [scripts/test_self_improving_backend.py](../scripts/test_self_improving_backend.py) | Test backend without UI. See [scripts/README.md](../scripts/README.md). |
 
 ---
@@ -90,6 +90,7 @@ python scripts/test_self_improving_backend.py
 |------|--------|
 | 2025-02-05 | Phase A + B backend: features_json, feature_set_version, archived, archived_at; get_prediction returns features; add_tracked_prediction persists; list active/archived, archive, get_tracked_prediction. |
 | 2025-02-05 | Phase A + B UI: Advanced shows features at prediction time; Archive (confirm when pre-expiry), Remove with confirm; Log modal (paginated, Restore, Delete with confirm). restore_prediction(). scripts/README. |
+| 2025-02-06 | Phase A complete: prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot accepts and persists them; table.py passes features from get_prediction when adding snapshot. |
 
 ---
 
@@ -97,7 +98,7 @@ python scripts/test_self_improving_backend.py
 
 | # | Capability | Phase | Notes |
 |---|------------|--------|--------|
-| 1 | Store features at each refresh (with each snapshot) | A | Add `features_json` to prediction_snapshots; persist when adding snapshot. |
+| 1 | Store features at each refresh (with each snapshot) | A | **Done.** prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot persists them. |
 | 2 | Resolve past-due predictions | C | end_date passed → compute actual return (trading days, same threshold); set outcome, resolved_at. |
 | 3 | Mark completed in table | C | Show “completed” mark on row when resolved or end_date passed. |
 | 4 | Show accurate/not (✓/✗) on resolved | C | In table and Log. |

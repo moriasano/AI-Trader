@@ -77,7 +77,11 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             updated_dir = (updated_result.get("direction") or "").lower()
             updated_conf = float(updated_result.get("confidence") or 0)
             add_prediction_snapshot(
-                p["id"], updated_conf, updated_result.get("direction") or ""
+                p["id"],
+                updated_conf,
+                updated_result.get("direction") or "",
+                features_dict=updated_result.get("features"),
+                feature_set_version=updated_result.get("feature_set_version"),
             )
         else:
             updated = "—"

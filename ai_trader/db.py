@@ -86,6 +86,8 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         "ALTER TABLE tracked_predictions ADD COLUMN feature_set_version TEXT",
         "ALTER TABLE tracked_predictions ADD COLUMN archived INTEGER DEFAULT 0",
         "ALTER TABLE tracked_predictions ADD COLUMN archived_at TEXT",
+        "ALTER TABLE prediction_snapshots ADD COLUMN features_json TEXT",
+        "ALTER TABLE prediction_snapshots ADD COLUMN feature_set_version TEXT",
     ]:
         try:
             conn.execute(col_def)
@@ -241,16 +243,34 @@ def delete_tracked_prediction(prediction_id: int) -> None:
         conn.close()
 
 
-def add_prediction_snapshot(prediction_id: int, confidence: float, direction: str) -> None:
-    """Record one recalculation: timestamp + confidence + direction (for confidence-over-time graph)."""
+def add_prediction_snapshot(
+    prediction_id: int,
+    confidence: float,
+    direction: str,
+    features_dict: Optional[dict] = None,
+    feature_set_version: Optional[str] = None,
+) -> None:
+    """
+    Record one recalculation: timestamp, confidence, direction, and optional features.
+    Used for confidence-over-time graph; features_json at refresh for logging/display.
+    """
+    features_json = json.dumps(features_dict) if features_dict is not None else None
     conn = get_connection()
     try:
         conn.execute(
             """
-            INSERT INTO prediction_snapshots (prediction_id, timestamp, confidence, direction)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO prediction_snapshots
+            (prediction_id, timestamp, confidence, direction, features_json, feature_set_version)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (prediction_id, datetime.utcnow().isoformat(), confidence, (direction or "").lower()),
+            (
+                prediction_id,
+                datetime.utcnow().isoformat(),
+                confidence,
+                (direction or "").lower(),
+                features_json,
+                feature_set_version,
+            ),
         )
         conn.commit()
     finally:
