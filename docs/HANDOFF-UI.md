@@ -10,7 +10,7 @@
 
 **Page layout (4 sections)**  
 1. **Header** — Title "AI Trader" (menu bar may be added later).  
-2. **Create Prediction** — Centered; one row: ticker input, suggestions dropdown, **Timeframe** dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months), **Get Prediction** button (inline to save space).  
+2. **Create Prediction** — Centered; **Ticker** text input (e.g. AAPL, MSFT), **Timeframe** dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months), **Get Prediction** button. Invalid or empty ticker shows an error message; backend errors (e.g. no data for symbol) are shown after the request.  
 3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). Columns: Prediction (symbol + date range · horizon), Days left, Initial, Updated (bubble), Action (Advanced | Remove).  
 4. **Footer** — **Log** button (view archived predictions) and **Refresh** button.
 
@@ -35,7 +35,7 @@
 
 ## What’s left (UI / product)
 
-1. **Dynamic ticker input** — Single field with integrated autocomplete (TODO in app.py; streamlit-searchbox had install issues).  
+1. **Ticker input** — Simple text box with validation (empty, too long, or invalid characters show an error). Backend still returns errors for unknown symbols or no data.  
 2. **Prediction tracking** — At end date, compare outcome to prediction; show right/wrong in UI.  
 3. **Options guidance** — High-level text (+ maybe suggested expiry).  
 4. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).

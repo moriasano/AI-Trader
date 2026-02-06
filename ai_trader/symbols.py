@@ -2,10 +2,11 @@
 Common ticker symbols for UI autocomplete. User can still type any symbol; this list is for suggestions.
 """
 
-# Curated list of widely traded US symbols (alphabetical).
+# Curated list of widely traded US symbols (alphabetical). Used for type-ahead suggestions.
 COMMON_SYMBOLS = [
-    "AAPL", "ABNB", "ADBE", "AMC", "AMZN", "BA", "COIN", "DIS", "GOOG", "GOOGL",
-    "META", "MSFT", "NFLX", "NVDA", "PYPL", "SHOP", "SPY", "SQ", "TSLA", "UBER",
+    "AAPL", "ABNB", "ADBE", "AMC", "AMZN", "BA", "BAC", "BABA", "COIN", "CRM",
+    "DIS", "GOOG", "GOOGL", "INTC", "JPM", "META", "MSFT", "NFLX", "NVDA", "PYPL",
+    "QQQ", "SHOP", "SPY", "SQ", "TSLA", "UBER", "V", "WMT", "XOM",
 ]
 
 

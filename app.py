@@ -24,11 +24,11 @@ from ai_trader.db import (
     restore_prediction,
     ensure_db as db_ensure,
 )
-from ai_trader.symbols import search_symbols
 from ai_trader.app_logic import refresh_watchlist_cache, create_prediction, refresh_data_for_symbols
 from ai_trader.ui import bubble_style, build_prediction_display_rows
 
 st.set_page_config(page_title="AI Trader", layout="wide")
+
 ensure_db()
 db_ensure()
 
@@ -62,8 +62,16 @@ st.divider()
 st.session_state.setdefault("ticker_input", "")
 
 
-def _on_select():
-    st.session_state["ticker_input"] = st.session_state.get("ticker_select", "")
+def _is_valid_ticker(symbol: str) -> tuple[bool, str]:
+    """Return (valid, error_message). Ticker: non-empty, 1–15 chars, letters/numbers only."""
+    s = (symbol or "").strip().upper()
+    if not s:
+        return False, "Please enter a ticker symbol."
+    if len(s) > 15:
+        return False, "Ticker symbol is too long."
+    if not s.replace(".", "").replace("-", "").isalnum():
+        return False, "Please enter a valid ticker symbol (e.g. AAPL, MSFT)."
+    return True, ""
 
 
 # Horizon options for dropdown; keys must match db.HORIZON_DAYS and model horizons.
@@ -82,24 +90,15 @@ def _create_prediction_section():
     _with_l, col_center, _with_r = st.columns([1, 2, 1])
     with col_center:
         st.subheader("Create Prediction")
-        _ticker_col, _sugg_col, _horizon_col, _btn_col = st.columns([1, 1, 1, 1])
+        # One row: symbol input | timeframe | Get Prediction
+        _ticker_col, _horizon_col, _btn_col = st.columns([1, 1, 1])
         with _ticker_col:
             st.text_input(
                 "Ticker",
-                placeholder="e.g. AAPL",
+                placeholder="e.g. AAPL, MSFT",
                 key="ticker_input",
                 label_visibility="collapsed",
             )
-        with _sugg_col:
-            suggestions = search_symbols(st.session_state.get("ticker_input", ""), limit=12)
-            if suggestions:
-                st.selectbox(
-                    "Suggestions",
-                    options=suggestions,
-                    key="ticker_select",
-                    label_visibility="collapsed",
-                    on_change=_on_select,
-                )
         with _horizon_col:
             st.selectbox(
                 "Timeframe",
@@ -120,24 +119,28 @@ def _create_prediction_section():
         st.success(_last_msg)
     symbol = (selected or "").strip().upper()
 
-    if symbol and get_clicked:
-        with st.status("Prediction in progress", expanded=True) as status:
-            step = st.empty()
+    if get_clicked:
+        valid, err = _is_valid_ticker(symbol)
+        if not valid:
+            st.error(err)
+        elif symbol:
+            with st.status("Prediction in progress", expanded=True) as status:
+                step = st.empty()
 
-            def report(msg: str) -> None:
-                step.write(msg)
+                def report(msg: str) -> None:
+                    step.write(msg)
 
-            out = create_prediction(symbol, horizon=selected_horizon, status_callback=report)
-            if out["success"]:
-                status.update(label="Done!", state="complete")
-                step.write("")
-                st.session_state["last_prediction_message"] = out["message"]
-                _clear_modals()
-                st.rerun()
-            else:
-                status.update(label="Could not get prediction", state="error")
-                step.write("")
-                st.error(out["message"])
+                out = create_prediction(symbol, horizon=selected_horizon, status_callback=report)
+                if out["success"]:
+                    status.update(label="Done!", state="complete")
+                    step.write("")
+                    st.session_state["last_prediction_message"] = out["message"]
+                    _clear_modals()
+                    st.rerun()
+                else:
+                    status.update(label="Could not get prediction", state="error")
+                    step.write("")
+                    st.error(out["message"])
 
 
 _create_prediction_section()
