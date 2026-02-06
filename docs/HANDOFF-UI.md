@@ -39,10 +39,11 @@
 
 ## Remaining work
 
-1. **Ticker input** — Simple text box with validation (empty, too long, or invalid characters show an error). Backend still returns errors for unknown symbols or no data. TODO: integrate `search_symbols()` for autocomplete (see [ai_trader/symbols.py](../ai_trader/symbols.py)).  
-2. **Prediction tracking** — At end date, compare outcome to prediction; show right/wrong in UI. (Phase C; see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).)  
-3. **Options guidance** — High-level text (+ maybe suggested expiry).  
-4. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
+1. **Best Trade section (future):** We want to add a **Best Trade** section that will eventually become the home. It selects the best trade from a set list of symbols (scan), runs predictions across that list, ranks them, and shows the top pick(s). See [PLAN.md](PLAN.md) §5.1.
+2. **Ticker input** — Simple text box with validation (empty, too long, or invalid characters show an error). Backend still returns errors for unknown symbols or no data. TODO: integrate `search_symbols()` for autocomplete (see [ai_trader/symbols.py](../ai_trader/symbols.py)).  
+3. **Prediction tracking** — At end date, compare outcome to prediction; show right/wrong in UI. (Phase C; see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).)  
+4. **Options guidance** — High-level text (+ maybe suggested expiry).  
+5. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
 
 ---
 

@@ -30,6 +30,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Dynamic ticker input** | Single field with integrated autocomplete (TODO in app.py). | TODO |
 | **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
 | **Self-improving (Phases A+B)** | Features at creation, Advanced shows them; archive/log. Phase C/D (resolve, accuracy as feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial |
+| **Best Trade** | Section that shows the single best options trade right now (or top picks), chosen from a set list of symbols. Intended to become the home / primary view. See §5.1. | Planned |
 
 ---
 
@@ -112,8 +113,9 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 ### 5.1 Future / later (notes only)
 
+- **Best Trade section (TODO):** At some point we want to add a **Best Trade** section that will eventually become the home. It works by selecting the best trade from among a **set list of symbols** (configurable or fixed). Run predictions across that list, rank by confidence (and later optionally by opportunity size), and show the top pick(s). This covers the “scan” part. The section can start as a dedicated block and later become the main landing view.
 - **Train model with live news (TODO):** Use live news to train the prediction model. Even a single number (e.g. good press / bad press as a percent) as an extra feature would help. Way later; keep in mind.
-- **Use predictions-over-time to improve accuracy (TODO):** See [docs/HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md): resolve past-due, then accuracy module + optional accuracy features in model.
+- **Use predictions-over-time to improve accuracy (TODO):** See [docs/HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md): resolve past-due, then accuracy module + optional accuracy features in model. We want two principles: (1) **use only past info** — when feeding accuracy into the model, use only resolutions that have already happened by that date (point-in-time; no future outcomes). (2) **actually learn from each outcome** — use each resolved prediction (stored features + actual outcome) as extra training examples so the model learns from individual right/wrong results, not just aggregate accuracy.
 - **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a "good/bad publicity" score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
 - **Options chain:** Display strikes/expiries from Yahoo or similar as a follow-up to high-level options guidance.
 - **Export watchlist (TODO):** Export predictions table to CSV (or copy to clipboard) for records.
@@ -166,6 +168,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Self-improving UI (Phase A + B):** Advanced modal shows Features at prediction time + feature set version; Archive button (confirm when pre-expiry), Remove with confirm; Log button + Log modal (paginated, Restore, Delete with confirm). db: restore_prediction(). scripts/README.md added. |
 | 2025-02-05 | **Checkpoint:** docs/CHECKPOINT.md for resuming (current state, next = front-end/visual tweaks). SELF-IMPROVING-PLAN.md §8: remaining work (what app still can't do) documented. |
 | 2025-02-05 | **Doc cleanup:** CHECKPOINT merged into self-improving doc. SELF-IMPROVING-PLAN renamed to HANDOFF-SELF-IMPROVING.md (handoff format); CHECKPOINT.md removed. PLAN §2/§6/§8 and README/HANDOFF-UI/HANDOFF-ML updated; dedup and consistent handoff links. |
+| 2025-02-06 | **Self-improving principles:** Use only past info (point-in-time accuracy); actually learn from each outcome (resolved rows as training data). Added to §5.1 and to HANDOFF-SELF-IMPROVING.md as design principles and Phase D+ (remaining work #8–9). |
+| 2025-02-06 | **Best Trade section:** Added to §2 core features (Planned) and §5.1 Future: Best Trade section selects best trade from a set list of symbols (scan), will eventually become the home. HANDOFF-UI.md remaining work updated. |
 
 ---
 
@@ -179,4 +183,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-05 (doc cleanup: HANDOFF-SELF-IMPROVING, checkpoint merged)*
+*Last updated: 2025-02-06 (self-improving principles: use only past info, learn from each outcome)*

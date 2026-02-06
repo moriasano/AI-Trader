@@ -45,6 +45,11 @@ python scripts/test_self_improving_backend.py
 - **Accuracy module (Phase D):** `get_accuracy_for_symbol(symbol)`, `get_accuracy_for_symbol_horizon(symbol, horizon)`, `get_accuracy_global()` from DB (resolved rows). Add `accuracy_symbol`, `accuracy_symbol_horizon`, `accuracy_global` to feature set; wire into `build_features()` and predict/train. Default 0.5 when no history.
 - **Incorrect predictions:** Keep in the pool; accuracy = correct/total. Deleting wrong predictions is a user choice; we do not encourage it for model quality.
 
+**Design principles (how we want the feedback loop to work)**
+
+- **Use only past info.** When we feed accuracy into the model (for training or for a new prediction), we must only use resolutions that have already happened by that date. Never use future outcomes. So when building features for a given date, accuracy is computed only from predictions whose `end_date` is before that date (point-in-time). This keeps the loop honest and avoids lookahead.
+- **Actually learn from each outcome.** In addition to feeding aggregate accuracy as features, we use each resolved prediction as a direct lesson: the stored feature vector at creation time plus the actual outcome (right/wrong or actual direction). Those become extra training examples so the model learns from individual results, not just from a summary like “we’ve been right 60% of the time.” Only use resolved rows whose `feature_set_version` matches the current feature set so columns align.
+
 ### Build order (phases)
 
 | Phase | What | Status |
@@ -53,6 +58,7 @@ python scripts/test_self_improving_backend.py
 | **B** | Archive + Log | **Done.** |
 | **C** | Resolve past-due predictions; mark completed; show ✓/✗ | Pending. |
 | **D** | Accuracy module + optional accuracy features in model | Pending. |
+| **D+** | Use only past info (point-in-time accuracy); learn from each outcome (resolved rows as training data) | Pending. See design principles above. |
 | **E** | (Optional) Point-in-time accuracy for backtest | Later. |
 
 ---
@@ -68,9 +74,11 @@ python scripts/test_self_improving_backend.py
 | 5 | Handle missing price data at resolution | C | Notify user; leave unresolved. |
 | 6 | Accuracy module | D | get_accuracy_for_symbol, get_accuracy_for_symbol_horizon, get_accuracy_global from DB. |
 | 7 | Past accuracy as model features | D | Add accuracy_* to feature set; wire into build_features, get_prediction, train_model. |
-| 8 | Point-in-time accuracy (backtest) | E | Optional later. |
+| 8 | Use only past info (point-in-time accuracy) | D+ | When computing accuracy for training or prediction, use only resolutions with end_date before the date we're building features for. No future info. |
+| 9 | Learn from each outcome | D+ | Use resolved predictions (stored features + actual outcome) as extra training examples; only rows with matching feature_set_version. |
+| 10 | Point-in-time accuracy (backtest) | E | Optional later. |
 
-**Order:** Phase C (resolve + completed/accurate UI) then Phase D (accuracy module + wire into model). Phase A "features at refresh" anytime. Phase E optional.
+**Order:** Phase C (resolve + completed/accurate UI) then Phase D (accuracy module + wire into model). Phase D+ (use only past info, learn from each outcome) with or right after D. Phase A "features at refresh" anytime. Phase E optional.
 
 ---
 
@@ -106,3 +114,4 @@ python scripts/test_self_improving_backend.py
 | 2025-02-05 | Phase A + B backend: features_json, feature_set_version, archived, archived_at; get_prediction returns features; add_tracked_prediction persists; list active/archived, archive, get_tracked_prediction. |
 | 2025-02-05 | Phase A + B UI: Advanced shows features at prediction time; Archive (confirm when pre-expiry), Remove with confirm; Log modal (paginated, Restore, Delete with confirm). restore_prediction(). scripts/README. |
 | 2025-02-06 | Phase A complete: prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot accepts and persists them; table.py passes features from get_prediction when adding snapshot. |
+| 2025-02-06 | Design principles added: (1) Use only past info — point-in-time accuracy, no future outcomes. (2) Actually learn from each outcome — resolved rows as extra training examples. Phase D+ and remaining work #8–9. |
