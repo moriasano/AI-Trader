@@ -6,10 +6,10 @@
 
 ## Checkpoint
 
-**Date:** 2025-02-05  
-**Next focus:** Front-end and visual tweaks; then return to self-improvement Phase C/D when ready.
+**Date:** 2025-02-06  
+**Next focus:** Hook resolved/accuracy data into the self-improvement system (Phase D). See **Remaining work** below.
 
-**Current state:** App runs (`streamlit run app.py`). Create prediction, table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived** (archived predictions). Phases A + B done: features stored at creation, Advanced modal shows them, Archive/Log with confirmations and Restore/Delete. Remaining: Phase C (resolve, completed/accurate UI), Phase D (accuracy module, past accuracy as features). See **Remaining work** below.
+**Current state:** App runs (`streamlit run app.py`). Create prediction, table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived**, **Analytics** (modal). Phases A + B + C done: features at creation/refresh, Archive/Log, **resolve past-due** (options-style), Result ✓/✗ in table and Log, Analytics modal (counts, distribution, accuracy). **TODO — Self-improvement:** Resolved outcomes and accuracy stats are computed and shown in Analytics but **not yet wired into training or prediction**. Phase D (accuracy module + accuracy as features in the model) must be implemented later to complete the feedback loop.
 
 **Quick commands:**
 ```bash

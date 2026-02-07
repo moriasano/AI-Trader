@@ -28,7 +28,7 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
 
     Returns:
         List of dicts with keys: id, symbol, Prediction (HTML), Days remaining,
-        Initial prediction, Updated prediction, bubble_type, bubble_intensity.
+        Initial prediction, Updated prediction, Result (✓/✗/—/""), bubble_type, bubble_intensity.
     """
     rows = []
     today = datetime.utcnow().strftime("%Y-%m-%d")
@@ -109,6 +109,14 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
                 bubble_type = "red"  # less confident in original, or flipped
                 bubble_intensity = 0.35 + 0.65 * min(1.0, abs(alignment_delta) / 0.5)
 
+        # Result: ✓/✗ when resolved; "—" when end_date passed but unresolved; else ""
+        if p.get("resolved_at") is not None and p.get("outcome") is not None:
+            result_display = "✓" if p["outcome"] == 1 else "✗"
+        elif end_date != "—" and end_date < today:
+            result_display = "—"  # past due but not resolved (e.g. missing data)
+        else:
+            result_display = ""
+
         rows.append({
             "id": p["id"],
             "symbol": p["symbol"],
@@ -117,6 +125,7 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             "Prediction": prediction_label,
             "Initial prediction": initial,
             "Updated prediction": updated,
+            "Result": result_display,
             "bubble_type": bubble_type,
             "bubble_intensity": bubble_intensity,
         })

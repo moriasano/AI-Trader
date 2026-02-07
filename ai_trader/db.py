@@ -5,7 +5,7 @@ DB file is gitignored so it stays local only.
 
 import json
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
 
@@ -277,24 +277,115 @@ def add_prediction_snapshot(
         conn.close()
 
 
+def resolve_prediction(prediction_id: int, outcome: int, resolved_at: str) -> None:
+    """
+    Set outcome (1=correct, 0=wrong) and resolved_at for a prediction.
+    Idempotent: only call when resolved_at IS NULL.
+    """
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE tracked_predictions SET outcome = ?, resolved_at = ? WHERE id = ?",
+            (outcome, resolved_at, prediction_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def list_predictions_past_due_unresolved() -> List[dict]:
+    """
+    Return predictions where end_date < today and resolved_at IS NULL.
+    Used to run resolution on app start and Refresh.
+    """
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            f"SELECT {_TRACKED_PREDICTIONS_SELECT} FROM tracked_predictions "
+            "WHERE end_date < ? AND (resolved_at IS NULL OR resolved_at = '') ORDER BY id",
+            (today,),
+        )
+        return [dict(row) for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def get_accuracy_stats() -> dict:
+    """
+    Return accuracy stats from resolved predictions (for analytics).
+    Keys: total_resolved, correct, accuracy_pct, by_symbol, by_horizon.
+    by_symbol / by_horizon: { key: { "total": n, "correct": m, "pct": float } }.
+    """
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "SELECT symbol, horizon, outcome FROM tracked_predictions "
+            "WHERE resolved_at IS NOT NULL AND outcome IS NOT NULL"
+        )
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+
+    total = len(rows)
+    correct = sum(1 for r in rows if r[2] == 1)
+    by_symbol: dict = {}
+    by_horizon: dict = {}
+    for symbol, horizon, outcome in rows:
+        by_symbol.setdefault(symbol, {"total": 0, "correct": 0})
+        by_symbol[symbol]["total"] += 1
+        by_symbol[symbol]["correct"] += 1 if outcome == 1 else 0
+        by_horizon.setdefault(horizon or "—", {"total": 0, "correct": 0})
+        by_horizon[horizon or "—"]["total"] += 1
+        by_horizon[horizon or "—"]["correct"] += 1 if outcome == 1 else 0
+
+    def pct(c, t):
+        return round(100.0 * c / t, 1) if t else 0
+
+    return {
+        "total_resolved": total,
+        "correct": correct,
+        "accuracy_pct": pct(correct, total),
+        "by_symbol": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_symbol.items()},
+        "by_horizon": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_horizon.items()},
+    }
+
+
 def get_prediction_snapshots_by_day(prediction_id: int) -> List[dict]:
     """
-    Return daily aggregates: one row per day with avg confidence.
-    Each row: day (YYYY-MM-DD), avg_confidence.
-    Ordered by day ascending (oldest first) for line chart.
+    Return daily aggregates: one row per *local* calendar day with avg confidence.
+    Timestamps are stored in UTC; we group by the user's local date so the graph
+    doesn't show an extra "tomorrow" point when it's still today locally.
+    Each row: day (YYYY-MM-DD), avg_confidence. Ordered by day ascending.
     """
     conn = get_connection()
     try:
         cur = conn.execute(
             """
-            SELECT date(timestamp) AS day, AVG(confidence) AS avg_confidence
+            SELECT timestamp, confidence
             FROM prediction_snapshots
             WHERE prediction_id = ?
-            GROUP BY date(timestamp)
-            ORDER BY day ASC
+            ORDER BY timestamp ASC
             """,
             (prediction_id,),
         )
-        return [dict(row) for row in cur.fetchall()]
+        rows = cur.fetchall()
     finally:
         conn.close()
+
+    # Group by local calendar day (UTC timestamp -> local date)
+    by_day: dict[str, list[float]] = {}
+    for row in rows:
+        ts_str, confidence = row[0], row[1]
+        try:
+            dt = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            local_date = dt.astimezone().date().isoformat()
+            by_day.setdefault(local_date, []).append(confidence)
+        except (ValueError, TypeError):
+            continue
+    return [
+        {"day": day, "avg_confidence": sum(by_day[day]) / len(by_day[day])}
+        for day in sorted(by_day.keys())
+    ]

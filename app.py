@@ -17,13 +17,19 @@ from ai_trader.data import ensure_db, get_cached_prices
 from ai_trader.db import (
     archive_prediction,
     delete_tracked_prediction,
+    get_accuracy_stats,
     get_prediction_snapshots_by_day,
     get_tracked_prediction,
     list_archived_predictions,
     list_tracked_predictions,
     restore_prediction,
 )
-from ai_trader.app_logic import refresh_watchlist_cache, create_prediction, refresh_data_for_symbols
+from ai_trader.app_logic import (
+    refresh_watchlist_cache,
+    create_prediction,
+    refresh_data_for_symbols,
+    resolve_past_due_predictions,
+)
 from ai_trader.ui import bubble_style, build_prediction_display_rows, format_date_range
 
 st.set_page_config(page_title="AI Trader", layout="wide")
@@ -31,7 +37,7 @@ st.set_page_config(page_title="AI Trader", layout="wide")
 ensure_db()
 
 # Layout and display constants (single place to tweak)
-TABLE_COLUMNS = (2.5, 0.8, 1.5, 1.5, 1.2)
+TABLE_COLUMNS = (2.5, 0.8, 1.5, 1.5, 0.5, 1.2)
 CHART_TAIL = 120
 OHLC_PREVIEW_ROWS = 60
 LOG_PAGE_SIZE = 20
@@ -39,13 +45,18 @@ LOG_PAGE_SIZE = 20
 
 def _clear_modals() -> None:
     """Clear modal/dialog state so only one dialog can show after rerun."""
-    for key in ("show_log", "detail_id", "detail_symbol"):
+    for key in ("show_log", "show_analytics", "detail_id", "detail_symbol"):
         st.session_state.pop(key, None)
 
 
-# Startup: refresh cache for all watchlist symbols (once per session)
+# Startup: refresh cache and resolve any past-due predictions (once per session)
 if "cache_refreshed" not in st.session_state:
     refresh_watchlist_cache()
+    result = resolve_past_due_predictions()
+    if result["unresolvable"]:
+        st.session_state["resolve_message"] = (
+            f"{len(result['unresolvable'])} prediction(s) could not be resolved (insufficient price data)."
+        )
     st.session_state["cache_refreshed"] = True
 
 # ---------------------------------------------------------------------------
@@ -208,6 +219,71 @@ def show_detail(sym: str, prediction_id: int = None):
         st.rerun()
 
 
+@st.dialog("Analytics", width="large")
+def _show_analytics_modal():
+    """Analytics: counts, distribution, accuracy (resolved). TODO: hook into self-improvement (Phase D — accuracy as features in model/training)."""
+    active = list_tracked_predictions()
+    archived = list_archived_predictions()
+    all_preds = active + archived
+    acc = get_accuracy_stats()
+
+    _a, _b, _c = st.columns(3)
+    with _a:
+        st.metric("Active predictions", len(active))
+    with _b:
+        st.metric("Archived", len(archived))
+    with _c:
+        if acc["total_resolved"] > 0:
+            st.metric("Accuracy (resolved)", f"{acc['accuracy_pct']}%", f"{acc['correct']}/{acc['total_resolved']}")
+        else:
+            st.metric("Accuracy (resolved)", "—", "Resolve past-due to see")
+
+    if all_preds:
+        st.subheader("Distribution", anchor=False)
+        by_symbol = pd.Series({s: sum(1 for p in all_preds if p["symbol"] == s) for s in {p["symbol"] for p in all_preds}}).sort_values(ascending=True)
+        if not by_symbol.empty:
+            st.bar_chart(by_symbol.rename("Predictions"))
+        by_horizon = {}
+        for p in all_preds:
+            h = p.get("horizon") or "—"
+            by_horizon[h] = by_horizon.get(h, 0) + 1
+        by_horizon_ser = pd.Series(by_horizon).sort_index()
+        if not by_horizon_ser.empty:
+            st.caption("By horizon")
+            st.bar_chart(by_horizon_ser.rename("Predictions"))
+        confidences = [float(p.get("confidence") or 0) for p in all_preds]
+        if confidences:
+            st.caption("Initial confidence %")
+            st.bar_chart(pd.Series(confidences).value_counts().sort_index().rename("Count"))
+    else:
+        st.caption("No predictions yet. Create some to see analytics.")
+
+    st.subheader("Accuracy", anchor=False)
+    if acc["total_resolved"] > 0:
+        st.write(f"Overall: **{acc['accuracy_pct']}%** correct ({acc['correct']} of {acc['total_resolved']} resolved).")
+        if acc["by_symbol"]:
+            st.caption("By symbol")
+            sym_df = pd.DataFrame([
+                {"Symbol": k, "Correct": v["correct"], "Total": v["total"], "Accuracy %": v["pct"]}
+                for k, v in acc["by_symbol"].items()
+            ])
+            st.dataframe(sym_df, use_container_width=True, hide_index=True)
+        if acc["by_horizon"]:
+            st.caption("By horizon")
+            hor_df = pd.DataFrame([
+                {"Horizon": k, "Correct": v["correct"], "Total": v["total"], "Accuracy %": v["pct"]}
+                for k, v in acc["by_horizon"].items()
+            ])
+            st.dataframe(hor_df, use_container_width=True, hide_index=True)
+    else:
+        st.caption("Predictions past their end date are resolved automatically on load or Refresh. Accuracy will appear here once you have resolved predictions.")
+
+    st.caption("This data is not yet used by model training.")
+    if st.button("Close", key="analytics_close"):
+        _clear_modals()
+        st.rerun()
+
+
 @st.dialog("Log — Archived predictions", width="large")
 def _show_log_modal():
     """Show archived predictions with pagination, Restore, and Delete (double confirm)."""
@@ -313,7 +389,7 @@ _SHOW_TABLE_SECTION_LABEL = False
 if _SHOW_TABLE_SECTION_LABEL:
     st.subheader("Predictions")
 
-_h1, _h2, _h3, _h4, _h5 = st.columns(TABLE_COLUMNS)
+_h1, _h2, _h3, _h4, _h5, _h6 = st.columns(TABLE_COLUMNS)
 with _h1:
     st.markdown("**Prediction**")
 with _h2:
@@ -323,6 +399,8 @@ with _h3:
 with _h4:
     st.markdown("**Updated**")
 with _h5:
+    st.markdown("**Result**")
+with _h6:
     st.markdown("**Action**")
 st.markdown("<div style='margin-top:-1rem; margin-bottom:-0.25rem; line-height:0;'></div>", unsafe_allow_html=True)
 st.divider()
@@ -332,6 +410,10 @@ confirm_remove_id = st.session_state.get("confirm_remove_id")
 confirm_archive_id = st.session_state.get("confirm_archive_id")
 today_str = datetime.utcnow().strftime("%Y-%m-%d")
 
+_resolve_msg = st.session_state.pop("resolve_message", None)
+if _resolve_msg:
+    st.caption(f"ℹ️ {_resolve_msg}")
+
 for i, r in df_display.iterrows():
     row_id = int(r["id"])
     sym = r["symbol"]
@@ -340,7 +422,7 @@ for i, r in df_display.iterrows():
     updated_text = r["Updated prediction"]
     bubble_css = bubble_style(r["bubble_type"], r["bubble_intensity"], updated_text)
     with st.container():
-        c1, c2, c3, c4, c5 = st.columns(TABLE_COLUMNS)
+        c1, c2, c3, c4, c5, c6 = st.columns(TABLE_COLUMNS)
         with c1:
             st.markdown(r["Prediction"], unsafe_allow_html=True)
         with c2:
@@ -350,6 +432,8 @@ for i, r in df_display.iterrows():
         with c4:
             st.markdown(f'<span style="{bubble_css}">{updated_text}</span>', unsafe_allow_html=True)
         with c5:
+            st.write(r.get("Result", ""))
+        with c6:
             if confirm_remove_id == row_id:
                 _c1, _c2 = st.columns([1, 1])
                 with _c1:
@@ -405,23 +489,37 @@ for i, r in df_display.iterrows():
 st.markdown("<br>", unsafe_allow_html=True)
 _foot_l, col_foot_center, _foot_r = st.columns([1, 1, 1])
 with col_foot_center:
-    _log_col, _refresh_col = st.columns([1, 1])
+    _log_col, _analytics_col, _refresh_col = st.columns([1, 1, 1])
     with _log_col:
         if st.button("View Archived", key="open_log", help="View archived predictions"):
             _clear_modals()
             st.session_state["show_log"] = True
+            st.rerun()
+    with _analytics_col:
+        if st.button("Analytics", key="open_analytics", help="View analytics and accuracy"):
+            _clear_modals()
+            st.session_state["show_analytics"] = True
             st.rerun()
     with _refresh_col:
         if st.button("Refresh", key="refresh_predictions", help="Re-fetch data and recalculate Updated predictions"):
             symbols = list({p["symbol"] for p in predictions})
             with st.spinner("Refreshing data and recalculating…"):
                 refresh_data_for_symbols(symbols)
+                result = resolve_past_due_predictions()
+                if result["unresolvable"]:
+                    st.session_state["resolve_message"] = (
+                        f"{len(result['unresolvable'])} prediction(s) could not be resolved (insufficient price data)."
+                    )
+                else:
+                    st.session_state.pop("resolve_message", None)
             _clear_modals()
             st.rerun()
 
 # Only one dialog at a time (Streamlit limitation)
 if st.session_state.get("show_log"):
     _show_log_modal()
+elif st.session_state.get("show_analytics"):
+    _show_analytics_modal()
 elif detail_symbol:
     detail_id = st.session_state.get("detail_id")
     show_detail(detail_symbol, detail_id)

@@ -3,11 +3,20 @@ Application business logic used by the Streamlit app: cache refresh and create-p
 Keeps app.py thin (UI only); logic and data access live here.
 """
 
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+import pandas as pd
+
 from ai_trader.data import fetch_historic_prices, get_cached_prices, cache_prices
-from ai_trader.db import add_tracked_prediction, list_tracked_predictions
+from ai_trader.db import (
+    add_tracked_prediction,
+    list_tracked_predictions,
+    list_predictions_past_due_unresolved,
+    resolve_prediction,
+)
 from ai_trader.model import get_prediction
+from ai_trader.model.labels import UP_THRESHOLD
 
 # Minimum cached rows to avoid refetch before prediction (≈1 year of trading days)
 MIN_CACHED_DAYS = 252
@@ -96,3 +105,81 @@ def refresh_data_for_symbols(symbols: List[str]) -> None:
         df = fetch_historic_prices(sym, period="2y")
         if df is not None and not df.empty:
             cache_prices(sym, df)
+
+
+def _get_close_on_or_after(df: pd.DataFrame, date_str: str) -> Optional[float]:
+    """First trading day on or after date_str → close. None if no data."""
+    if df is None or df.empty:
+        return None
+    close_col = "close" if "close" in df.columns else "Close"
+    if close_col not in df.columns:
+        return None
+    try:
+        ts = pd.Timestamp(date_str)
+        subset = df[df.index >= ts]
+        if subset.empty:
+            return None
+        return float(subset.iloc[0][close_col])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+
+
+def _get_close_on_or_before(df: pd.DataFrame, date_str: str) -> Optional[float]:
+    """Last trading day on or before date_str → close. None if no data."""
+    if df is None or df.empty:
+        return None
+    close_col = "close" if "close" in df.columns else "Close"
+    if close_col not in df.columns:
+        return None
+    try:
+        ts = pd.Timestamp(date_str)
+        subset = df[df.index <= ts]
+        if subset.empty:
+            return None
+        return float(subset.iloc[-1][close_col])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+
+
+def resolve_past_due_predictions() -> Dict[str, Any]:
+    """
+    Resolve all past-due predictions (end_date < today, resolved_at IS NULL).
+    Options-style: return = (close_end - close_start) / close_start; same UP_THRESHOLD as labels.
+    Start = first trading day on or after created_at; end = last trading day on or before end_date.
+
+    Returns:
+        {"resolved": n, "unresolvable": [(id, symbol), ...]} for UI message.
+    """
+    unresolved = list_predictions_past_due_unresolved()
+    resolved_count = 0
+    unresolvable: List[tuple] = []
+
+    for p in unresolved:
+        pid = p["id"]
+        symbol = (p.get("symbol") or "").strip().upper()
+        created_at = (p.get("created_at") or "")[:10]
+        end_date = (p.get("end_date") or "")[:10]
+        recommendation = (p.get("recommendation") or "").lower()
+
+        if not created_at or not end_date:
+            unresolvable.append((pid, symbol))
+            continue
+
+        df = get_cached_prices(symbol)
+        start_close = _get_close_on_or_after(df, created_at) if df is not None else None
+        end_close = _get_close_on_or_before(df, end_date) if df is not None else None
+
+        if start_close is None or end_close is None or start_close <= 0:
+            unresolvable.append((pid, symbol))
+            continue
+
+        actual_return = (end_close - start_close) / start_close
+        actual_direction = 1 if actual_return > UP_THRESHOLD else 0  # 1 = call, 0 = put
+        predicted_direction = 1 if recommendation == "call" else 0
+        outcome = 1 if actual_direction == predicted_direction else 0
+
+        resolved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        resolve_prediction(pid, outcome, resolved_at)
+        resolved_count += 1
+
+    return {"resolved": resolved_count, "unresolvable": unresolvable}
