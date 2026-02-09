@@ -166,6 +166,16 @@ if not predictions:
 
 rows = build_prediction_display_rows(predictions)
 df_display = pd.DataFrame(rows)
+
+# If user toggled "Expand all", clear detail dialog state so we don't re-open the
+# Advanced tab when they closed it by clicking outside. Do this before reading
+# detail_symbol so the variable reflects cleared state.
+_expand_current = st.session_state.get("expand_all_toggle", False)
+_expand_prev = st.session_state.get("expand_all_toggle_prev")
+if _expand_prev is not None and _expand_current != _expand_prev:
+    _clear_modals()
+st.session_state["expand_all_toggle_prev"] = _expand_current
+
 detail_symbol = st.session_state.get("detail_symbol")
 
 

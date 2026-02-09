@@ -15,8 +15,8 @@
 **Page layout (4 sections)**  
 1. **Header** — Title "AI Trader" (menu bar may be added later).  
 2. **Create Prediction** — Centered; **Ticker** text input (e.g. AAPL, MSFT), **Timeframe** dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months), **Get Prediction** button. Invalid or empty ticker shows an error message; backend errors (e.g. no data for symbol) are shown after the request.  
-3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). Columns: **Prediction** (symbol and timeframe on first line, e.g. "AAPL 1mo" with timeframe in smaller/lighter font; date range on second line as "2/6/26 to 2/13/26"), Days left, Initial, Updated (bubble), Action (📊 Advanced | 📦 Archive | 🗑️ Remove, icon buttons with tooltips).  
-4. **Footer** — **View Archived** and **Refresh** buttons (centered, side by side).
+3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). **Expand all** checkbox above the table toggles all ticker expanders open/closed. Rows are grouped by symbol in expanders. Columns: **Prediction** (symbol and timeframe on first line, e.g. "AAPL 1mo" with timeframe in smaller/lighter font; date range on second line as "2/6/26 to 2/13/26"), Days left, Initial, Updated (bubble), Action (📊 Advanced | 📦 Archive | 🗑️ Remove, icon buttons with tooltips).  
+4. **Footer** — **View Archived**, **Analytics**, **Refresh**, **Backfill** buttons (centered).
 
 **Table and actions**  
 - **Get Prediction** — Uses `create_prediction()` in ai_trader.app_logic (fetch if needed, run model, add to DB).  
@@ -28,6 +28,9 @@
 
 **Bubbles (Updated column)**  
 - Always relative to the **original** prediction (we never change it). Score on [-1, 1]: PUT = negative (e.g. -0.7), CALL = positive (e.g. 0.65). **Green** = updated is *more* confident in the original (alignment delta &gt; 0). **Red** = updated is *less* confident in the original, or direction flipped (PUT↔CALL). **White** = negligible change. Intensity by size of alignment delta.
+
+**Modal state**  
+- Closing the Advanced (or other) modal by clicking outside does not run the modal's "Close" button, so session state can still request that modal. To avoid the Advanced modal reopening when the user then interacts with the main page (e.g. toggles **Expand all**), we clear the detail dialog state when **Expand all** is toggled; the clear runs before reading `detail_symbol` so the UI does not show the modal again. See `expand_all_toggle` / `expand_all_toggle_prev` and `_clear_modals()` in app.py.
 
 **Data**  
 - **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived, archived_at, resolved_at, outcome.  
