@@ -53,6 +53,7 @@ def train_model(
     status_callback: Optional[Callable[[str], None]] = None,
     market_close=None,
     vix_close=None,
+    save_to_cache: bool = True,
 ) -> Optional[RandomForestClassifier]:
     """
     Train a per-symbol classifier for up/down (call/put).
@@ -113,16 +114,17 @@ def train_model(
     clf.fit(X, y)
 
     # Save cache: model + metadata (last data date, feature_names) so we know when to retrain
-    last_date = _last_data_date_from_df(df)
-    cache_path = _cache_path(symbol, horizon)
-    payload = {
-        "model": clf,
-        "last_data_date": last_date,
-        "horizon": horizon,
-        "forward_days": forward_days,
-        "feature_names": list(X.columns),
-    }
-    joblib.dump(payload, cache_path)
+    if save_to_cache:
+        last_date = _last_data_date_from_df(df)
+        cache_path = _cache_path(symbol, horizon)
+        payload = {
+            "model": clf,
+            "last_data_date": last_date,
+            "horizon": horizon,
+            "forward_days": forward_days,
+            "feature_names": list(X.columns),
+        }
+        joblib.dump(payload, cache_path)
 
     return clf
 

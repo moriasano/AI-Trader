@@ -155,3 +155,110 @@ def get_prediction(
         "features": features,
         "feature_set_version": FEATURE_SET_VERSION,
     }
+
+
+def get_prediction_as_of(
+    symbol: str,
+    horizon: str = "1mo",
+    as_of_date: Optional[str] = None,
+    status_callback: Optional[Callable[[str], None]] = None,
+) -> Optional[Dict[str, Any]]:
+    """
+    Get put/call and confidence for a symbol as if we were at the end of as_of_date.
+    Uses only price and market data on or before as_of_date (no future data).
+    Used for backfilling snapshots for days when the app was not opened.
+
+    Args:
+        symbol: Ticker symbol (e.g. AAPL).
+        horizon: Prediction horizon (e.g. "1mo").
+        as_of_date: Date string YYYY-MM-DD. Data is truncated to this date (inclusive).
+        status_callback: Optional callback for status messages.
+
+    Returns:
+        {"direction": "call"|"put", "confidence": float, "features": dict, ...} or None.
+    """
+    def report(msg: str) -> None:
+        if status_callback:
+            status_callback(msg)
+
+    symbol = (symbol or "").strip().upper()
+    if not symbol or not as_of_date:
+        return None
+
+    try:
+        as_of_ts = pd.Timestamp(as_of_date)
+    except (ValueError, TypeError):
+        return None
+
+    report("Loading data…")
+    df = get_cached_prices(symbol)
+    if df is None or len(df) < MIN_TRAINING_DAYS:
+        report("Fetching more history…")
+        df = fetch_historic_prices(symbol, period="1y")
+        if df is None or df.empty:
+            return None
+        cache_prices(symbol, df)
+    if len(df) < MIN_TRAINING_DAYS:
+        return None
+
+    # Truncate to as_of_date (no future data)
+    df = df[df.index <= as_of_ts].copy()
+    if len(df) < MIN_TRAINING_DAYS:
+        return None
+
+    if "Close" in df.columns and "close" not in df.columns:
+        df = df.rename(columns={"Close": "close", "Open": "open", "High": "high", "Low": "low", "Volume": "volume"})
+
+    spy_df, vix_df = _ensure_market_and_vix(
+        min_rows=LOOKBACK_DAYS + 1,
+        status_callback=report,
+    )
+    if spy_df is not None and not spy_df.empty:
+        spy_df = spy_df[spy_df.index <= as_of_ts]
+    if vix_df is not None and not vix_df.empty:
+        vix_df = vix_df[vix_df.index <= as_of_ts]
+
+    forward_days = HORIZON_TO_FORWARD_DAYS.get(horizon) or TRADING_DAYS_1MO
+
+    report("Training model (as of date)…")
+    model = train_model(
+        df,
+        symbol,
+        horizon=horizon,
+        forward_days=forward_days,
+        status_callback=status_callback,
+        market_close=spy_df,
+        vix_close=vix_df,
+        save_to_cache=False,
+    )
+    if model is None:
+        return None
+
+    report("Predicting…")
+    X = build_features(
+        df,
+        lookback_days=LOOKBACK_DAYS,
+        market_close=spy_df,
+        vix_close=vix_df,
+    )
+    if X is None or X.empty:
+        return None
+    X_latest = X.iloc[[-1]]
+    proba = model.predict_proba(X_latest)
+    pred = model.predict(X_latest)[0]
+    if pred == 1:
+        direction = "call"
+        confidence = float(proba[0][1]) * 100
+    else:
+        direction = "put"
+        confidence = float(proba[0][0]) * 100
+
+    features_row = X_latest.iloc[0]
+    features = {k: round(float(v), 4) for k, v in features_row.items()}
+
+    return {
+        "direction": direction,
+        "confidence": round(confidence, 1),
+        "features": features,
+        "feature_set_version": FEATURE_SET_VERSION,
+    }

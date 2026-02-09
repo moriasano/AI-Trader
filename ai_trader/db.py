@@ -249,12 +249,19 @@ def add_prediction_snapshot(
     direction: str,
     features_dict: Optional[dict] = None,
     feature_set_version: Optional[str] = None,
+    timestamp: Optional[datetime] = None,
 ) -> None:
     """
     Record one recalculation: timestamp, confidence, direction, and optional features.
     Used for confidence-over-time graph; features_json at refresh for logging/display.
+    For backfilling past days, pass timestamp (e.g. noon UTC on that day) so the snapshot
+    groups to the correct calendar day.
     """
     features_json = json.dumps(features_dict) if features_dict is not None else None
+    if timestamp is not None:
+        ts_str = timestamp.isoformat() if hasattr(timestamp, "isoformat") else str(timestamp)
+    else:
+        ts_str = datetime.utcnow().isoformat()
     conn = get_connection()
     try:
         conn.execute(
@@ -265,7 +272,7 @@ def add_prediction_snapshot(
             """,
             (
                 prediction_id,
-                datetime.utcnow().isoformat(),
+                ts_str,
                 confidence,
                 (direction or "").lower(),
                 features_json,

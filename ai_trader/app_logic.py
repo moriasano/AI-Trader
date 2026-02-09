@@ -3,7 +3,7 @@ Application business logic used by the Streamlit app: cache refresh and create-p
 Keeps app.py thin (UI only); logic and data access live here.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 import pandas as pd
@@ -11,11 +11,13 @@ import pandas as pd
 from ai_trader.data import fetch_historic_prices, get_cached_prices, cache_prices
 from ai_trader.db import (
     add_tracked_prediction,
+    add_prediction_snapshot,
+    get_prediction_snapshots_by_day,
     list_tracked_predictions,
     list_predictions_past_due_unresolved,
     resolve_prediction,
 )
-from ai_trader.model import get_prediction
+from ai_trader.model import get_prediction, get_prediction_as_of
 from ai_trader.model.labels import UP_THRESHOLD
 
 # Minimum cached rows to avoid refetch before prediction (≈1 year of trading days)
@@ -183,3 +185,83 @@ def resolve_past_due_predictions() -> Dict[str, Any]:
         resolved_count += 1
 
     return {"resolved": resolved_count, "unresolvable": unresolvable}
+
+
+def backfill_predictions_for_missing_days(
+    status_callback: Optional[Callable[[str], None]] = None,
+) -> Dict[str, Any]:
+    """
+    For each tracked prediction, find calendar days between created_at and
+    min(end_date, today) that have no snapshot, and backfill a point-in-time
+    prediction for that day (using only data on or before that day).
+
+    Returns:
+        {"backfilled": total_snapshots_added, "skipped": count_skipped, "errors": [(prediction_id, day, msg), ...]}
+    """
+    def report(msg: str) -> None:
+        if status_callback:
+            status_callback(msg)
+
+    today = date.today()
+    predictions = list_tracked_predictions()
+    backfilled = 0
+    skipped = 0
+    errors: List[tuple] = []
+
+    for p in predictions:
+        pid = p["id"]
+        symbol = (p.get("symbol") or "").strip().upper()
+        horizon = p.get("horizon") or "1mo"
+        created_at = (p.get("created_at") or "")[:10]
+        end_date_str = (p.get("end_date") or "")[:10]
+
+        if not created_at:
+            continue
+        try:
+            created_d = date.fromisoformat(created_at)
+        except ValueError:
+            continue
+        end_d = today
+        if end_date_str:
+            try:
+                end_d = min(today, date.fromisoformat(end_date_str))
+            except ValueError:
+                pass
+
+        # Existing snapshot days for this prediction (from "by day" view)
+        by_day = get_prediction_snapshots_by_day(pid)
+        existing_days = {row["day"] for row in by_day}
+
+        # Calendar days from created_at through end_d
+        day = created_d
+        while day <= end_d:
+            day_str = day.isoformat()
+            if day_str in existing_days:
+                day += timedelta(days=1)
+                continue
+            report(f"Backfilling {symbol} for {day_str}…")
+            result = get_prediction_as_of(
+                symbol,
+                horizon=horizon,
+                as_of_date=day_str,
+                status_callback=status_callback,
+            )
+            if result is None:
+                errors.append((pid, day_str, "Insufficient data or prediction failed"))
+                day += timedelta(days=1)
+                continue
+            # Store snapshot with timestamp at noon UTC so it groups to this day in most timezones
+            ts = datetime(day.year, day.month, day.day, 12, 0, 0, tzinfo=timezone.utc)
+            add_prediction_snapshot(
+                pid,
+                result["confidence"],
+                result.get("direction") or "",
+                features_dict=result.get("features"),
+                feature_set_version=result.get("feature_set_version"),
+                timestamp=ts,
+            )
+            backfilled += 1
+            existing_days.add(day_str)
+            day += timedelta(days=1)
+
+    return {"backfilled": backfilled, "skipped": skipped, "errors": errors}

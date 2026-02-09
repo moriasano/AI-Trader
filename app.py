@@ -29,6 +29,7 @@ from ai_trader.app_logic import (
     create_prediction,
     refresh_data_for_symbols,
     resolve_past_due_predictions,
+    backfill_predictions_for_missing_days,
 )
 from ai_trader.ui import bubble_style, build_prediction_display_rows, format_date_range
 
@@ -382,28 +383,18 @@ def _show_log_modal():
 
 
 st.markdown(
-    """<style> [data-testid="column"] { padding-left: 0.25rem !important; padding-right: 0.25rem !important; } </style>""",
+    """<style>
+    [data-testid="column"] { padding-left: 0.25rem !important; padding-right: 0.25rem !important; }
+    /* Ticker expander headers: larger ticker, lighter italic count */
+    [data-testid="stExpander"] summary { font-size: 1.1rem !important; }
+    [data-testid="stExpander"] summary strong { font-size: 1.5rem !important; font-weight: 400 !important; }
+    [data-testid="stExpander"] summary em { font-size: 0.9rem !important; font-weight: 400 !important; font-style: italic !important; color: #6c757d !important; }
+    </style>""",
     unsafe_allow_html=True,
 )
 _SHOW_TABLE_SECTION_LABEL = False
 if _SHOW_TABLE_SECTION_LABEL:
     st.subheader("Predictions")
-
-_h1, _h2, _h3, _h4, _h5, _h6 = st.columns(TABLE_COLUMNS)
-with _h1:
-    st.markdown("**Prediction**")
-with _h2:
-    st.markdown("**Days left**")
-with _h3:
-    st.markdown("**Initial**")
-with _h4:
-    st.markdown("**Updated**")
-with _h5:
-    st.markdown("**Result**")
-with _h6:
-    st.markdown("**Action**")
-st.markdown("<div style='margin-top:-1rem; margin-bottom:-0.25rem; line-height:0;'></div>", unsafe_allow_html=True)
-st.divider()
 
 # Confirmation state for Remove / Archive
 confirm_remove_id = st.session_state.get("confirm_remove_id")
@@ -414,74 +405,97 @@ _resolve_msg = st.session_state.pop("resolve_message", None)
 if _resolve_msg:
     st.caption(f"ℹ️ {_resolve_msg}")
 
-for i, r in df_display.iterrows():
-    row_id = int(r["id"])
-    sym = r["symbol"]
-    end_date = r.get("end_date") or ""
-    is_expired = end_date and end_date != "—" and end_date < today_str
-    updated_text = r["Updated prediction"]
-    bubble_css = bubble_style(r["bubble_type"], r["bubble_intensity"], updated_text)
-    with st.container():
-        c1, c2, c3, c4, c5, c6 = st.columns(TABLE_COLUMNS)
-        with c1:
-            st.markdown(r["Prediction"], unsafe_allow_html=True)
-        with c2:
-            st.write(r["Days remaining"])
-        with c3:
-            st.write(r["Initial prediction"])
-        with c4:
-            st.markdown(f'<span style="{bubble_css}">{updated_text}</span>', unsafe_allow_html=True)
-        with c5:
-            st.write(r.get("Result", ""))
-        with c6:
-            if confirm_remove_id == row_id:
-                _c1, _c2 = st.columns([1, 1])
-                with _c1:
-                    if st.button("Confirm remove", key=f"confirm_rem_{row_id}", type="primary"):
-                        delete_tracked_prediction(row_id)
-                        _clear_modals()
-                        st.session_state.pop("confirm_remove_id", None)
-                        st.rerun()
-                with _c2:
-                    if st.button("Cancel", key=f"cancel_rem_{row_id}"):
-                        _clear_modals()
-                        st.session_state.pop("confirm_remove_id", None)
-                        st.rerun()
-            elif confirm_archive_id == row_id:
-                _c1, _c2 = st.columns([1, 1])
-                with _c1:
-                    if st.button("Confirm archive", key=f"confirm_arch_{row_id}", type="primary"):
-                        archive_prediction(row_id)
-                        _clear_modals()
-                        st.session_state.pop("confirm_archive_id", None)
-                        st.rerun()
-                with _c2:
-                    if st.button("Cancel", key=f"cancel_arch_{row_id}"):
-                        _clear_modals()
-                        st.session_state.pop("confirm_archive_id", None)
-                        st.rerun()
-            else:
-                _adv_col, _arch_col, _rem_col = st.columns([1, 1, 1])
-                with _adv_col:
-                    if st.button("📊", key=f"view_{row_id}", type="secondary", help="Advanced"):
-                        _clear_modals()
-                        st.session_state["detail_id"] = row_id
-                        st.session_state["detail_symbol"] = sym
-                        st.rerun()
-                with _arch_col:
-                    if st.button("📦", key=f"archive_{row_id}", type="secondary", help="Archive"):
-                        if not is_expired:
-                            st.session_state["confirm_archive_id"] = row_id
-                        else:
-                            archive_prediction(row_id)
-                        _clear_modals()
-                        st.rerun()
-                with _rem_col:
-                    if st.button("🗑️", key=f"remove_{row_id}", type="secondary", help="Remove"):
-                        st.session_state["confirm_remove_id"] = row_id
-                        _clear_modals()
-                        st.rerun()
-    st.divider()
+# Expand / close all toggle
+st.checkbox("Expand all", value=st.session_state.get("expand_all_toggle", False), key="expand_all_toggle")
+
+# Group by ticker for collapsible sections
+grouped = df_display.groupby("symbol", sort=True)
+for symbol, group_df in grouped:
+    count = len(group_df)
+    with st.expander(f"**{symbol}**  ({count})", expanded=st.session_state.get("expand_all_toggle", False)):
+        _h1, _h2, _h3, _h4, _h5, _h6 = st.columns(TABLE_COLUMNS)
+        with _h1:
+            st.markdown("**Prediction**")
+        with _h2:
+            st.markdown("**Days left**")
+        with _h3:
+            st.markdown("**Initial**")
+        with _h4:
+            st.markdown("**Updated**")
+        with _h5:
+            st.markdown("**Result**")
+        with _h6:
+            st.markdown("**Action**")
+        st.markdown("<div style='margin-top:-1rem; margin-bottom:-0.25rem; line-height:0;'></div>", unsafe_allow_html=True)
+        st.divider()
+        for i, r in group_df.iterrows():
+            row_id = int(r["id"])
+            sym = r["symbol"]
+            end_date = r.get("end_date") or ""
+            is_expired = end_date and end_date != "—" and end_date < today_str
+            updated_text = r["Updated prediction"]
+            bubble_css = bubble_style(r["bubble_type"], r["bubble_intensity"], updated_text)
+            with st.container():
+                c1, c2, c3, c4, c5, c6 = st.columns(TABLE_COLUMNS)
+                with c1:
+                    st.markdown(r["Prediction"], unsafe_allow_html=True)
+                with c2:
+                    st.write(r["Days remaining"])
+                with c3:
+                    st.write(r["Initial prediction"])
+                with c4:
+                    st.markdown(f'<span style="{bubble_css}">{updated_text}</span>', unsafe_allow_html=True)
+                with c5:
+                    st.write(r.get("Result", ""))
+                with c6:
+                    if confirm_remove_id == row_id:
+                        _c1, _c2 = st.columns([1, 1])
+                        with _c1:
+                            if st.button("Confirm remove", key=f"confirm_rem_{row_id}", type="primary"):
+                                delete_tracked_prediction(row_id)
+                                _clear_modals()
+                                st.session_state.pop("confirm_remove_id", None)
+                                st.rerun()
+                        with _c2:
+                            if st.button("Cancel", key=f"cancel_rem_{row_id}"):
+                                _clear_modals()
+                                st.session_state.pop("confirm_remove_id", None)
+                                st.rerun()
+                    elif confirm_archive_id == row_id:
+                        _c1, _c2 = st.columns([1, 1])
+                        with _c1:
+                            if st.button("Confirm archive", key=f"confirm_arch_{row_id}", type="primary"):
+                                archive_prediction(row_id)
+                                _clear_modals()
+                                st.session_state.pop("confirm_archive_id", None)
+                                st.rerun()
+                        with _c2:
+                            if st.button("Cancel", key=f"cancel_arch_{row_id}"):
+                                _clear_modals()
+                                st.session_state.pop("confirm_archive_id", None)
+                                st.rerun()
+                    else:
+                        _adv_col, _arch_col, _rem_col = st.columns([1, 1, 1])
+                        with _adv_col:
+                            if st.button("📊", key=f"view_{row_id}", type="secondary", help="Advanced"):
+                                _clear_modals()
+                                st.session_state["detail_id"] = row_id
+                                st.session_state["detail_symbol"] = sym
+                                st.rerun()
+                        with _arch_col:
+                            if st.button("📦", key=f"archive_{row_id}", type="secondary", help="Archive"):
+                                if not is_expired:
+                                    st.session_state["confirm_archive_id"] = row_id
+                                else:
+                                    archive_prediction(row_id)
+                                _clear_modals()
+                                st.rerun()
+                        with _rem_col:
+                            if st.button("🗑️", key=f"remove_{row_id}", type="secondary", help="Remove"):
+                                st.session_state["confirm_remove_id"] = row_id
+                                _clear_modals()
+                                st.rerun()
+            st.divider()
 
 # ---------------------------------------------------------------------------
 # 4. Footer
@@ -489,7 +503,7 @@ for i, r in df_display.iterrows():
 st.markdown("<br>", unsafe_allow_html=True)
 _foot_l, col_foot_center, _foot_r = st.columns([1, 1, 1])
 with col_foot_center:
-    _log_col, _analytics_col, _refresh_col = st.columns([1, 1, 1])
+    _log_col, _analytics_col, _refresh_col, _backfill_col = st.columns([1, 1, 1, 1])
     with _log_col:
         if st.button("View Archived", key="open_log", help="View archived predictions"):
             _clear_modals()
@@ -512,6 +526,19 @@ with col_foot_center:
                     )
                 else:
                     st.session_state.pop("resolve_message", None)
+            _clear_modals()
+            st.rerun()
+    with _backfill_col:
+        if st.button("Backfill", key="backfill_predictions", help="Fill in missing snapshot days (no future data)"):
+            with st.status("Backfilling missing days…", expanded=True) as status:
+                step = st.empty()
+                def report(msg: str) -> None:
+                    step.write(msg)
+                result = backfill_predictions_for_missing_days(status_callback=report)
+                status.update(label="Backfill complete", state="complete")
+                step.write(f"Added **{result['backfilled']}** snapshot(s).")
+                if result.get("errors"):
+                    step.caption(f"{len(result['errors'])} day(s) skipped (insufficient data).")
             _clear_modals()
             st.rerun()
 
