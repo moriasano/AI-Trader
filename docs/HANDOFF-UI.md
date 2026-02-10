@@ -6,17 +6,19 @@
 
 ## Checkpoint
 
-**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **Planned after React migration:** Card display for predictions (see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md)). Next (UI): dynamic ticker input (TODO), options guidance. Then model optimization (see HANDOFF-ML.md).
+**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **React app** is implemented with card display (see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md)); run with `npm run dev`, open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging. Next (UI): dynamic ticker input (TODO), options guidance. Then model optimization (see HANDOFF-ML.md).
 
 ---
 
 ## What's built
 
-**Page layout (4 sections)**  
-1. **Header** — Title "AI Trader" (menu bar may be added later).  
-2. **Create Prediction** — Centered; **Ticker** text input (e.g. AAPL, MSFT), **Timeframe** dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months), **Get Prediction** button. Invalid or empty ticker shows an error message; backend errors (e.g. no data for symbol) are shown after the request.  
-3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). **Expand all** checkbox above the table toggles all ticker expanders open/closed. Rows are grouped by symbol in expanders. Columns: **Prediction** (symbol and timeframe on first line, e.g. "AAPL 1mo" with timeframe in smaller/lighter font; date range on second line as "2/6/26 to 2/13/26"), Days left, Initial, Updated (bubble), **Result** (✓/✗ when resolved; "—" when past-due but unresolved; empty when not yet due), Action (📊 Advanced | 📦 Archive | 🗑️ Remove, icon buttons with tooltips). *Card display (row of cards per ticker) is planned for after React migration — see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md); when implemented, this section becomes rows of cards. Analytics and Log modals stay unchanged.*
-4. **Footer** — **View Archived**, **Analytics**, **Refresh**, **Backfill** buttons (centered).
+**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). Four sections: Header, Create Prediction (ticker + timeframe + Get Prediction), **Predictions as cards** (row of cards per ticker, per-row horizontal scroll, Result ✓/✗, icon actions 📊 Advanced | 📦 Archive | 🗑️ Remove), Footer (View Archived, Analytics, Refresh, Backfill). Modals: Advanced (chart, OHLC, confidence-over-time, features), Log (paginated, Restore/Delete), Analytics (counts, distribution, accuracy). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
+
+**Legacy UI: Streamlit** (`app.py`, run with `streamlit run app.py`). Same four sections; predictions are shown as a **table in expanders** (not cards).  
+1. **Header** — Title "AI Trader".  
+2. **Create Prediction** — Centered; Ticker, Timeframe dropdown, Get Prediction.  
+3. **Predictions table** — No section label by default (`_SHOW_TABLE_SECTION_LABEL` in app.py to re-enable). **Expand all** checkbox; rows grouped by symbol in expanders. Columns: Prediction (symbol + timeframe + date range), Days left, Initial, Updated (bubble), **Result** (✓/✗/—), Action (📊 Advanced | 📦 Archive | 🗑️ Remove).  
+4. **Footer** — View Archived, Analytics, Refresh, Backfill.
 
 **Table and actions**  
 - **Get Prediction** — Uses `create_prediction()` in ai_trader.app_logic (fetch if needed, run model, add to DB).  
@@ -29,8 +31,8 @@
 **Bubbles (Updated column)**  
 - Always relative to the **original** prediction (we never change it). Score on [-1, 1]: PUT = negative (e.g. -0.7), CALL = positive (e.g. 0.65). **Green** = updated is *more* confident in the original (alignment delta &gt; 0). **Red** = updated is *less* confident in the original, or direction flipped (PUT↔CALL). **White** = negligible change. Intensity by size of alignment delta.
 
-**Modal state**  
-- Closing the Advanced (or other) modal by clicking outside does not run the modal's "Close" button, so session state can still request that modal. To avoid the Advanced modal reopening when the user then interacts with the main page (e.g. toggles **Expand all**), we clear the detail dialog state when **Expand all** is toggled; the clear runs before reading `detail_symbol` so the UI does not show the modal again. See `expand_all_toggle` / `expand_all_toggle_prev` and `_clear_modals()` in app.py.
+**Modal state (Streamlit only)**  
+- Closing the Advanced (or other) modal by clicking outside does not run the modal's "Close" button, so session state can still request that modal. To avoid the Advanced modal reopening when the user then interacts with the main page (e.g. toggles **Expand all**), we clear the detail dialog state when **Expand all** is toggled; the clear runs before reading `detail_symbol` so the UI does not show the modal again. See `expand_all_toggle` / `expand_all_toggle_prev` and `_clear_modals()` in app.py. (React handles modals in-component; no session-state caveat.)
 
 **Data**  
 - **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived, archived_at, resolved_at, outcome.  
@@ -40,18 +42,30 @@
 
 ---
 
-## Future: React migration
+## React app (frontend/)
 
-We plan to **transition to React** (or a similar SPA) later for a more polished, product-grade UI. When doing UI or backend work:
+The React app (Vite + TypeScript in `frontend/`) provides the same flows as Streamlit:
 
-- **Keep APIs good and encapsulated.** Business logic and data access live in `ai_trader` (app_logic, db, model, ui); `app.py` should remain a thin wiring layer. Use clear function signatures and structured return values (dicts, dataclasses) so a future REST or local API can expose the same surface to a React frontend without rewrites.
+- **Refresh** — Calls API to re-fetch data and resolve past-due, then refetches predictions; the card list updates in place (no page reload).
+- **Card actions** — Each card has a single row of icon-only buttons (📊 Advanced, 📦 Archive, 🗑️ Remove) with tooltips.
+- **Advanced modal** — Price chart, OHLC table, confidence-over-time chart, and **Features at prediction time** (stored feature vector as a Feature → Value table, plus feature set version; "Not recorded" for older predictions).
+
+See [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md) and README for run instructions.
+
+---
+
+## Backend / API (for both UIs)
+
+When doing UI or backend work:
+
+- **Keep APIs good and encapsulated.** Business logic and data access live in `ai_trader` (app_logic, db, model, ui); `app.py` (Streamlit) and `api/main.py` (FastAPI) are thin wiring layers. Core operations are callable from both UIs with no UI-specific logic in ai_trader.
 - **Avoid UI-specific logic in core modules.** Formatting for display (e.g. bubble_style, build_prediction_display_rows) can stay in ui/; core operations (create_prediction, list_tracked_predictions, resolve_past_due_predictions) should be callable from an API with no Streamlit dependency.
 
 ---
 
 ## Remaining work
 
-1. **Card display (planned, after React):** Replace table-in-expanders with a row of cards per ticker; per-row horizontal scroll, fixed card size, Result (✓/✗ from display rows). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). To be implemented after React migration. Analytics and Log modals stay the same; only the predictions listing switches to cards.
+1. **Card display** — Implemented in the React app (row of cards per ticker, per-row horizontal scroll, icon-only actions with tooltips). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). Streamlit still uses table-in-expanders.
 2. **Best Trade section (future):** We want to add a **Best Trade** section that will eventually become the home. It selects the best trade from a set list of symbols (scan), runs predictions across that list, ranks them, and shows the top pick(s). See [PLAN.md](PLAN.md) §5.1. The card layout is the watchlist view and may sit alongside or below Best Trade.
 3. **Ticker input** — Simple text box with validation (empty, too long, or invalid characters show an error). Backend still returns errors for unknown symbols or no data. TODO: integrate `search_symbols()` for autocomplete (see [ai_trader/symbols.py](../ai_trader/symbols.py)).  
 4. **Options guidance** — High-level text (+ maybe suggested expiry).  
@@ -63,7 +77,9 @@ We plan to **transition to React** (or a similar SPA) later for a more polished,
 
 | Path | Purpose |
 |------|--------|
-| [app.py](../app.py) | Thin Streamlit UI: 4 sections, wiring only; business logic in ai_trader. |
+| [frontend/](../frontend/) | **Primary UI** — React app (Vite + TS): card layout, modals, live refresh; see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md). |
+| [api/main.py](../api/main.py) | REST API for the React app; same business logic as Streamlit. |
+| [app.py](../app.py) | **Legacy UI** — Streamlit: 4 sections, table-in-expanders; business logic in ai_trader. |
 | [ai_trader/app_logic.py](../ai_trader/app_logic.py) | refresh_watchlist_cache, create_prediction, refresh_data_for_symbols. |
 | [ai_trader/ui/](../ai_trader/ui/) | format_date_range, bubble_style, build_prediction_display_rows (table rows). |
 | [ai_trader/db.py](../ai_trader/db.py) | SQLite: price_cache, tracked_predictions, prediction_snapshots; prediction and snapshot helpers. |

@@ -1,6 +1,6 @@
 # AI Trader — Card display handoff
 
-**When to use this doc:** When implementing the card-based predictions UI (e.g. after the React migration). This is the spec only; there is no card-display code in the repo yet. For general UI and data see [HANDOFF-UI.md](HANDOFF-UI.md). For run instructions see [README.md](../README.md).
+**When to use this doc:** Implementing or updating the card-based predictions UI. The card layout is **implemented in the React app** (`frontend/src/`); this doc is the design spec and key files. For general UI and data see [HANDOFF-UI.md](HANDOFF-UI.md). For run instructions see [README.md](../README.md).
 
 ---
 
@@ -28,7 +28,7 @@
 
 - **Target:** Optimized for **desktop web**. No requirement for mobile or narrow viewports in this handoff.
 - **Row structure:** For each symbol, render a section: row label (symbol) then a horizontally scrollable container of cards. **Ticker collapse/expand:** Keep per-symbol collapse/expand (as with current expanders); **default: all rows expanded.**
-- **Scroll container:** Use a div (or Streamlit layout) with `overflow-x: auto` so only that row scrolls when content overflows. Cards have fixed width so they don’t shrink; multiple cards sit in a horizontal flex/grid row. With one card, no scrollbar.
+- **Scroll container:** Use a div with `overflow-x: auto` so only that row scrolls when content overflows. (Implemented in React in `frontend/src/`; for Streamlit you could use a custom component or layout.) Cards have fixed width so they don’t shrink; multiple cards sit in a horizontal flex/grid row. With one card, no scrollbar.
 - **Card size:** Fixed width (e.g. 280–320px) so ~5–6 cards fit on a typical desktop screen; overflow triggers the row scroll.
 - **Spacing:** Margin/gap between cards in a row; margin between rows so ticker sections are clearly separated.
 
@@ -42,12 +42,15 @@
 
 ---
 
-## Key files to change
+## Key files
+
+**Card layout is implemented in the React app** (`frontend/src/`: `PredictionCards.tsx`, `PredictionCard.tsx`, etc.). The design above describes the target behavior; the API returns display rows from `build_prediction_display_rows()` (including `horizon_label`, `date_range_short` for card headers).
 
 | Path | Purpose |
 |------|--------|
-| [app.py](../app.py) | Replace the predictions table block (grouped expanders + column table) with a loop over symbols; for each symbol, render row label + horizontal scroll container, then loop over that symbol’s rows and render one card per prediction. Add CSS for scroll container and card min-width. |
-| [ai_trader/ui/table.py](../ai_trader/ui/table.py) | **Recommended:** Add dedicated fields for card header (e.g. `horizon_label`, `date_range_short`) so the card shows horizon + date range without symbol — single source of truth in table.py; app.py doesn’t parse HTML or duplicate formatting. |
+| [frontend/src/](../frontend/src/) | React: `PredictionCards`, `PredictionCard`, scroll containers, card content and actions. |
+| [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React (and Streamlit table). |
+| [app.py](../app.py) | **Streamlit only:** To add cards to Streamlit, replace the table block with a loop over symbols and a scroll container per symbol; otherwise Streamlit keeps table-in-expanders. |
 | [ai_trader/ui/formatting.py](../ai_trader/ui/formatting.py) | No change unless new bubble/badge styles are added. |
 
 ---

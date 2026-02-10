@@ -1,10 +1,10 @@
 """
-AI Trader — Streamlit entry point. Run with:
+AI Trader — Streamlit UI (legacy/debugging). Run with:
 
     streamlit run app.py
 
-Then open the URL (e.g. http://localhost:8501) in your browser.
-Business logic lives in ai_trader (app_logic, ui).
+Primary UI is the React app: `npm run dev`, then open http://localhost:5173.
+Business logic lives in ai_trader (app_logic, ui); this module is a thin wiring layer.
 """
 
 import json

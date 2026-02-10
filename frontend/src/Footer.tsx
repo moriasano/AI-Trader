@@ -12,7 +12,7 @@ export function Footer({ onViewArchived, onAnalytics, onRefresh, onBackfill, ref
     <footer className="footer">
       <button type="button" onClick={onViewArchived}>View Archived</button>
       <button type="button" onClick={onAnalytics}>Analytics</button>
-      <button type="button" onClick={onRefresh} disabled={refreshing}>
+      <button type="button" onClick={onRefresh} disabled={refreshing} aria-label="Refresh data and recalculate">
         {refreshing ? "Refreshing…" : "Refresh"}
       </button>
       <button type="button" onClick={onBackfill} disabled={backfilling}>

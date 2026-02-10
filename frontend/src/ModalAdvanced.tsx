@@ -2,6 +2,37 @@ import { useEffect, useState } from "react"
 import { getPrediction, getPredictionSnapshots, getPrices } from "./api"
 import type { Prediction, PriceRow, SnapshotDay } from "./types"
 
+function FeaturesTable({ featuresJson }: { featuresJson: string }) {
+  let features: Record<string, unknown> = {}
+  try {
+    features = JSON.parse(featuresJson) as Record<string, unknown>
+  } catch {
+    return <p style={{ fontSize: "0.85em", color: "#6c757d" }}>Could not parse stored features.</p>
+  }
+  const entries = Object.entries(features)
+  if (entries.length === 0) return <p style={{ fontSize: "0.85em", color: "#6c757d" }}>No features recorded.</p>
+  return (
+    <div style={{ maxHeight: 320, overflow: "auto" }}>
+      <table style={{ width: "100%", fontSize: "0.85em", borderCollapse: "collapse" }}>
+        <thead>
+          <tr style={{ borderBottom: "1px solid #dee2e6" }}>
+            <th style={{ textAlign: "left", padding: "4px 8px" }}>Feature</th>
+            <th style={{ textAlign: "right", padding: "4px 8px" }}>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map(([name, value]) => (
+            <tr key={name} style={{ borderBottom: "1px solid #eee" }}>
+              <td style={{ padding: "4px 8px" }}>{name}</td>
+              <td style={{ padding: "4px 8px", textAlign: "right" }}>{String(value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 interface ModalAdvancedProps {
   predictionId: number
   symbol: string
@@ -129,11 +160,14 @@ export function ModalAdvanced({ predictionId, symbol, onClose }: ModalAdvancedPr
               <>
                 <h3 style={{ marginTop: "1rem" }}>Features at prediction time</h3>
                 {pred.features_json ? (
-                  <p style={{ fontSize: "0.85em", color: "#6c757d" }}>Feature vector stored when this prediction was created (for logging and backtest).</p>
+                  <>
+                    <p style={{ fontSize: "0.85em", color: "#6c757d", marginBottom: "0.5rem" }}>Feature vector stored when this prediction was created (for logging and backtest).</p>
+                    <FeaturesTable featuresJson={pred.features_json} />
+                  </>
                 ) : (
                   <p style={{ fontSize: "0.85em", color: "#6c757d" }}>Not recorded (prediction created before this was added).</p>
                 )}
-                {pred.feature_set_version && <p style={{ fontSize: "0.85em", color: "#6c757d" }}>Feature set version: {pred.feature_set_version}</p>}
+                {pred.feature_set_version && <p style={{ fontSize: "0.85em", color: "#6c757d", marginTop: "0.5rem" }}>Feature set version: {pred.feature_set_version}</p>}
               </>
             )}
           </>

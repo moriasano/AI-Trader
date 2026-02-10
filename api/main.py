@@ -38,7 +38,7 @@ _startup_result: Optional[dict] = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """On startup: ensure DB, refresh cache, resolve past-due (same as Streamlit first load)."""
+    """On startup: ensure DB, refresh cache, resolve past-due (same as Streamlit first load). Used by React when running npm run dev."""
     global _startup_result
     ensure_db()
     refresh_watchlist_cache()

@@ -148,8 +148,12 @@ input, select {
   margin-top: auto;
   padding-top: 0.75rem;
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex-wrap: nowrap;
+}
+.prediction-card .card-actions button {
+  padding: 0.35em 0.5em;
+  min-width: 2em;
 }
 
 .symbol-row {

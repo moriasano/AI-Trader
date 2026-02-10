@@ -16,7 +16,7 @@ HORIZON_DISPLAY = {"1w": "1 wk", "2w": "2 wk", "1mo": "1 mo", "2mo": "2 mo", "3m
 
 def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
-    Build a list of row dicts for the Streamlit predictions table.
+    Build a list of row dicts for the predictions table (Streamlit) or card list (API/React).
 
     For each tracked prediction: resolves end_date, days remaining, fetches
     updated prediction (and records snapshot), computes bubble type/intensity,

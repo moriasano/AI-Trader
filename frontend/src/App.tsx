@@ -67,6 +67,7 @@ export default function App() {
     }
   }
 
+  /** Refresh: re-fetch data + resolve past-due via API, then refetch predictions; state update re-renders cards (no page reload). */
   function handleRefresh() {
     setRefreshing(true)
     refresh()

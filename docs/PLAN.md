@@ -20,13 +20,13 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 | Feature | Description | Status |
 |--------|-------------|--------|
-| **Predictions table** | Tracked predictions (symbol + timeframe on one line, date range below as 2/6/26 to 2/13/26; initial/updated; icon actions Advanced | Archive | Remove). Get prediction auto-adds; View = modal with chart, OHLC, confidence-over-time. Card display (row of cards per ticker) planned for after React — see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). | **Done** |
+| **Predictions table / cards** | Tracked predictions: React app shows **cards** (row per ticker, per [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md)); Streamlit shows table-in-expanders. Symbol + timeframe, date range, initial/updated, Result ✓/✗, icon actions Advanced | Archive | Remove. Get prediction auto-adds; View/Advanced = modal with chart, OHLC, confidence-over-time. | **Done** |
 | **Data** | Fetch historic prices (Yahoo Finance); store/cache locally; refresh on startup and via Refresh button. | **Done** |
 | **Predictions** | Per-symbol put/call + confidence (1-month horizon); Get prediction fetches if needed then adds to table. | **Done** |
 | **Confidence over time** | Recalculations stored in prediction_snapshots; daily avg as line chart in View modal. | **Done** |
 | **Updated vs initial** | Green = more confident in *original* prediction; red = less confident or direction flipped. Score [-1,1] (PUT negative, CALL positive); always relative to original. | **Done** |
 | **Options guidance** | High-level: put vs call; maybe suggested expiry. Not super specific to start. | Planned |
-| **Prediction tracking** | At end date, compare outcome to prediction; show right/wrong indicator. | Planned |
+| **Prediction tracking** | At end date, compare outcome to prediction; show right/wrong (✓/✗) in table and Log. Phase C done. | **Done** |
 | **Dynamic ticker input** | Single field with integrated autocomplete (TODO in app.py). | TODO |
 | **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
 | **Self-improving (Phases A+B)** | Features at creation, Advanced shows them; archive/log. Phase C/D (resolve, accuracy as feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial |
@@ -41,10 +41,9 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 ### 3.1 Tech stack — **DECIDED**
 
 - **Language:** Python (data, ML, Yahoo Finance).
-- **UI:** **Streamlit** for v1.
-  - *What is Streamlit?* A Python library that turns scripts into web apps (run in browser at `localhost`). You write Python; it gives you widgets, charts, tabs. Very fast for dashboards and data apps; no separate React frontend or API layer to maintain. Good fit for vibe coding and iterating on ML + graphs.
-  - **Choice:** Use Streamlit so we can ship the best results quickly.
-  - **Future transition:** We expect to move to **React** (or similar SPA) eventually for a more polished, product-grade UI. To make that migration easy, **keep backend logic and data access well encapsulated**: app.py (or a future API layer) should be a thin caller; business logic lives in ai_trader (app_logic, db, model, ui helpers). Prefer clear function APIs and structured return values so a future REST or local API can expose the same surface to a React frontend without rewrites.
+- **UI:** **React** (Vite + TypeScript in `frontend/`) is the **primary UI**; run with `npm run dev`, open http://localhost:5173. REST API in `api/main.py` (FastAPI) wraps `ai_trader`; same business logic for both UIs.
+  - **Streamlit** (`app.py`) is kept for debugging; run with `streamlit run app.py`.
+  - Backend logic and data access stay in **ai_trader** (app_logic, db, model, ui); both React and Streamlit call the same logic.
 
 ### 3.2 Data & API
 
@@ -77,12 +76,11 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 [Data layer]        ← Yahoo Finance (yfinance) → local cache/DB (price_cache)
 [ML / prediction]   ← Features from history → model(s) → put/call + confidence
 [Tracking]         ← tracked_predictions (watchlist) + prediction_snapshots (confidence over time)
-[UI — Streamlit]   ← app.py (thin entry point); business logic in ai_trader (app_logic, ui).
+[UI]               ← React (frontend/) + API (api/main.py) primary; Streamlit (app.py) legacy/debug.
 ```
 
 - All components run **locally**.
-- No auth required for v1 (Streamlit = single Python app; no separate API for v1).
-- **React migration:** Plan for an eventual transition to a React (or similar) frontend for a more polished UI. Keep APIs in ai_trader clean and encapsulated so a future REST/local API can sit in front of the same logic with minimal changes.
+- No auth required for v1. Primary run path: `npm run dev` (API + React).
 
 ---
 
@@ -98,7 +96,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - Predictions table (ticker, Timeframe, Get prediction; table: symbol + timeframe + short date range, icon actions 📊 Advanced | 📦 Archive | 🗑️ Remove, Updated bubble). View modal: chart, OHLC, confidence-over-time, features at prediction time. Footer: View Archived + Refresh (centered). Archive/View Archived with confirmations. See [HANDOFF-UI.md](HANDOFF-UI.md) and [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 
 **Next**
-1. **Card display (after React)** — Row of cards per ticker; per-row horizontal scroll; fixed card size; order by days until prediction (sooner first); Result from Phase C ✓/✗; default all rows expanded; desktop-optimized. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). Implement after React migration; predictions section becomes cards; Best Trade may sit alongside later.
+1. **Card display** — **Done in React.** Row of cards per ticker, per-row scroll, Result ✓/✗; see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). Streamlit still uses table-in-expanders; Best Trade may sit alongside cards later.
 2. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).
 3. **Prediction tracking** — At end date, compare outcome to prediction; compute right/wrong; show indicator in UI.
 4. **Accuracy stats (TODO)** — Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.

@@ -1,7 +1,8 @@
 # AI Trader — React migration plan
 
-**Branch:** `feature/card-display`  
-**Scope:** Add a React + TypeScript front-end and a REST API so the app can be launched with one command; keep Streamlit for debugging. First React version uses the **card layout** from [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
+**Status:** **Migration complete.** The React app (`frontend/`) and REST API (`api/main.py`) are implemented. Run with `npm run dev` (API + React); open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging.
+
+**Scope (done):** React + TypeScript front-end and REST API; single-command launch; card layout from [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
 
 ---
 
@@ -128,6 +129,12 @@ If running `uvicorn` from npm is awkward (e.g. Windows), alternatives: a small P
 
 - Desktop-first (no mobile requirement). Use CSS or a light UI library; no need to lock in a heavy design system yet.
 - Bubbles and result (✓/✗) per HANDOFF-UI.md.
+
+### 3.6 Implemented details (current)
+
+- **Refresh:** Calls `POST /api/refresh` (re-fetch data + resolve past-due), then `GET /api/predictions`; React state updates and cards re-render in place (no page reload).
+- **Card actions:** Icon-only buttons (📊 📦 🗑️) with `title` tooltips in one row; compact padding so they fit on the card.
+- **Advanced modal — Features at prediction time:** Parses `features_json` from the prediction and renders a Feature → Value table; shows feature set version; “Not recorded” for older rows.
 
 ---
 

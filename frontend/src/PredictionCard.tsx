@@ -27,9 +27,9 @@ export function PredictionCard({ row, onAdvanced, onArchive, onRemove }: Predict
       </div>
       {row.Result !== "" && <div className="result">Result: {row.Result}</div>}
       <div className="card-actions">
-        <button type="button" onClick={() => onAdvanced(row.id)} title="Advanced">📊 Advanced</button>
-        <button type="button" onClick={() => onArchive(row.id)} title="Archive">📦 Archive</button>
-        <button type="button" onClick={() => onRemove(row.id)} className="danger" title="Remove">🗑️ Remove</button>
+        <button type="button" onClick={() => onAdvanced(row.id)} title="Advanced" aria-label="Advanced">📊</button>
+        <button type="button" onClick={() => onArchive(row.id)} title="Archive" aria-label="Archive">📦</button>
+        <button type="button" onClick={() => onRemove(row.id)} className="danger" title="Remove" aria-label="Remove">🗑️</button>
       </div>
     </div>
   )
