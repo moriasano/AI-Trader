@@ -6,7 +6,7 @@
 
 ## Checkpoint
 
-**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **React app** is implemented with card display (see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md)); run with `npm run dev`, open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging. **Ticker autocomplete** is done (suggestions after 1 character). **Next (UI):** Tabs + Best Trade (Predictions | Best Trade, symbol watchlist in DB, Get Best Prediction → top 3, 3 cards on Best Trade tab). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit equivalent planned as follow-up. Then options guidance; then model optimization (see HANDOFF-ML.md).
+**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **React app** is implemented with card display (see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md)); run with `npm run dev`, open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging. **Ticker autocomplete** is done (suggestions after 1 character). **Next (UI):** Tabs + Best Trade: Best Trade tab with **performance dashboard at top** (suggestions count, % right, raw counts; Best Trade–only), then Predict section; **1 run per day** for Get Best Prediction (toast if exceeded); **source** on predictions (`best_trade` | `manual`); **Analytics** modal holds Best Trade–only summary (smaller, same style) + All predictions metrics. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit equivalent planned as follow-up. Then options guidance; then model optimization (see HANDOFF-ML.md).
 
 ---
 
@@ -21,7 +21,7 @@
 4. **Footer** — View Archived, Analytics, Refresh, Backfill.
 
 **Table and actions**  
-- **Get Prediction** — Uses `create_prediction()` in ai_trader.app_logic (fetch if needed, run model, add to DB).  
+- **Get Prediction** — Uses `create_prediction()` in ai_trader.app_logic. Symbol is validated first via `validate_symbol()` (quick yfinance check); invalid symbols return a clear error message (toast). Then fetch if needed, run model, add to DB.  
 - **Advanced** — Opens modal: price chart, OHLC, confidence-over-time line chart; **Features at prediction time** (stored feature vector and feature set version; "Not recorded" for old rows).  
 - **Archive** — Moves the prediction to the Log (confirm when prediction has not yet expired).  
 - **Remove** — Deletes the row and its snapshots (with confirmation).  
@@ -35,7 +35,7 @@
 - Closing the Advanced (or other) modal by clicking outside does not run the modal's "Close" button, so session state can still request that modal. To avoid the Advanced modal reopening when the user then interacts with the main page (e.g. toggles **Expand all**), we clear the detail dialog state when **Expand all** is toggled; the clear runs before reading `detail_symbol` so the UI does not show the modal again. See `expand_all_toggle` / `expand_all_toggle_prev` and `_clear_modals()` in app.py. (React handles modals in-component; no session-state caveat.)
 
 **Data**  
-- **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived, archived_at, resolved_at, outcome.  
+- **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived, archived_at, resolved_at, outcome, **source** (`best_trade` | `manual`; set when adding; used for Best Trade dashboard and Analytics filter).  
 - **prediction_snapshots:** per recalculation; daily agg for confidence graph.  
 - **DB:** add_tracked_prediction (optional features_dict, feature_set_version), list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction, delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day, resolve_prediction, list_predictions_past_due_unresolved, get_accuracy_stats.  
 - **Archive/Log and self-improving:** See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
@@ -71,10 +71,11 @@ When doing UI or backend work:
 
 ## Remaining work
 
-1. **Tabs + Best Trade (TODO):** Implement two tabs: **Tab 1 = Predictions** (default; current flow unchanged), **Tab 2 = Best Trade** (future home). Best Trade tab: symbol watchlist in **DB** (new table + API: list/add/remove symbols); Add to Watchlist (reuse ticker input); display watchlist; **Get Best Prediction** (timeframe → **top 3** by confidence); show **3 cards** on that tab (latest run only); each run adds those 3 to tracked_predictions so they appear on the Predictions tab. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent tabs/Best Trade planned as follow-up.
+1. **Tabs + Best Trade (TODO):** Implement two tabs: **Tab 1 = Predictions** (default; current flow unchanged), **Tab 2 = Best Trade** (future home). **Best Trade tab:** **Performance dashboard at top** (suggestions count, % right, raw counts in small text; Best Trade–sourced only); then Predict section (watchlist + Get Best Prediction + 3 cards); layout structured so order can change later. **1 run per day** for Get Best Prediction; toast error if user tries again (TODO: decide final behavior). **Source field:** add `source` (`best_trade` | `manual`) to tracked_predictions; set when creating (Best Trade vs Create Prediction). **Predictions tab:** no dashboards on page; all metrics in **Analytics** modal. **Analytics modal:** show (1) **Best Trade–only** summary (same dashboard style, smaller) and (2) **All predictions** metrics; percent prominent, raw counts in small text. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent tabs/Best Trade planned as follow-up.
 2. **Ticker input** — **Done.** Text box with validation (empty, too long, invalid chars). **Autocomplete:** suggestions appear in a dropdown below the input after typing at least one character; powered by `GET /api/symbols/search` and `search_symbols()` in [ai_trader/symbols.py](../ai_trader/symbols.py). User can still type any symbol.
-3. **Options guidance** — High-level text (+ maybe suggested expiry).
-4. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
+3. **Analytics (planned expansion):** Analytics modal will show two blocks: (1) **Best Trade–only** summary (same dashboard style as Best Trade tab, smaller) and (2) **All predictions** (current overall/symbol/horizon metrics). Percent prominent; raw counts in small text. No dashboards on Predictions page.
+4. **Options guidance** — High-level text (+ maybe suggested expiry).
+5. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
 
 ---
 
@@ -87,7 +88,7 @@ When doing UI or backend work:
 | [app.py](../app.py) | **Legacy UI** — Streamlit: 4 sections, table-in-expanders; business logic in ai_trader. |
 | [ai_trader/app_logic.py](../ai_trader/app_logic.py) | refresh_watchlist_cache, create_prediction, refresh_data_for_symbols. |
 | [ai_trader/ui/](../ai_trader/ui/) | format_date_range, bubble_style, build_prediction_display_rows (table rows). |
-| [ai_trader/db.py](../ai_trader/db.py) | SQLite: price_cache, tracked_predictions, prediction_snapshots; prediction and snapshot helpers. |
+| [ai_trader/db.py](../ai_trader/db.py) | SQLite: price_cache, tracked_predictions (incl. **source** = best_trade \| manual), prediction_snapshots; prediction and snapshot helpers; get_accuracy_stats (extend with optional source filter for Best Trade–only). |
 | [ai_trader/model/predict.py](../ai_trader/model/predict.py) | get_prediction() — used by app; model details in [HANDOFF-ML.md](HANDOFF-ML.md). |
 | [ai_trader/data/](../ai_trader/data/) | fetch_historic_prices, get_cached_prices, cache_prices, ensure_db. |
-| [ai_trader/symbols.py](../ai_trader/symbols.py) | search_symbols(query, limit) for ticker autocomplete; used by React Create Prediction via GET /api/symbols/search. |
+| [ai_trader/symbols.py](../ai_trader/symbols.py) | search_symbols(query, limit) for ticker autocomplete; validate_symbol(symbol) for Get prediction and (later) Best Trade watchlist; used via GET /api/symbols/search and create_prediction. |

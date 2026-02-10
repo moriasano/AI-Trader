@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, List, Optional
 import pandas as pd
 
 from ai_trader.data import fetch_historic_prices, get_cached_prices, cache_prices
+from ai_trader.symbols import validate_symbol
 from ai_trader.db import (
     add_tracked_prediction,
     add_prediction_snapshot,
@@ -59,6 +60,10 @@ def create_prediction(
     symbol = (symbol or "").strip().upper()
     if not symbol:
         return {"success": False, "message": "No symbol entered.", "result": None}
+
+    valid, invalid_message = validate_symbol(symbol)
+    if not valid:
+        return {"success": False, "message": invalid_message, "result": None}
 
     def report(msg: str) -> None:
         if status_callback:

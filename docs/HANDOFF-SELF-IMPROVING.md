@@ -9,7 +9,7 @@
 **Date:** 2025-02-09  
 **Next focus:** Phase D — hook resolved/accuracy data into the model (accuracy as features). See **Remaining work** below.
 
-**Current state:** App runs via **React** (`npm run dev`, open http://localhost:5173) or **Streamlit** (`streamlit run app.py`) for debugging. Create prediction, cards/table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived**, **Analytics** (modal). Phases A + B + C done: features at creation/refresh, Archive/Log, **resolve past-due** (options-style), Result ✓/✗ in table and Log, Analytics modal (counts, distribution, accuracy). **TODO — Self-improvement:** Resolved outcomes and accuracy stats are computed and shown in Analytics but **not yet wired into training or prediction**. Phase D (accuracy module + accuracy as features in the model) must be implemented later to complete the feedback loop. Predictions created via **Get Best Prediction** (Best Trade tab) are normal tracked predictions — same resolve/archive/accuracy behavior; no special handling.
+**Current state:** App runs via **React** (`npm run dev`, open http://localhost:5173) or **Streamlit** (`streamlit run app.py`) for debugging. Create prediction, cards/table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived**, **Analytics** (modal). Phases A + B + C done: features at creation/refresh, Archive/Log, **resolve past-due** (options-style), Result ✓/✗ in table and Log, Analytics modal (counts, distribution, accuracy). **TODO — Self-improvement:** Resolved outcomes and accuracy stats are computed and shown in Analytics but **not yet wired into training or prediction**. Phase D (accuracy module + accuracy as features in the model) must be implemented later to complete the feedback loop. Predictions will have **source** (`best_trade` | `manual`); Best Trade tab will show a **performance dashboard** (Best Trade–sourced only) and **Analytics** modal will show Best Trade–only summary + All predictions; see [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md) and [PLAN.md](PLAN.md) §2.
 
 **Quick commands:**
 ```bash
@@ -81,6 +81,27 @@ Phases A, B, and C are **done**. Remaining is Phase D (accuracy module + wire in
 
 ---
 
+## Preemptive considerations (Best Trade / watchlist / metrics)
+
+With the new requirements (watchlist, performance dashboard, **source** on predictions, Best Trade–only vs All metrics), the following will make the self-improving loop easier later. No need to implement all up front; design and APIs so we don’t block Phase D/D+.
+
+| Consideration | Why it helps self-improving | Action |
+|---------------|-----------------------------|--------|
+| **Source field** | Lets us compute Best Trade–only accuracy and, in Phase D, choose which accuracy to feed into the model (global vs Best Trade–only). | Already planned. Set on every add (Best Trade → `best_trade`, Create Prediction → `manual`). |
+| **Phase D: which accuracy to feed?** | When we add accuracy as a model feature, we can use **global** (all predictions), **Best Trade–only** (suggestion quality we care about), or **both**. Best Trade–only may better reflect “how good are our top-3 suggestions.” | **Open decision.** Document when implementing Phase D. See “Decisions” below. |
+| **Accuracy API: source + by_horizon** | When adding `get_accuracy_stats(source=...)` for the dashboard, also return **by_horizon** for `source=best_trade`. Then we see “1mo Best Trade: 70%, 2mo: 55%” and can later use per-horizon Best Trade accuracy as a feature (e.g. `accuracy_1mo_best_trade`). | Extend get_accuracy_stats (or new helper) with optional `source` filter; when `source=best_trade`, include by_horizon in the response. |
+| **Point-in-time (as_of_date)** | Phase D+ requires “use only past info”: when building features for date D, accuracy must use only resolutions with `end_date` &lt; D. | When implementing the accuracy module (Phase D), have `get_accuracy_*` accept an optional **as_of_date** (or equivalent) so Phase D+ can call it without rework. get_accuracy_stats for the UI can ignore it (current behavior). |
+| **Optional: run_id / batch_id** | The 3 predictions from one “Get Best Prediction” run could share a **run_id**. Then we can say “this run: 2/3 right” and later use run-level metrics (e.g. “recent run success rate”) as a feature. | **Optional.** For v1 we can derive “runs today” from `source=best_trade` + `created_at` date. If we add a best_trade_runs table or run_id column later, we can backfill or start fresh. |
+| **Phase D+: weight Best Trade outcomes?** | When we use resolved rows as extra training examples (Phase D+), we could weight Best Trade outcomes more (since that’s the product) or treat all equally. | **Open question.** Decide when implementing Phase D+; document in Decisions. |
+| **Watchlist** | Later we could suggest symbols to add to the watchlist based on “where we’ve been right most” or “where we have enough history.” | No schema change now. Keep in mind for post–Phase D. |
+
+**Decisions (to set when implementing Phase D / D+)**
+
+- **Accuracy source for model features (Phase D):** Use global accuracy, Best Trade–only accuracy, or both? Recommendation: support both (e.g. `accuracy_global`, `accuracy_best_trade`) so we can experiment; default to global if Best Trade sample is small.
+- **Training weight by source (Phase D+):** When adding resolved rows as training examples, weight Best Trade rows more, or treat all the same? Recommendation: start with equal weight; add optional weight by source if we want to emphasize Best Trade quality.
+
+---
+
 ## Key files
 
 | Path | Purpose |
@@ -103,6 +124,8 @@ Phases A, B, and C are **done**. Remaining is Phase D (accuracy module + wire in
 | Delete from Log | Double confirmation; permanent. |
 | Log size | No max; paginate. |
 | Resolution | Same threshold as labels; **by end date** (options-style, not trading-day count). Missing data → notify user, leave unresolved. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md). |
+| Accuracy source for model (Phase D) | **Open.** Use global, Best Trade–only, or both as model features. Recommendation: support both (e.g. accuracy_global, accuracy_best_trade); default to global if Best Trade sample is small. See § Preemptive considerations. |
+| Training weight by source (Phase D+) | **Open.** When using resolved rows as training examples, weight Best Trade more or treat all equally? Recommendation: start equal; add optional weight by source later. See § Preemptive considerations. |
 
 ---
 
@@ -115,3 +138,4 @@ Phases A, B, and C are **done**. Remaining is Phase D (accuracy module + wire in
 | 2025-02-06 | Phase A complete: prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot accepts and persists them; table.py passes features from get_prediction when adding snapshot. |
 | 2025-02-06 | Design principles added: (1) Use only past info — point-in-time accuracy, no future outcomes. (2) Actually learn from each outcome — resolved rows as extra training examples. Phase D+ and remaining work #8–9. |
 | 2025-02-09 | Phase C complete: resolve_past_due_predictions at start and Refresh; ✓/✗ in table, Log, and React cards; get_accuracy_stats in Analytics. Remaining work table updated: A and C marked done; only D, D+, E remain. |
+| 2025-02-09 | **Preemptive considerations** added (§ Best Trade / watchlist / metrics): source field, Phase D accuracy source (global vs Best Trade–only), accuracy API with source + by_horizon, as_of_date for point-in-time, optional run_id, Phase D+ weighting by source, watchlist future. Decisions table: accuracy source and training weight by source (open; recommendations given). |
