@@ -4,11 +4,11 @@ import { getAnalytics } from "./api"
 import type { Analytics } from "./types"
 import type { ToastType } from "./Toast"
 
-/** Bucket confidences (0–1) into deciles for display. Returns e.g. [["0–10%", 3], ["10–20%", 1], ...]. */
+/** Bucket confidences (0–100) into deciles for display. Returns e.g. [["0–10%", 3], ["10–20%", 1], ...]. */
 function bucketConfidences(confidences: number[]): [string, number][] {
   const buckets: number[] = Array(10).fill(0)
   for (const c of confidences) {
-    const i = Math.min(9, Math.max(0, Math.floor(c * 10)))
+    const i = Math.min(9, Math.max(0, Math.floor(c / 10)))
     buckets[i] += 1
   }
   const labels = ["0–10%", "10–20%", "20–30%", "30–40%", "40–50%", "50–60%", "60–70%", "70–80%", "80–90%", "90–100%"]
@@ -95,7 +95,7 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
                       </thead>
                       <tbody>
                         {Object.entries(data.by_symbol)
-                          .sort(([, a], [, b]) => a - b)
+                          .sort(([, a], [, b]) => b - a)
                           .map(([sym, count]) => (
                             <tr key={sym}>
                               <td>{sym}</td>

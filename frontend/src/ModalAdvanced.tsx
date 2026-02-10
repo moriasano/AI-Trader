@@ -1,4 +1,4 @@
-/** Advanced (detail) modal: Recharts line charts (price, confidence), OHLC, features at prediction time. */
+/** Advanced (detail) modal: Recharts line charts (price, confidence), OHLC, features at prediction time. Tabs per section. */
 import { useEffect, useState } from "react"
 import {
   LineChart as RechartsLineChart,
@@ -44,6 +44,8 @@ function FeaturesTable({ featuresJson }: { featuresJson: string }) {
   )
 }
 
+type AdvancedTabId = "price" | "ohlc" | "confidence" | "features"
+
 interface ModalAdvancedProps {
   predictionId: number
   symbol: string
@@ -51,12 +53,20 @@ interface ModalAdvancedProps {
   onNotify: (type: ToastType, text: string) => void
 }
 
+const TABS: { id: AdvancedTabId; label: string }[] = [
+  { id: "price", label: "Price" },
+  { id: "ohlc", label: "OHLC" },
+  { id: "confidence", label: "Confidence" },
+  { id: "features", label: "Features" },
+]
+
 export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: ModalAdvancedProps) {
   const [pred, setPred] = useState<Prediction | null>(null)
   const [snapshots, setSnapshots] = useState<SnapshotDay[]>([])
   const [prices, setPrices] = useState<PriceRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<AdvancedTabId>("price")
 
   useEffect(() => {
     let cancelled = false
@@ -109,102 +119,137 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
         {loading && <p>Loading…</p>}
         {!loading && !error && (
           <>
-            {prices.length > 0 && (
-              <>
-                <h3 style={{ marginTop: "1rem" }}>Price (last 120 days)</h3>
-                <div className="chart-placeholder" style={{ minHeight: 220 }}>
-                  <ResponsiveContainer width="100%" height={220}>
-                    <RechartsLineChart data={priceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
-                      <XAxis
-                        dataKey="date"
-                        tick={{ fontSize: 11 }}
-                        tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
-                      />
-                      <YAxis
-                        domain={["auto", "auto"]}
-                        tick={{ fontSize: 11 }}
-                        tickFormatter={(v) => (typeof v === "number" ? v.toFixed(1) : String(v))}
-                      />
-                      <Tooltip
-                        contentStyle={{ fontSize: "12px" }}
-                        labelFormatter={(label) => `Date: ${label}`}
-                        formatter={(value: number) => [`Close: $${value.toFixed(2)}`, "Close"]}
-                      />
-                      <Line type="monotone" dataKey="close" stroke="#0d6efd" strokeWidth={2} dot={false} name="Close" />
-                    </RechartsLineChart>
-                  </ResponsiveContainer>
-                </div>
-                <details>
-                  <summary>OHLC data</summary>
-                  <table style={{ width: "100%", fontSize: "0.85em", marginTop: "0.5rem" }}>
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Open</th>
-                        <th>High</th>
-                        <th>Low</th>
-                        <th>Close</th>
-                        <th>Volume</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {prices.slice(-60).reverse().map((r) => (
-                        <tr key={r.date}>
-                          <td>{r.date}</td>
-                          <td>{r.open ?? "—"}</td>
-                          <td>{r.high ?? "—"}</td>
-                          <td>{r.low ?? "—"}</td>
-                          <td>{r.close ?? "—"}</td>
-                          <td>{r.volume ?? "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </details>
-              </>
-            )}
-            {prices.length === 0 && <p className="chart-placeholder">No cached data for this symbol.</p>}
-            {snapshots.length > 0 && (
-              <>
-                <h3 style={{ marginTop: "1rem" }}>Updated prediction over time</h3>
-                <p style={{ fontSize: "0.9em", color: "#6c757d" }}>Average confidence per day.</p>
-                <div className="chart-placeholder" style={{ minHeight: 220 }}>
-                  <ResponsiveContainer width="100%" height={220}>
-                    <RechartsLineChart data={confidenceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
-                      <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")} />
-                      <YAxis
-                        domain={[0, 100]}
-                        tick={{ fontSize: 11 }}
-                        tickFormatter={(v) => `${v}%`}
-                      />
-                      <Tooltip
-                        contentStyle={{ fontSize: "12px" }}
-                        labelFormatter={(label) => `Day: ${label}`}
-                        formatter={(value: number) => [`${value.toFixed(1)}%`, "Confidence"]}
-                      />
-                      <Line type="monotone" dataKey="confidence" stroke="#198754" strokeWidth={2} dot={false} name="Confidence" />
-                    </RechartsLineChart>
-                  </ResponsiveContainer>
-                </div>
-              </>
-            )}
-            {snapshots.length === 0 && pred && <p style={{ fontSize: "0.9em", color: "#6c757d" }}>No history yet. Refresh or load the page to record confidence over time.</p>}
-            {pred && (
-              <>
-                <h3 style={{ marginTop: "1rem" }}>Features at prediction time</h3>
-                {pred.features_json ? (
-                  <>
-                    <p style={{ fontSize: "0.85em", color: "#6c757d", marginBottom: "0.5rem" }}>Feature vector stored when this prediction was created (for logging and backtest).</p>
-                    <FeaturesTable featuresJson={pred.features_json} />
-                  </>
-                ) : (
-                  <p style={{ fontSize: "0.85em", color: "#6c757d" }}>Not recorded (prediction created before this was added).</p>
-                )}
-                {pred.feature_set_version && <p style={{ fontSize: "0.85em", color: "#6c757d", marginTop: "0.5rem" }}>Feature set version: {pred.feature_set_version}</p>}
-              </>
-            )}
+            <div className="modal-tabs" role="tablist">
+              {TABS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === id}
+                  className={`modal-tab ${activeTab === id ? "modal-tab--active" : ""}`}
+                  onClick={() => setActiveTab(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="modal-body">
+              {activeTab === "price" && (
+                <>
+                  {prices.length > 0 ? (
+                    <>
+                      <h3 style={{ marginTop: 0 }}>Price (last 120 days)</h3>
+                      <div className="chart-placeholder" style={{ minHeight: 220 }}>
+                        <ResponsiveContainer width="100%" height={220}>
+                          <RechartsLineChart data={priceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
+                            <XAxis
+                              dataKey="date"
+                              tick={{ fontSize: 11 }}
+                              tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
+                            />
+                            <YAxis
+                              domain={["auto", "auto"]}
+                              tick={{ fontSize: 11 }}
+                              tickFormatter={(v) => (typeof v === "number" ? v.toFixed(1) : String(v))}
+                            />
+                            <Tooltip
+                              contentStyle={{ fontSize: "12px" }}
+                              labelFormatter={(label) => `Date: ${label}`}
+                              formatter={(value: number) => [`Close: $${value.toFixed(2)}`, "Close"]}
+                            />
+                            <Line type="monotone" dataKey="close" stroke="#0d6efd" strokeWidth={2} dot={false} name="Close" />
+                          </RechartsLineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="chart-placeholder">No cached data for this symbol.</p>
+                  )}
+                </>
+              )}
+              {activeTab === "ohlc" && (
+                <>
+                  <h3 style={{ marginTop: 0 }}>OHLC data</h3>
+                  {prices.length > 0 ? (
+                    <div style={{ maxHeight: 360, overflow: "auto" }}>
+                      <table style={{ width: "100%", fontSize: "0.85em" }}>
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Open</th>
+                            <th>High</th>
+                            <th>Low</th>
+                            <th>Close</th>
+                            <th>Volume</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {prices.slice(-60).reverse().map((r) => (
+                            <tr key={r.date}>
+                              <td>{r.date}</td>
+                              <td>{r.open ?? "—"}</td>
+                              <td>{r.high ?? "—"}</td>
+                              <td>{r.low ?? "—"}</td>
+                              <td>{r.close ?? "—"}</td>
+                              <td>{r.volume ?? "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="chart-placeholder">No cached data for this symbol.</p>
+                  )}
+                </>
+              )}
+              {activeTab === "confidence" && (
+                <>
+                  {snapshots.length > 0 ? (
+                    <>
+                      <h3 style={{ marginTop: 0 }}>Updated prediction over time</h3>
+                      <p style={{ fontSize: "0.9em", color: "#6c757d" }}>Average confidence per day.</p>
+                      <div className="chart-placeholder" style={{ minHeight: 220 }}>
+                        <ResponsiveContainer width="100%" height={220}>
+                          <RechartsLineChart data={confidenceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
+                            <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")} />
+                            <YAxis
+                              domain={[0, 100]}
+                              tick={{ fontSize: 11 }}
+                              tickFormatter={(v) => `${v}%`}
+                            />
+                            <Tooltip
+                              contentStyle={{ fontSize: "12px" }}
+                              labelFormatter={(label) => `Day: ${label}`}
+                              formatter={(value: number) => [`${value.toFixed(1)}%`, "Confidence"]}
+                            />
+                            <Line type="monotone" dataKey="confidence" stroke="#198754" strokeWidth={2} dot={false} name="Confidence" />
+                          </RechartsLineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </>
+                  ) : (
+                    <p style={{ fontSize: "0.9em", color: "#6c757d" }}>No history yet. Refresh or load the page to record confidence over time.</p>
+                  )}
+                </>
+              )}
+              {activeTab === "features" && pred && (
+                <>
+                  <h3 style={{ marginTop: 0 }}>Features at prediction time</h3>
+                  {pred.features_json ? (
+                    <>
+                      <p style={{ fontSize: "0.85em", color: "#6c757d", marginBottom: "0.5rem" }}>Feature vector stored when this prediction was created (for logging and backtest).</p>
+                      <FeaturesTable featuresJson={pred.features_json} />
+                    </>
+                  ) : (
+                    <p style={{ fontSize: "0.85em", color: "#6c757d" }}>Not recorded (prediction created before this was added).</p>
+                  )}
+                  {pred.feature_set_version && <p style={{ fontSize: "0.85em", color: "#6c757d", marginTop: "0.5rem" }}>Feature set version: {pred.feature_set_version}</p>}
+                </>
+              )}
+              {activeTab === "features" && !pred && <p style={{ fontSize: "0.9em", color: "#6c757d" }}>No prediction data.</p>}
+            </div>
           </>
         )}
       </div>
