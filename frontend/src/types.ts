@@ -64,9 +64,36 @@ export interface Analytics {
     by_symbol: Record<string, { total: number; correct: number; pct: number }>
     by_horizon: Record<string, { total: number; correct: number; pct: number }>
   }
+  accuracy_best_trade?: {
+    total_resolved: number
+    correct: number
+    accuracy_pct: number
+    by_symbol: Record<string, { total: number; correct: number; pct: number }>
+    by_horizon: Record<string, { total: number; correct: number; pct: number }>
+  }
+  accuracy_all?: {
+    total_resolved: number
+    correct: number
+    accuracy_pct: number
+    by_symbol: Record<string, { total: number; correct: number; pct: number }>
+    by_horizon: Record<string, { total: number; correct: number; pct: number }>
+  }
   by_symbol: Record<string, number>
   by_horizon: Record<string, number>
   confidences: number[]
+}
+
+/** Response from GET /api/best-prediction/latest */
+export interface BestTradeLatest {
+  rows: DisplayRow[]
+  symbol_names: Record<string, string>
+  dashboard: {
+    total: number
+    correct: number
+    wrong: number
+    pending: number
+    accuracy_pct: number
+  }
 }
 
 export interface ArchivedPage {

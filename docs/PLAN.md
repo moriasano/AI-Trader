@@ -30,12 +30,12 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Dynamic ticker input** | Single field with autocomplete: suggestions appear after typing 1 character (React Create Prediction; GET /api/symbols/search). | **Done** |
 | **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
 | **Self-improving (Phases A+B+C)** | Features at creation/refresh, Advanced shows them; archive/log; **Phase C done:** resolve past-due, ✓/✗ in table and Log, accuracy in Analytics. Phase D (accuracy as model feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial (D pending) |
-| **Tabs** | React app will have two tabs: **Predictions** (default) = current flow; **Best Trade** (future home) = symbol watchlist + Get Best Prediction → top 3 cards. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Planned |
-| **Symbol watchlist** | DB-backed list of ticker symbols on the Best Trade tab. User adds/removes via ticker input (reuse existing). Separate from tracked_predictions. | Planned |
-| **Best Trade** | Tab 2: watchlist (DB) + Get Best Prediction (timeframe → top 3 by confidence). Each run adds 3 predictions to the list; Best Trade tab shows those 3 cards (latest run only). Intended to become the home. See §5.1 and [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Planned |
-| **Best Trade performance dashboard** | At top of Best Trade tab: suggestions count (3 per run; for now 1 run per day), % right (Best Trade–sourced only), raw counts in small text. Layout: dashboard first, then Predict section; structure so order can change later. Predictions from Best Trade stored with `source=best_trade`; manual with `source=manual`. | Planned |
-| **Get Best Prediction limit** | For now: only **1 run per day**; toast error if user tries again. TODO: decide final behavior (see §5.1). | Planned |
-| **Analytics: Best Trade + All** | No dashboards on Predictions page; all metrics in **Analytics** modal. Analytics shows (1) **Best Trade–only** summary (same dashboard style, smaller) and (2) **All predictions** metrics (manual + Best Trade). Percent prominent; raw counts in small text. Similar look for both. | Planned |
+| **Tabs** | React app will have two tabs: **Predictions** (default) = current flow; **Best Trade** (future home) = symbol watchlist + Get Best Prediction → top 3 cards. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | In progress |
+| **Symbol watchlist** | DB-backed list of ticker symbols on the Best Trade tab. User adds/removes via ticker input (reuse existing). Separate from tracked_predictions. | In progress |
+| **Best Trade** | Tab 2: watchlist (DB) + Get Best Prediction (timeframe → top 3 by confidence). Each run adds 3 predictions to the list; Best Trade tab shows those 3 cards (latest run only). Intended to become the home. See §5.1 and [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | In progress |
+| **Best Trade performance dashboard** | At top of Best Trade tab: suggestions count (3 per run; for now 1 run per day), % right (Best Trade–sourced only), raw counts in small text. Layout: dashboard first, then Predict section; structure so order can change later. Predictions from Best Trade stored with `source=best_trade`; manual with `source=manual`. | In progress |
+| **Get Best Prediction limit** | For now: only **1 run per day** (UTC); toast error if user tries again. TODO: decide final behavior (see §5.1). | In progress |
+| **Analytics: Best Trade + All** | No dashboards on Predictions page; all metrics in **Analytics** modal. Analytics shows (1) **Best Trade–only** summary (same dashboard style, smaller) and (2) **All predictions** metrics (manual + Best Trade). Percent prominent; raw counts in small text. Similar look for both. | In progress |
 
 ---
 
@@ -190,6 +190,9 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-09 | **Best Trade performance dashboard and metrics.** Dashboard at top of Best Trade tab (suggestions count, % right, raw counts small text; Best Trade–only). Then Predict section; layout easy to change later. 1 run per day for Get Best Prediction; toast error if exceeded; TODO: decide final behavior (§5.1). Source field on predictions: `source=best_trade` | `manual`. No dashboards on Predictions page; Analytics modal holds Best Trade–only summary (smaller, same style) + All predictions metrics; percent prominent, raw counts in small text. §2 features, §4 tracking, §5 Next, §5.1 TODO; TABS-BEST-TRADE-PLAN and HANDOFF-UI updated. |
 | 2025-02-09 | **Self-improving preemptive.** HANDOFF-SELF-IMPROVING § Preemptive considerations: accuracy API (source + by_horizon), as_of_date for point-in-time, optional run_id; open decisions (accuracy source for model, training weight by source). §5.1 pointer added. |
 | 2025-02-09 | **Strike / options chain (later).** §5.1: when we add strike, store suggested strike (and optionally expiry) at creation for backtest/improvement; no preemptive schema change. HANDOFF-ML and HANDOFF-UI updated. |
+| 2025-02-10 | **Best Trade implementation plan approved.** Tabs, watchlist, Get Best Prediction (1 run/day UTC), source field, dashboard, Analytics two-block. Build order: backend (DB source + watchlist, get_best_predictions, API) then frontend (tabs, BestTradeTab, Analytics). Features table §2: Tabs, Symbol watchlist, Best Trade, dashboard, limit, Analytics = In progress. |
+| 2025-02-10 | **Best Trade backend done.** DB: `source` column (migration + backfill), `add_tracked_prediction(source=)` default `manual`, `get_accuracy_stats(source=...)`; symbol_watchlist table + list/add/remove, `has_best_trade_run_today()`, `get_last_best_trade_predictions()`, `count_best_trade_predictions()`. App logic: `create_prediction` sets `source='manual'`; `get_best_predictions(horizon)`. API: GET/POST/DELETE watchlist, POST best-prediction, GET best-prediction/latest (with dashboard), analytics returns `accuracy_best_trade` and `accuracy_all`. **Backward compatible:** Streamlit and existing callers unchanged; no Streamlit code changes required. |
+| 2025-02-10 | **Best Trade frontend (barebones).** React: tab bar Predictions \| Best Trade (default Predictions), BestTradeTab (dashboard, watchlist add/remove, Get Best Prediction + 3 cards via PredictionCard), ModalAnalytics shows Best Trade–only block when present then All. UI/UX fine-tuning left for follow-up. |
 
 ---
 
@@ -204,4 +207,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-09 (Best Trade dashboard, 1/day limit, source field, Analytics metrics; docs updated)*
+*Last updated: 2025-02-10 (Best Trade barebones frontend in place)*

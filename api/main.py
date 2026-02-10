@@ -15,24 +15,30 @@ from ai_trader.data import ensure_db, get_cached_prices
 from ai_trader.db import (
     DB_PATH,
     HORIZON_OPTIONS,
+    add_watchlist_symbol,
     archive_prediction,
+    count_best_trade_predictions,
     delete_tracked_prediction,
     get_accuracy_stats,
+    get_last_best_trade_predictions,
     get_prediction_snapshots_by_day,
     get_tracked_prediction,
     list_archived_predictions,
     list_tracked_predictions,
+    list_watchlist_symbols,
+    remove_watchlist_symbol,
     restore_prediction,
 )
 from ai_trader.app_logic import (
     aggregate_predictions_for_analytics,
-    refresh_watchlist_cache,
     create_prediction,
+    get_best_predictions,
     refresh_data_for_symbols,
+    refresh_watchlist_cache,
     resolve_past_due_predictions,
     backfill_predictions_for_missing_days,
 )
-from ai_trader.symbols import search_symbols
+from ai_trader.symbols import search_symbols, validate_symbol, get_symbol_names
 from ai_trader.ui.table import build_prediction_display_rows
 
 # Store startup result for optional status endpoint
@@ -79,6 +85,14 @@ class CreatePredictionRequest(BaseModel):
     horizon: str = "1mo"
 
 
+class WatchlistAddRequest(BaseModel):
+    symbol: str
+
+
+class BestPredictionRequest(BaseModel):
+    horizon: str = "1mo"
+
+
 # ---------------------------------------------------------------------------
 # Horizons (for create-prediction form)
 # ---------------------------------------------------------------------------
@@ -113,7 +127,6 @@ def get_startup_status():
 @app.get("/api/predictions")
 def list_predictions_display():
     """List active predictions as display rows (for cards). Returns rows and symbol_names for row labels."""
-    from ai_trader.symbols import get_symbol_names
     predictions = list_tracked_predictions()
     rows = build_prediction_display_rows(predictions)
     symbols = list({(r.get("symbol") or "").strip().upper() for r in rows if r.get("symbol")})
@@ -232,20 +245,107 @@ def post_restore_archived(prediction_id: int):
 
 
 # ---------------------------------------------------------------------------
+# Watchlist (Best Trade tab)
+# ---------------------------------------------------------------------------
+
+@app.get("/api/watchlist")
+def get_watchlist():
+    """List symbols in the Best Trade watchlist."""
+    symbols = list_watchlist_symbols()
+    return {"symbols": symbols}
+
+
+@app.post("/api/watchlist")
+def post_watchlist_add(body: WatchlistAddRequest):
+    """Add a symbol to the Best Trade watchlist. Validates symbol; 400 if invalid or duplicate."""
+    symbol = (body.symbol or "").strip().upper()
+    if not symbol:
+        raise HTTPException(status_code=400, detail="Symbol is required.")
+    valid, msg = validate_symbol(symbol)
+    if not valid:
+        raise HTTPException(status_code=400, detail=msg)
+    try:
+        add_watchlist_symbol(symbol)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"ok": True, "symbol": symbol}
+
+
+@app.delete("/api/watchlist/{symbol}")
+def delete_watchlist_symbol(symbol: str):
+    """Remove a symbol from the Best Trade watchlist. 404 if not in list."""
+    removed = remove_watchlist_symbol(symbol)
+    if not removed:
+        raise HTTPException(status_code=404, detail="Symbol not in watchlist.")
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Best Prediction (Best Trade tab: top 3 by confidence)
+# ---------------------------------------------------------------------------
+
+@app.post("/api/best-prediction")
+def post_best_prediction(body: BestPredictionRequest):
+    """Run Get Best Prediction: top 3 from watchlist by confidence, add to predictions with source=best_trade. 1 run/day (UTC)."""
+    result = get_best_predictions(
+        horizon=body.horizon or "1mo",
+        top_n=3,
+        status_callback=None,
+    )
+    if not result["success"]:
+        # 429 for rate limit (already run today), 400 for empty watchlist / other
+        detail = result["message"]
+        if "once per day" in detail.lower():
+            raise HTTPException(status_code=429, detail=detail)
+        raise HTTPException(status_code=400, detail=detail)
+    rows = result["rows"]
+    symbols = list({(r.get("symbol") or "").strip().upper() for r in rows if r.get("symbol")})
+    symbol_names = get_symbol_names(symbols)
+    return {"rows": rows, "symbol_names": symbol_names}
+
+
+@app.get("/api/best-prediction/latest")
+def get_best_prediction_latest():
+    """Return the latest Best Trade run: up to 3 display rows plus dashboard stats (total, accuracy, raw counts)."""
+    preds = get_last_best_trade_predictions(limit=3)
+    rows = build_prediction_display_rows(preds) if preds else []
+    symbols = list({(r.get("symbol") or "").strip().upper() for r in rows if r.get("symbol")})
+    symbol_names = get_symbol_names(symbols)
+    total = count_best_trade_predictions()
+    acc = get_accuracy_stats(source="best_trade")
+    resolved = acc["total_resolved"]
+    correct = acc["correct"]
+    wrong = resolved - correct
+    pending = total - resolved
+    dashboard = {
+        "total": total,
+        "correct": correct,
+        "wrong": wrong,
+        "pending": pending,
+        "accuracy_pct": acc["accuracy_pct"],
+    }
+    return {"rows": rows, "symbol_names": symbol_names, "dashboard": dashboard}
+
+
+# ---------------------------------------------------------------------------
 # Analytics
 # ---------------------------------------------------------------------------
 
 @app.get("/api/analytics")
 def get_analytics():
-    """Metrics, distribution, accuracy (for Analytics modal)."""
+    """Metrics, distribution, accuracy (for Analytics modal). Includes Best Trade–only and All."""
     active = list_tracked_predictions()
     archived = list_archived_predictions()
     all_preds = active + archived
     agg = aggregate_predictions_for_analytics(all_preds)
+    accuracy_all = get_accuracy_stats()
+    accuracy_best_trade = get_accuracy_stats(source="best_trade")
     return {
         "active_count": len(active),
         "archived_count": len(archived),
-        "accuracy": get_accuracy_stats(),
+        "accuracy": accuracy_all,
+        "accuracy_all": accuracy_all,
+        "accuracy_best_trade": accuracy_best_trade,
         "by_symbol": agg["by_symbol"],
         "by_horizon": agg["by_horizon"],
         "confidences": agg["confidences"],

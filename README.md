@@ -4,7 +4,7 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 
 **Goal (for contributors and agents):** Improve the quality of those suggestions over time. The system is designed to (1) monitor every prediction vs outcome and store accuracy historically, (2) use that history as a feature for the model so it can self-improve, and (3) later scan the options chain and surface the most promising ideas—and eventually rank by opportunity size so suggestions stay relevant to your portfolio. All of this is local and non-custodial; no order execution.
 
-The app will have **two tabs**: **Predictions** (current flow — manual add + all prediction cards) and **Best Trade** (symbol watchlist + Get Best Prediction → top 3 cards). See [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md) and [docs/PLAN.md](docs/PLAN.md).
+The app will have **two tabs**: **Predictions** (current flow — manual add + all prediction cards) and **Best Trade** (symbol watchlist + Get Best Prediction → top 3 cards). Implementation is in progress (see [docs/PLAN.md](docs/PLAN.md) §7 changelog). See [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md) and [docs/PLAN.md](docs/PLAN.md).
 
 - **Scope and roadmap:** [docs/PLAN.md](docs/PLAN.md)
 - **Tabs + Best Trade:** [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md) — Predictions | Best Trade, watchlist, top 3

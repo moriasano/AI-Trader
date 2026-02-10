@@ -98,3 +98,35 @@ export async function refresh(): Promise<{ ok: boolean; resolved: number; unreso
 export async function backfill(): Promise<{ ok: boolean; backfilled: number; errors: [number, string, string][] }> {
   return apiJson("/backfill", { method: "POST" })
 }
+
+// ---------------------------------------------------------------------------
+// Best Trade (watchlist + best prediction)
+// ---------------------------------------------------------------------------
+
+export async function getWatchlist(): Promise<{ symbols: string[] }> {
+  return apiJson("/watchlist")
+}
+
+export async function addWatchlistSymbol(symbol: string): Promise<{ ok: boolean; symbol: string }> {
+  return apiJson("/watchlist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ symbol: symbol.trim().toUpperCase() }),
+  })
+}
+
+export async function removeWatchlistSymbol(symbol: string): Promise<void> {
+  await apiJson<{ ok?: boolean }>(`/watchlist/${encodeURIComponent(symbol)}`, { method: "DELETE" })
+}
+
+export async function getBestPredictionLatest(): Promise<import("./types").BestTradeLatest> {
+  return apiJson("/best-prediction/latest")
+}
+
+export async function postBestPrediction(horizon: string): Promise<{ rows: import("./types").DisplayRow[]; symbol_names: Record<string, string> }> {
+  return apiJson("/best-prediction", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ horizon }),
+  })
+}

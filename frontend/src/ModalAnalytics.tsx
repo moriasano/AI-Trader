@@ -52,6 +52,28 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
         {loading && <p>Loading…</p>}
         {!loading && data && !error && (
           <>
+            {data.accuracy_best_trade && (
+              <>
+                <h3 className="analytics-subheader">Best Trade only</h3>
+                <div className="analytics-grid" style={{ marginBottom: "1rem" }}>
+                  <div className="analytics-metric">
+                    <div className="value">
+                      {data.accuracy_best_trade.total_resolved > 0
+                        ? `${data.accuracy_best_trade.accuracy_pct}%`
+                        : "—"}
+                    </div>
+                    <div className="label">Accuracy (Best Trade)</div>
+                    <div className="label" style={{ fontSize: "0.8em" }}>
+                      {data.accuracy_best_trade.total_resolved > 0
+                        ? `${data.accuracy_best_trade.correct}/${data.accuracy_best_trade.total_resolved} resolved`
+                        : "—"}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <h3 className="analytics-subheader">All predictions</h3>
             <div className="analytics-grid">
               <div className="analytics-metric">
                 <div className="value">{data.active_count}</div>

@@ -36,9 +36,10 @@ HORIZON_DAYS = {
 }
 
 # SELECT column list for tracked_predictions (shared by list_tracked, list_archived, get_tracked).
+# source: 'manual' | 'best_trade' (set at insert; used for Best Trade dashboard and Analytics filter).
 _TRACKED_PREDICTIONS_SELECT = (
     "id, symbol, recommendation, confidence, created_at, end_date, horizon, "
-    "resolved_at, outcome, features_json, feature_set_version, archived, archived_at"
+    "resolved_at, outcome, features_json, feature_set_version, archived, archived_at, source"
 )
 
 
@@ -100,12 +101,31 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         "ALTER TABLE tracked_predictions ADD COLUMN archived_at TEXT",
         "ALTER TABLE prediction_snapshots ADD COLUMN features_json TEXT",
         "ALTER TABLE prediction_snapshots ADD COLUMN feature_set_version TEXT",
+        "ALTER TABLE tracked_predictions ADD COLUMN source TEXT DEFAULT 'manual'",
     ]:
         try:
             conn.execute(col_def)
             conn.commit()
         except sqlite3.OperationalError:
             pass
+
+    # Backfill source for existing rows (NULL -> 'manual' for backward compatibility).
+    try:
+        conn.execute(
+            "UPDATE tracked_predictions SET source = 'manual' WHERE source IS NULL"
+        )
+        conn.commit()
+    except sqlite3.OperationalError:
+        pass
+
+    # Symbol watchlist for Best Trade tab (tickers to scan for top 3).
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS symbol_watchlist (
+            symbol TEXT NOT NULL PRIMARY KEY,
+            created_at TEXT
+        );
+    """)
+    conn.commit()
 
 
 def ensure_db() -> None:
@@ -124,6 +144,7 @@ def add_tracked_prediction(
     horizon: str = "1mo",
     features_dict: Optional[dict] = None,
     feature_set_version: Optional[str] = None,
+    source: str = "manual",
 ) -> int:
     """
     Insert a prediction into the watchlist. Returns the new row id.
@@ -132,7 +153,10 @@ def add_tracked_prediction(
     horizon: e.g. "1mo"; used to compute end_date from created_at.
     features_dict: optional feature vector at creation (stored as JSON for logging/display).
     feature_set_version: optional version string for backtest/reproducibility.
+    source: "manual" (Create Prediction) or "best_trade" (Get Best Prediction). Default "manual" for backward compatibility.
     """
+    if source not in ("manual", "best_trade"):
+        source = "manual"
     now = datetime.utcnow()
     created_at = now.strftime("%Y-%m-%d")
     days = HORIZON_DAYS.get(horizon, 30)
@@ -146,8 +170,8 @@ def add_tracked_prediction(
         cur = conn.execute(
             """
             INSERT INTO tracked_predictions
-            (symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+            (symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived, source)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
             """,
             (
                 symbol.strip().upper(),
@@ -158,6 +182,7 @@ def add_tracked_prediction(
                 horizon,
                 features_json,
                 feature_set_version or None,
+                source,
             ),
         )
         conn.commit()
@@ -170,7 +195,7 @@ def list_tracked_predictions() -> List[dict]:
     """
     Return all active (non-archived) tracked predictions, newest first.
     Each row includes: id, symbol, recommendation, confidence, created_at, end_date, horizon,
-    resolved_at, outcome, features_json, feature_set_version, archived, archived_at.
+    resolved_at, outcome, features_json, feature_set_version, archived, archived_at, source.
     Does not compute days_remaining or updated prediction; caller can derive those.
     """
     conn = get_connection()
@@ -330,18 +355,29 @@ def list_predictions_past_due_unresolved() -> List[dict]:
         conn.close()
 
 
-def get_accuracy_stats() -> dict:
+def get_accuracy_stats(source: Optional[str] = None) -> dict:
     """
     Return accuracy stats from resolved predictions (for analytics).
-    Keys: total_resolved, correct, accuracy_pct, by_symbol, by_horizon.
-    by_symbol / by_horizon: { key: { "total": n, "correct": m, "pct": float } }.
+
+    Args:
+        source: If "best_trade", only include predictions with source='best_trade'.
+                If "manual", only include source='manual'. If None, include all (backward compatible).
+
+    Returns:
+        Dict with keys: total_resolved, correct, accuracy_pct, by_symbol, by_horizon.
+        by_symbol / by_horizon: { key: { "total": n, "correct": m, "pct": float } }.
     """
     conn = get_connection()
     try:
-        cur = conn.execute(
+        sql = (
             "SELECT symbol, horizon, outcome FROM tracked_predictions "
             "WHERE resolved_at IS NOT NULL AND outcome IS NOT NULL"
         )
+        params: tuple = ()
+        if source is not None:
+            sql += " AND source = ?"
+            params = (source,)
+        cur = conn.execute(sql, params)
         rows = cur.fetchall()
     finally:
         conn.close()
@@ -368,6 +404,95 @@ def get_accuracy_stats() -> dict:
         "by_symbol": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_symbol.items()},
         "by_horizon": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_horizon.items()},
     }
+
+
+# ---------------------------------------------------------------------------
+# Symbol watchlist (Best Trade tab)
+# ---------------------------------------------------------------------------
+
+
+def list_watchlist_symbols() -> List[str]:
+    """Return all symbols in the Best Trade watchlist, in no particular order."""
+    conn = get_connection()
+    try:
+        cur = conn.execute("SELECT symbol FROM symbol_watchlist ORDER BY symbol")
+        return [row[0] for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def add_watchlist_symbol(symbol: str) -> None:
+    """Add a symbol to the watchlist. Normalizes to uppercase/stripped. Raises if duplicate."""
+    sym = (symbol or "").strip().upper()
+    if not sym:
+        raise ValueError("Symbol is empty")
+    conn = get_connection()
+    try:
+        conn.execute(
+            "INSERT INTO symbol_watchlist (symbol, created_at) VALUES (?, ?)",
+            (sym, datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        raise ValueError(f"Symbol {sym} is already in the watchlist")
+    finally:
+        conn.close()
+
+
+def remove_watchlist_symbol(symbol: str) -> bool:
+    """Remove a symbol from the watchlist. Returns True if a row was deleted."""
+    sym = (symbol or "").strip().upper()
+    conn = get_connection()
+    try:
+        cur = conn.execute("DELETE FROM symbol_watchlist WHERE symbol = ?", (sym,))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def has_best_trade_run_today() -> bool:
+    """True if any prediction with source='best_trade' was created today (UTC). Used for 1 run/day limit."""
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "SELECT 1 FROM tracked_predictions WHERE source = 'best_trade' AND date(created_at) = ? LIMIT 1",
+            (today,),
+        )
+        return cur.fetchone() is not None
+    finally:
+        conn.close()
+
+
+def get_last_best_trade_predictions(limit: int = 3) -> List[dict]:
+    """
+    Return the most recent best_trade predictions (by created_at DESC), up to limit, in confidence order.
+    Within the latest run, predictions were inserted highest-confidence first, so id ASC gives 1st, 2nd, 3rd.
+    Used to show the "Today's Best Trades" 3 cards on the Best Trade tab. Same row shape as list_tracked_predictions.
+    """
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            f"SELECT {_TRACKED_PREDICTIONS_SELECT} FROM tracked_predictions "
+            "WHERE source = 'best_trade' ORDER BY created_at DESC, id ASC LIMIT ?",
+            (limit,),
+        )
+        return [dict(row) for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def count_best_trade_predictions() -> int:
+    """Total count of predictions with source='best_trade' (active + archived). For dashboard."""
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "SELECT COUNT(*) FROM tracked_predictions WHERE source = 'best_trade'"
+        )
+        return cur.fetchone()[0]
+    finally:
+        conn.close()
 
 
 def get_prediction_snapshots_by_day(prediction_id: int) -> List[dict]:

@@ -14,11 +14,15 @@ from ai_trader.db import (
     add_tracked_prediction,
     add_prediction_snapshot,
     get_prediction_snapshots_by_day,
+    get_tracked_prediction,
+    has_best_trade_run_today,
     list_tracked_predictions,
     list_predictions_past_due_unresolved,
+    list_watchlist_symbols,
     resolve_prediction,
 )
 from ai_trader.model import get_prediction, get_prediction_as_of
+from ai_trader.ui.table import build_prediction_display_rows
 from ai_trader.model.labels import UP_THRESHOLD
 
 # Minimum cached rows to avoid refetch before prediction (≈1 year of trading days)
@@ -90,6 +94,7 @@ def create_prediction(
             horizon=horizon,
             features_dict=result.get("features"),
             feature_set_version=result.get("feature_set_version"),
+            source="manual",
         )
         return {
             "success": True,
@@ -100,6 +105,99 @@ def create_prediction(
         "success": False,
         "message": f"Not enough data for {symbol}. Need at least 1 year of history.",
         "result": None,
+    }
+
+
+def get_best_predictions(
+    horizon: str = "1mo",
+    top_n: int = 3,
+    status_callback: Optional[Callable[[str], None]] = None,
+) -> Dict[str, Any]:
+    """
+    Run predictions for all watchlist symbols, take top_n by confidence, add them to
+    tracked_predictions with source='best_trade', and return display rows for the UI.
+
+    Enforces 1 run per day (UTC): if any best_trade prediction was created today, returns error.
+
+    Returns:
+        - success: bool
+        - message: str (error or success message)
+        - rows: list of display row dicts (same shape as build_prediction_display_rows) on success
+        - symbol_names: not set here; API layer can attach from get_symbol_names
+    """
+    if has_best_trade_run_today():
+        return {
+            "success": False,
+            "message": "You can only run Get Best Prediction once per day.",
+            "rows": [],
+        }
+
+    symbols = list_watchlist_symbols()
+    if not symbols:
+        return {
+            "success": False,
+            "message": "Watchlist is empty. Add symbols to the watchlist first.",
+            "rows": [],
+        }
+
+    def report(msg: str) -> None:
+        if status_callback:
+            status_callback(msg)
+
+    # Run prediction for each symbol (ensure data, then get_prediction); skip failures.
+    results: List[Dict[str, Any]] = []  # [{symbol, confidence, direction, ...}, ...]
+    for sym in symbols:
+        cached = get_cached_prices(sym)
+        if cached is None or cached.empty or len(cached) < MIN_CACHED_DAYS:
+            report(f"Fetching data for {sym}…")
+            df = fetch_historic_prices(sym, period="2y")
+            if df is None or df.empty:
+                continue
+            cache_prices(sym, df)
+        result = get_prediction(sym, horizon=horizon, status_callback=report)
+        if result:
+            results.append({
+                "symbol": sym,
+                "confidence": result["confidence"],
+                "direction": result["direction"],
+                "features": result.get("features"),
+                "feature_set_version": result.get("feature_set_version"),
+            })
+
+    if not results:
+        return {
+            "success": False,
+            "message": "No predictions could be run for watchlist symbols (insufficient data or model failed).",
+            "rows": [],
+        }
+
+    # Sort by confidence descending, take top_n
+    results.sort(key=lambda x: float(x["confidence"]), reverse=True)
+    top = results[:top_n]
+
+    # Add each to DB with source='best_trade' and collect ids
+    ids_added: List[int] = []
+    for r in top:
+        pid = add_tracked_prediction(
+            r["symbol"],
+            r["direction"],
+            r["confidence"],
+            horizon=horizon,
+            features_dict=r.get("features"),
+            feature_set_version=r.get("feature_set_version"),
+            source="best_trade",
+        )
+        ids_added.append(pid)
+
+    # Build display rows for the 3 we just added (same shape as API list_predictions_display)
+    preds = [get_tracked_prediction(pid) for pid in ids_added]
+    preds = [p for p in preds if p is not None]
+    rows = build_prediction_display_rows(preds) if preds else []
+
+    return {
+        "success": True,
+        "message": f"Added top {len(rows)} predictions to your watchlist.",
+        "rows": rows,
     }
 
 

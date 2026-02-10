@@ -1,4 +1,4 @@
-/** Create Prediction form (outlined section): ticker, timeframe, Get Prediction. Success/error via onNotify (toast). */
+/** Manually Create Prediction form (narrow floating section): ticker, timeframe, Predict. Success/error via onNotify (toast). */
 import { useState, useEffect } from "react"
 import type { HorizonOption } from "./types"
 import { createPrediction, getHorizons } from "./api"
@@ -56,7 +56,7 @@ export function CreatePrediction({ onCreated, onNotify }: CreatePredictionProps)
 
   return (
     <section className="create-section">
-      <h2 style={{ width: "100%", textAlign: "center", margin: "0 0 0.5rem 0", fontSize: "1.1em" }}>Create Prediction</h2>
+      <h2 style={{ width: "100%", textAlign: "center", margin: "0 0 0.5rem 0", fontSize: "1.1em" }}>Manually Create Prediction</h2>
       <form onSubmit={handleSubmit} className="create-inner">
         <TickerInput
           value={ticker}
@@ -76,8 +76,8 @@ export function CreatePrediction({ onCreated, onNotify }: CreatePredictionProps)
             ))}
           </select>
         </div>
-        <button type="submit" className="primary" disabled={loading} data-tooltip="Get prediction for the entered ticker and timeframe">
-          {loading ? "…" : "Get Prediction"}
+        <button type="submit" className="primary" disabled={loading} data-tooltip="Predict for entered ticker and timeframe">
+          {loading ? "…" : "Predict"}
         </button>
       </form>
     </section>

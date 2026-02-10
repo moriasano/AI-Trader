@@ -37,9 +37,10 @@
   color: #fff;
 }
 
-/* Create Prediction: outlined box (ticker + timeframe + Get Prediction) */
+/* Create Prediction: narrow floating box centered (Manually Create Prediction) */
 .create-section {
-  margin-bottom: 2rem;
+  margin: 0 auto 1rem;
+  max-width: fit-content;
   padding: 1.25rem;
   border: 1px solid #dee2e6;
   border-radius: 12px;
@@ -69,6 +70,95 @@
   border-radius: 12px;
   background: #fff;
 }
+/* Today's Best Trades: center the cards in the section */
+.best-trade-cards-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+}
+
+/* ExpandableSection: reusable collapsible block */
+.expandable-section {
+  margin-top: 0.5rem;
+}
+.expandable-section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.4rem 0;
+  font: inherit;
+  text-align: left;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #212529;
+}
+.expandable-section-header:hover {
+  color: #0d6efd;
+}
+.expandable-section-header--static {
+  cursor: default;
+}
+.expandable-section-header--static:hover {
+  color: inherit;
+}
+.expandable-section-chevron {
+  font-size: 0.75rem;
+  color: #6c757d;
+  flex-shrink: 0;
+}
+.expandable-section-title {
+  font-weight: 600;
+}
+.expandable-section-summary {
+  font-size: 0.9em;
+  color: #6c757d;
+  font-weight: normal;
+}
+.expandable-section-body {
+  margin-top: 0.5rem;
+}
+
+/* Watchlist table (vertically stacked rows) */
+.watchlist-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+.watchlist-table th,
+.watchlist-table td {
+  padding: 0.4rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+.watchlist-table th {
+  font-weight: 600;
+  color: #495057;
+}
+.watchlist-table td:last-child {
+  text-align: right;
+  width: 2.5rem;
+}
+.watchlist-table button {
+  padding: 0.2rem 0.4rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* Accessibility: hide visually, keep for screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* Ticker autocomplete: input + suggestions dropdown below */
 .ticker-autocomplete {
@@ -89,7 +179,7 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   max-height: 240px;
   overflow-y: auto;
-  z-index: 100;
+  z-index: 10001; /* above tooltips (z-index 10000) so suggestions aren't covered */
 }
 .ticker-suggestion {
   padding: 0.4rem 0.75rem;

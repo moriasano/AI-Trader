@@ -12,6 +12,7 @@ import type { DisplayRow, HorizonOption } from "./types"
 import type { ToastType } from "./Toast"
 import { PredictionCard } from "./PredictionCard"
 import { TickerInput } from "./TickerInput"
+import { ExpandableSection } from "./ExpandableSection"
 
 interface BestTradeTabProps {
   onRefetchPredictions: () => void
@@ -179,19 +180,20 @@ export function BestTradeTab({
         {watchlist.length === 0 && <p style={{ fontSize: "0.85em", color: "#6c757d", marginTop: "0.25rem" }}>Add symbols to the watchlist first.</p>}
       </section>
 
-      {/* 3. Latest Run */}
+      {/* 3. Today's Best Trades */}
       <section className="best-trade-section best-trade-cards">
-        <h2 style={{ fontSize: "1em", marginBottom: "0.5rem" }}>Latest Run</h2>
+        <h2 style={{ fontSize: "1em", marginBottom: "0.5rem" }}>Today's Best Trades</h2>
         {bestRows.length === 0 && !loadingLatest && <p style={{ color: "#6c757d" }}>No run yet. Click Get Best Prediction above.</p>}
         {bestRows.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
-            {bestRows.map((row) => (
+          <div className="best-trade-cards-inner">
+            {bestRows.map((row, index) => (
               <PredictionCard
                 key={row.id}
                 row={row}
-                onAdvanced={onAdvanced}
-                onArchive={handleArchive}
-                onRemove={onRemove}
+                showUpdated={false}
+                showActions={false}
+                rank={index + 1}
+                initialLabel="Prediction"
               />
             ))}
           </div>
@@ -215,16 +217,32 @@ export function BestTradeTab({
           </button>
         </form>
         {watchlist.length > 0 ? (
-          <ul style={{ listStyle: "none", padding: 0, marginTop: "0.5rem", display: "flex", flexWrap: "wrap", gap: "0.25rem" }}>
-            {watchlist.map((sym) => (
-              <li key={sym} style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                <span>{sym}</span>
-                <button type="button" onClick={() => handleRemoveFromWatchlist(sym)} aria-label={`Remove ${sym}`}>
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ExpandableSection
+            title="Symbols"
+            summary={watchlist.length === 1 ? "1 symbol" : `${watchlist.length} symbols`}
+            defaultExpanded={false}
+          >
+            <table className="watchlist-table" aria-label="Watchlist symbols">
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th scope="col"><span className="visually-hidden">Remove</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {watchlist.map((sym) => (
+                  <tr key={sym}>
+                    <td>{sym}</td>
+                    <td>
+                      <button type="button" onClick={() => handleRemoveFromWatchlist(sym)} aria-label={`Remove ${sym}`}>
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ExpandableSection>
         ) : (
           <p style={{ fontSize: "0.9em", color: "#6c757d", marginTop: "0.5rem" }}>No symbols. Add some to run Get Best Prediction.</p>
         )}

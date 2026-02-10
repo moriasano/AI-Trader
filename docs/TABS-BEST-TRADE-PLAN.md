@@ -40,12 +40,12 @@ Single reference for: (1) two-tab layout — **Predictions** (default) and **Bes
 
 ### Page layout (order)
 
-Section order (top to bottom): **Performance** → **Get Best** → **Latest Run** → **Watchlist**. Each section is in a bubble-style box (same as Create Prediction: `border-radius: 12px`, border, padding). Structure remains easy to change (component order in `BestTradeTab.tsx`).
+Section order (top to bottom): **Performance** → **Get Best** → **Today's Best Trades** → **Watchlist**. Each section is in a bubble-style box (same as Create Prediction: `border-radius: 12px`, border, padding). Structure remains easy to change (component order in `BestTradeTab.tsx`).
 
 - **Performance:** Dashboard (suggestions count, % right, raw counts in small text; Best Trade–sourced only).
 - **Get Best:** Timeframe dropdown + Get Best Prediction button; hint to add symbols to watchlist first if empty.
-- **Latest Run:** Top 3 cards from latest run (reuse `PredictionCard`).
-- **Watchlist:** Shared **TickerInput** (autocomplete) + Add button; list of symbols with remove; hint when empty.
+- **Today's Best Trades:** Top 3 cards from latest run (API returns in **confidence order**: 1st = highest confidence), **centered** in section; **simplified** `PredictionCard`: rank badge **1st / 2nd / 3rd** (replaces pending −), label **"Prediction"** (not "Initial"); no Updated bubble; no action buttons—use Predictions tab for Advanced/Archive/Remove).
+- **Watchlist:** Shared **TickerInput** (autocomplete) + Add button; symbols in an **expandable table** (vertically stacked rows, **collapsed by default**); remove per row. Hint when empty.
 
 ### Performance dashboard
 
@@ -78,7 +78,7 @@ Section order (top to bottom): **Performance** → **Get Best** → **Latest Run
 ### Best Trade cards (3)
 
 - Show exactly **3 cards** on this tab — the result of the **latest** “Get Best Prediction” run. Re-running replaces these 3 with the new top 3.
-- **TODO:** Reuse `PredictionCard` (or same component) so styling and actions (Advanced, Archive, Remove) stay consistent. Data comes from the best-prediction API response (same display row shape as `GET /api/predictions`).
+- **Done:** Reuse `PredictionCard` with **simplified mode**: `showUpdated={false}` (Initial only), `showActions={false}` (no Advanced/Archive/Remove). Users go to the **Predictions** tab for those actions. Same card styling and data shape.
 
 ---
 
@@ -98,8 +98,9 @@ Section order (top to bottom): **Performance** → **Get Best** → **Latest Run
 ## Reuse (no new patterns)
 
 - **Ticker input** — Shared **`TickerInput`** component (`frontend/src/TickerInput.tsx`): Predictions-style autocomplete (dropdown below input, focus/blur, debounced search). Used by Create Prediction and by Best Trade watchlist (add symbol).
+- **ExpandableSection** — Reusable **`ExpandableSection`** (`frontend/src/ExpandableSection.tsx`): collapsible block with title, optional summary (e.g. "3 symbols"), chevron; default collapsed. Used for Best Trade watchlist table.
+- **PredictionCard** — Same card component; optional **`showUpdated`**, **`showActions`**, **`rank`** (1–3 → "1st"/"2nd"/"3rd" badge), **`initialLabel`** (default "Initial"; use "Prediction" for Best Trade). Best Trade Today's Best Trades: `showUpdated={false}`, `showActions={false}`, `rank={1|2|3}`, `initialLabel="Prediction"`. Predictions tab uses full card with actions.
 - **Timeframe options** — Same as Create Prediction (1w, 2w, 1mo, 2mo, 3mo); use `GET /api/horizons` or existing config.
-- **PredictionCard** — Same card component for the 3 best-trade cards (same actions: Advanced, Archive, Remove).
 - **Toasts** — Use `notify()` for success/error (e.g. “Added to watchlist”, “Get Best Prediction failed”, “Watchlist is empty”).
 
 ---
@@ -123,13 +124,15 @@ Section order (top to bottom): **Performance** → **Get Best** → **Latest Run
 | Path | Purpose |
 |------|--------|
 | `frontend/src/App.tsx` | Tab bar (Predictions \| Best Trade); render current page vs Best Trade page. |
-| `frontend/src/BestTradeTab.tsx` | Best Trade tab: Performance, Get Best, Latest Run, Watchlist (bubble sections). |
+| `frontend/src/BestTradeTab.tsx` | Best Trade tab: Performance, Get Best, Today's Best Trades (centered simplified cards), Watchlist (expandable table). |
 | `frontend/src/TickerInput.tsx` | Shared ticker input with autocomplete (Create Prediction + Best Trade watchlist). |
-| `frontend/src/App.css` | `.best-trade-section` for bubble borders; `.best-trade-tab` gap. |
+| `frontend/src/ExpandableSection.tsx` | Reusable expandable/collapsible section (watchlist table wrapper). |
+| `frontend/src/PredictionCard.tsx` | Card with optional `showUpdated` / `showActions` for simplified Best Trade view. |
+| `frontend/src/App.css` | `.best-trade-section`, `.expandable-section`, `.watchlist-table`, `.visually-hidden`. |
 | `api/main.py` | New routes: watchlist CRUD, POST best-prediction. |
 | `ai_trader/db.py` | New table and helpers for symbol watchlist. |
 | `ai_trader/app_logic.py` | Optional: `get_best_predictions(horizon, top_n=3)` or equivalent that uses watchlist + get_prediction + add. |
 
 ---
 
-*Last updated: 2025-02-10 (Best Trade UI: shared TickerInput, bubble sections, section order Performance → Get Best → Latest Run → Watchlist.)*
+*Last updated: 2025-02-10 (Predictions: Manually Create Prediction narrow box, Predict button; Best Trade: Today's Best Trades, 1st/2nd/3rd rank, "Prediction" label, centered cards.)*

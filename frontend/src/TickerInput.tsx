@@ -88,6 +88,7 @@ export function TickerInput({
         aria-expanded={showSuggestions && hasQuery && (suggestions.length > 0 || loadingSuggestions)}
         aria-controls={listboxId}
         id={id}
+        autoComplete="off"
       />
       {showSuggestions && hasQuery && (
         <ul
