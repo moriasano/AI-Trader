@@ -1,6 +1,6 @@
 # Scripts
 
-Helper scripts for development and testing. Run from the **project root**. For self-improving context see [docs/HANDOFF-SELF-IMPROVING.md](../docs/HANDOFF-SELF-IMPROVING.md).
+Helper scripts for development and testing. Run from the **project root**. For self-improving context see [docs/HANDOFF-SELF-IMPROVING.md](../docs/HANDOFF-SELF-IMPROVING.md). For tabs and Best Trade (watchlist, Get Best Prediction) see [docs/TABS-BEST-TRADE-PLAN.md](../docs/TABS-BEST-TRADE-PLAN.md).
 
 ## test_self_improving_backend.py
 

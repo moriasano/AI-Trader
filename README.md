@@ -4,7 +4,10 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 
 **Goal (for contributors and agents):** Improve the quality of those suggestions over time. The system is designed to (1) monitor every prediction vs outcome and store accuracy historically, (2) use that history as a feature for the model so it can self-improve, and (3) later scan the options chain and surface the most promising ideas—and eventually rank by opportunity size so suggestions stay relevant to your portfolio. All of this is local and non-custodial; no order execution.
 
+The app will have **two tabs**: **Predictions** (current flow — manual add + all prediction cards) and **Best Trade** (symbol watchlist + Get Best Prediction → top 3 cards). See [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md) and [docs/PLAN.md](docs/PLAN.md).
+
 - **Scope and roadmap:** [docs/PLAN.md](docs/PLAN.md)
+- **Tabs + Best Trade:** [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md) — Predictions | Best Trade, watchlist, top 3
 - **UI:** [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md) — layout, cards/table, key files
 - **ML / prediction:** [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md) — model, features, tuning
 - **Self-improving:** [docs/HANDOFF-SELF-IMPROVING.md](docs/HANDOFF-SELF-IMPROVING.md) — archive/log, resolve, accuracy-as-feature
@@ -69,7 +72,7 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 | `ai_trader/app_logic.py` | Business logic: refresh_watchlist_cache, create_prediction, refresh_data_for_symbols |
 | `ai_trader/ui/` | Display helpers: formatting (date range, bubble CSS), build_prediction_display_rows for table |
 | `ai_trader/symbols.py` | Ticker autocomplete (suggestions after 1 character in Create Prediction) |
-| `docs/` | PLAN.md, HANDOFF-UI.md, HANDOFF-CARD-DISPLAY.md, HANDOFF-ML.md, HANDOFF-SELF-IMPROVING.md, PHASE-C-PLAN.md, REACT-MIGRATION-PLAN.md |
+| `docs/` | PLAN.md, TABS-BEST-TRADE-PLAN.md, HANDOFF-UI.md, HANDOFF-CARD-DISPLAY.md, HANDOFF-ML.md, HANDOFF-SELF-IMPROVING.md, PHASE-C-PLAN.md, REACT-MIGRATION-PLAN.md |
 | `tests/` | Unit tests (data, DB, model) |
 
 **Local DB:** `ai_trader_local.db` is created next to the project when you first fetch data. It’s **gitignored** so you can keep it locally without committing.

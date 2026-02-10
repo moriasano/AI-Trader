@@ -1,6 +1,6 @@
 # AI Trader — Self-improving handoff
 
-**When to use this doc:** When working on archive/log, resolve, accuracy-as-feature, or the self-improving pipeline. For UI layout see [HANDOFF-UI.md](HANDOFF-UI.md); for model/features see [HANDOFF-ML.md](HANDOFF-ML.md); for scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md).
+**When to use this doc:** When working on archive/log, resolve, accuracy-as-feature, or the self-improving pipeline. For UI layout see [HANDOFF-UI.md](HANDOFF-UI.md); for model/features see [HANDOFF-ML.md](HANDOFF-ML.md); for scope see [PLAN.md](PLAN.md); for tabs and Best Trade see [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md); for run instructions see [README.md](../README.md).
 
 ---
 
@@ -9,7 +9,7 @@
 **Date:** 2025-02-09  
 **Next focus:** Phase D — hook resolved/accuracy data into the model (accuracy as features). See **Remaining work** below.
 
-**Current state:** App runs via **React** (`npm run dev`, open http://localhost:5173) or **Streamlit** (`streamlit run app.py`) for debugging. Create prediction, cards/table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived**, **Analytics** (modal). Phases A + B + C done: features at creation/refresh, Archive/Log, **resolve past-due** (options-style), Result ✓/✗ in table and Log, Analytics modal (counts, distribution, accuracy). **TODO — Self-improvement:** Resolved outcomes and accuracy stats are computed and shown in Analytics but **not yet wired into training or prediction**. Phase D (accuracy module + accuracy as features in the model) must be implemented later to complete the feedback loop.
+**Current state:** App runs via **React** (`npm run dev`, open http://localhost:5173) or **Streamlit** (`streamlit run app.py`) for debugging. Create prediction, cards/table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived**, **Analytics** (modal). Phases A + B + C done: features at creation/refresh, Archive/Log, **resolve past-due** (options-style), Result ✓/✗ in table and Log, Analytics modal (counts, distribution, accuracy). **TODO — Self-improvement:** Resolved outcomes and accuracy stats are computed and shown in Analytics but **not yet wired into training or prediction**. Phase D (accuracy module + accuracy as features in the model) must be implemented later to complete the feedback loop. Predictions created via **Get Best Prediction** (Best Trade tab) are normal tracked predictions — same resolve/archive/accuracy behavior; no special handling.
 
 **Quick commands:**
 ```bash

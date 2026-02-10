@@ -1,18 +1,18 @@
 # AI Trader — UI handoff
 
-**When to use this doc:** UI work or onboarding. For full scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md). For ML see [HANDOFF-ML.md](HANDOFF-ML.md). For archive/log and self-improving pipeline see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). For the card-based predictions layout see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
+**When to use this doc:** UI work or onboarding. For full scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md). For ML see [HANDOFF-ML.md](HANDOFF-ML.md). For archive/log and self-improving pipeline see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). For the card-based predictions layout see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). For tabs and Best Trade see [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md).
 
 ---
 
 ## Checkpoint
 
-**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **React app** is implemented with card display (see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md)); run with `npm run dev`, open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging. **Ticker autocomplete** is done (suggestions after 1 character). Next (UI): options guidance. Then model optimization (see HANDOFF-ML.md).
+**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **React app** is implemented with card display (see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md)); run with `npm run dev`, open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging. **Ticker autocomplete** is done (suggestions after 1 character). **Next (UI):** Tabs + Best Trade (Predictions | Best Trade, symbol watchlist in DB, Get Best Prediction → top 3, 3 cards on Best Trade tab). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit equivalent planned as follow-up. Then options guidance; then model optimization (see HANDOFF-ML.md).
 
 ---
 
 ## What's built
 
-**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). Four sections: Header; **Create Prediction** (outlined box: ticker input with autocomplete—suggestions appear after typing 1 character—timeframe + Get Prediction); **Predictions as cards** (row per ticker, label = full company name + (SYMBOL); 240px cards, per-row horizontal scroll—scrollbar only on row hover; each card: status circle top-right (pending −, correct ✓ green, wrong ✗ red), days left, symbol+horizon, date range, Initial/Updated bubbles, Result when present, actions 📊 📦 🗑️); Footer (Expand all / Collapse all, View Archived, Analytics, Refresh, Backfill). Modals: Advanced, Log, Analytics (each with × close in header row). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
+**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). The current single-page layout will become **Tab 1 (Predictions)** when tabs are added; **Tab 2 (Best Trade)** is planned (see [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md)). Today: four sections — Header; **Create Prediction** (outlined box: ticker input with autocomplete—suggestions appear after typing 1 character—timeframe + Get Prediction); **Predictions as cards** (row per ticker, label = full company name + (SYMBOL); 240px cards, per-row horizontal scroll—scrollbar only on row hover; each card: status circle top-right (pending −, correct ✓ green, wrong ✗ red), days left, symbol+horizon, date range, Initial/Updated bubbles, Result when present, actions 📊 📦 🗑️); Footer (Expand all / Collapse all, View Archived, Analytics, Refresh, Backfill). Modals: Advanced, Log, Analytics (each with × close in header row). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
 
 **Legacy UI: Streamlit** (`app.py`, run with `streamlit run app.py`). Same four sections; predictions are shown as a **table in expanders** (not cards).  
 1. **Header** — Title "AI Trader".  
@@ -71,7 +71,7 @@ When doing UI or backend work:
 
 ## Remaining work
 
-1. **Best Trade section (future):** Add a **Best Trade** section that will eventually become the home: select best trade from a set list of symbols (scan), run predictions, rank, show top pick(s). See [PLAN.md](PLAN.md) §5.1. Card layout is the watchlist view; Best Trade may sit alongside.
+1. **Tabs + Best Trade (TODO):** Implement two tabs: **Tab 1 = Predictions** (default; current flow unchanged), **Tab 2 = Best Trade** (future home). Best Trade tab: symbol watchlist in **DB** (new table + API: list/add/remove symbols); Add to Watchlist (reuse ticker input); display watchlist; **Get Best Prediction** (timeframe → **top 3** by confidence); show **3 cards** on that tab (latest run only); each run adds those 3 to tracked_predictions so they appear on the Predictions tab. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent tabs/Best Trade planned as follow-up.
 2. **Ticker input** — **Done.** Text box with validation (empty, too long, invalid chars). **Autocomplete:** suggestions appear in a dropdown below the input after typing at least one character; powered by `GET /api/symbols/search` and `search_symbols()` in [ai_trader/symbols.py](../ai_trader/symbols.py). User can still type any symbol.
 3. **Options guidance** — High-level text (+ maybe suggested expiry).
 4. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).

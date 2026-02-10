@@ -30,7 +30,9 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Dynamic ticker input** | Single field with autocomplete: suggestions appear after typing 1 character (React Create Prediction; GET /api/symbols/search). | **Done** |
 | **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
 | **Self-improving (Phases A+B+C)** | Features at creation/refresh, Advanced shows them; archive/log; **Phase C done:** resolve past-due, ✓/✗ in table and Log, accuracy in Analytics. Phase D (accuracy as model feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial (D pending) |
-| **Best Trade** | Section that shows the single best options trade right now (or top picks), chosen from a set list of symbols. Intended to become the home / primary view. See §5.1. | Planned |
+| **Tabs** | React app will have two tabs: **Predictions** (default) = current flow; **Best Trade** (future home) = symbol watchlist + Get Best Prediction → top 3 cards. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Planned |
+| **Symbol watchlist** | DB-backed list of ticker symbols on the Best Trade tab. User adds/removes via ticker input (reuse existing). Separate from tracked_predictions. | Planned |
+| **Best Trade** | Tab 2: watchlist (DB) + Get Best Prediction (timeframe → top 3 by confidence). Each run adds 3 predictions to the list; Best Trade tab shows those 3 cards (latest run only). Intended to become the home. See §5.1 and [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Planned |
 
 ---
 
@@ -76,7 +78,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 [Data layer]        ← Yahoo Finance (yfinance) → local cache/DB (price_cache)
 [ML / prediction]   ← Features from history → model(s) → put/call + confidence
 [Tracking]         ← tracked_predictions (watchlist) + prediction_snapshots (confidence over time)
-[UI]               ← React (frontend/) + API (api/main.py) primary; Streamlit (app.py) legacy/debug.
+[UI]               ← React (frontend/) + API (api/main.py) primary; two tabs (Predictions | Best Trade); Best Trade uses symbol watchlist (DB) + best-prediction endpoint (top 3). Streamlit (app.py) legacy/debug; tabs/Best Trade planned as follow-up.
 ```
 
 - All components run **locally**.
@@ -104,18 +106,19 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Notification / messaging** — React: toast system (`notify()`); all success/error via toasts. See HANDOFF-UI.md § Notifications.
 
 **Next**
-1. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-2. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
-3. **Non-blocking refresh with per-row progress (TODO)** — Spinner or progress per row when refreshing many predictions so long runs don't freeze the UI.
+1. **Tabs + Best Trade (TODO)** — React: two tabs **Predictions** | **Best Trade** (default = Predictions). Best Trade tab: symbol watchlist in DB (new table + API), Add to Watchlist (reuse ticker input), display watchlist, Get Best Prediction (timeframe → top 3), show 3 cards (latest run only); each run adds 3 to tracked_predictions so they appear on Predictions tab. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent tabs/Best Trade planned as follow-up.
+2. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+3. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
+4. **Non-blocking refresh with per-row progress (TODO)** — Spinner or progress per row when refreshing many predictions so long runs don't freeze the UI.
 
 **After that: model optimization**
-4. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)).
+5. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)).
 
 ---
 
 ### 5.1 Future / later (notes only)
 
-- **Best Trade section (TODO):** At some point we want to add a **Best Trade** section that will eventually become the home. It works by selecting the best trade from among a **set list of symbols** (configurable or fixed). Run predictions across that list, rank by confidence (and later optionally by opportunity size), and show the top pick(s). This covers the “scan” part. The section can start as a dedicated block and later become the main landing view.
+- **Best Trade tab (TODO):** The **Best Trade** tab will eventually become the default home. It uses a **symbol watchlist** (DB) and **Get Best Prediction** (timeframe → top 3 by confidence); each run adds 3 predictions and shows 3 cards on that tab (latest run only). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent flow planned as follow-up.
 - **Train model with live news (TODO):** Use live news to train the prediction model. Even a single number (e.g. good press / bad press as a percent) as an extra feature would help. Way later; keep in mind.
 - **Use predictions-over-time to improve accuracy (TODO):** See [docs/HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md): resolve past-due, then accuracy module + optional accuracy features in model. We want two principles: (1) **use only past info** — when feeding accuracy into the model, use only resolutions that have already happened by that date (point-in-time; no future outcomes). (2) **actually learn from each outcome** — use each resolved prediction (stored features + actual outcome) as extra training examples so the model learns from individual right/wrong results, not just aggregate accuracy.
 - **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a "good/bad publicity" score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
@@ -131,7 +134,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 **Requirement:** Every component, feature, and non-trivial module must be **well documented**. This helps future agents (and you) understand what is happening and how pieces connect.
 
 - **Code:** Docstrings for modules, classes, and public functions (what they do, main args, return value). Inline comments for non-obvious logic.
-- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-CARD-DISPLAY.md (card layout for predictions), docs/HANDOFF-ML.md (ML), docs/HANDOFF-SELF-IMPROVING.md (archive/log, resolve, accuracy-as-feature); use them to avoid duplicating detail in README or PLAN.
+- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-CARD-DISPLAY.md (card layout for predictions), docs/HANDOFF-ML.md (ML), docs/HANDOFF-SELF-IMPROVING.md (archive/log, resolve, accuracy-as-feature), docs/TABS-BEST-TRADE-PLAN.md (tabs, symbol watchlist, Get Best Prediction); use them to avoid duplicating detail in README or PLAN.
 - **Features:** When adding a feature, document it briefly (e.g. in README or a `docs/` file): what it does, how it fits in, and how to use it from the UI.
 - **Living plan:** When scope or decisions change, update docs/PLAN.md and the changelog (§7).
 
@@ -177,17 +180,19 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-09 | **React card styling:** HANDOFF-CARD-DISPLAY and HANDOFF-UI updated with current card design — days left, symbol+horizon, date range; Initial (white fill, blue outline/text) and Updated (green/red/white/gray) bubbles centered with labels left; Result only when present; 240px cards; Remove button not red. Key files table in HANDOFF-CARD-DISPLAY updated. |
 | 2025-02-09 | **Doc audit:** Phase C and React migration marked complete across all docs. PLAN §2 Self-improving = Phases A+B+C done, D pending. §5 Next reorganized: Done (card display, prediction tracking, accuracy stats, dropdowns, toasts) vs Next (ticker autocomplete, options guidance, layout, non-blocking refresh, model optimization). §5.1: removed obsolete Resolution/Accuracy stats TODOs. HANDOFF-SELF-IMPROVING: Phase C Done; remaining work table updated. PHASE-C-PLAN, README, HANDOFF-ML, REACT-MIGRATION aligned. |
 | 2025-02-09 | **Ticker autocomplete done.** React Create Prediction: suggestions dropdown below ticker input after typing ≥1 character; `GET /api/symbols/search` + `search_symbols()`. §2 Dynamic ticker input = Done; §5 Next updated; HANDOFF-UI, REACT-MIGRATION-PLAN updated. |
+| 2025-02-09 | **Tabs + Best Trade plan.** Tab 1 = **Predictions** (default), Tab 2 = **Best Trade** (future home). Symbol watchlist in DB; Get Best Prediction → top 3; 3 cards on Best Trade tab (latest run only); each run adds 3 to predictions list. New [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md); §2 features (Tabs, Symbol watchlist, Best Trade), §4 architecture, §5 Next, §5.1, §6 docs; all handoffs and README updated. Streamlit equivalent documented as follow-up. |
 
 ---
 
 ## 8. How to use this plan
 
 - **Before building a feature:** Check docs/PLAN.md for current scope and decisions.
+- **When building tabs or Best Trade:** Use docs/TABS-BEST-TRADE-PLAN.md for TODOs (watchlist DB, API, top 3, 3 cards, Streamlit follow-up).
 - **When something is decided:** Update the relevant section and add a short line to §7 (changelog).
 - **When in doubt:** Prefer asking in chat and then updating the plan with the answer.
-- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI see docs/HANDOFF-UI.md; for card display see docs/HANDOFF-CARD-DISPLAY.md; for ML see docs/HANDOFF-ML.md; for self-improving (archive, resolve, accuracy) see docs/HANDOFF-SELF-IMPROVING.md.
+- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI see docs/HANDOFF-UI.md; for card display see docs/HANDOFF-CARD-DISPLAY.md; for ML see docs/HANDOFF-ML.md; for self-improving (archive, resolve, accuracy) see docs/HANDOFF-SELF-IMPROVING.md; for tabs and Best Trade see docs/TABS-BEST-TRADE-PLAN.md.
 - **Resuming work:** See docs/HANDOFF-SELF-IMPROVING.md § Checkpoint for current state and §7 Remaining work.
 
 ---
 
-*Last updated: 2025-02-09 (doc audit: Phase C / React complete; Next vs Done aligned)*
+*Last updated: 2025-02-09 (Tabs + Best Trade plan; Predictions | Best Trade; top 3, watchlist in DB; all docs updated)*

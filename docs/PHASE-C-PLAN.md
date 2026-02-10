@@ -6,6 +6,8 @@
 
 **Reference:** [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) §2, §7 items 2–5.
 
+**Later work:** Tabs and Best Trade (symbol watchlist in DB, Get Best Prediction → top 3, 3 cards on Best Trade tab) are planned separately. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Phase C remains done.
+
 ---
 
 ## 1. Breakdown (what to build)

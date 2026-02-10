@@ -41,11 +41,12 @@
 
 From [PLAN.md](PLAN.md) §5 and §5.1:
 
-1. **Model optimization (main)** — Improve accuracy: try more/different features, tune hyperparameters (depth, n_estimators), or change model type. Use resolved outcomes (Phase C done; see Analytics) to evaluate.
-2. **Default training window 1 year** — Done: `MIN_TRAINING_DAYS` = 252; app_logic and messaging use 1 year.
-3. **Multiple horizons** — Done: 1w, 2w, 1mo, 2mo, 3mo in labels/train/predict and UI dropdown. Optional: per-horizon threshold or more horizons.
-4. **Use predictions-over-time for accuracy** — Phase C done (resolve, ✓/✗, accuracy in UI). Next: accuracy module and optional accuracy features in the model (Phase D). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
-5. **Live news / sentiment (later)** — Add a single "good/bad press" style feature (e.g. percent) as extra model input; no commitment to source yet.
+1. **Get Best Prediction (TODO):** The Best Trade tab will call `get_prediction(symbol, horizon)` for each symbol in the symbol watchlist, then take the **top 3 by confidence** and add 3 tracked predictions. No change to model or features; same `get_prediction()` entry point. New endpoint (e.g. `POST /api/best-prediction`) will orchestrate this. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md).
+2. **Model optimization (main)** — Improve accuracy: try more/different features, tune hyperparameters (depth, n_estimators), or change model type. Use resolved outcomes (Phase C done; see Analytics) to evaluate.
+3. **Default training window 1 year** — Done: `MIN_TRAINING_DAYS` = 252; app_logic and messaging use 1 year.
+4. **Multiple horizons** — Done: 1w, 2w, 1mo, 2mo, 3mo in labels/train/predict and UI dropdown. Optional: per-horizon threshold or more horizons.
+5. **Use predictions-over-time for accuracy** — Phase C done (resolve, ✓/✗, accuracy in UI). Next: accuracy module and optional accuracy features in the model (Phase D). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
+6. **Live news / sentiment (later)** — Add a single "good/bad press" style feature (e.g. percent) as extra model input; no commitment to source yet.
 
 ---
 

@@ -4,6 +4,8 @@
 
 **Scope (done):** React + TypeScript front-end and REST API; single-command launch; card layout from [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
 
+**Next (TODO):** Tabs — Tab 1 = **Predictions** (current app, default), Tab 2 = **Best Trade** (symbol watchlist in DB, Get Best Prediction → top 3, 3 cards). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit equivalent planned as follow-up.
+
 ---
 
 ## Decisions (summary)

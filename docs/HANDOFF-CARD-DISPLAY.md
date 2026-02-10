@@ -69,7 +69,7 @@
 
 ## Relationship to other features
 
-- **Best Trade (future):** This card layout is the **predictions / watchlist view**. It may later sit alongside or below a Best Trade section when that becomes the home. Do not assume this is the only main content; design so the card section can coexist with a future Best Trade block.
+- **Best Trade (future):** This card layout is used on **both** tabs. **Tab 1 (Predictions)** shows all prediction cards. **Tab 2 (Best Trade)** shows **3 cards** (the latest run's top 3 by confidence; same `PredictionCard` component). Those 3 predictions are also in the shared list, so they appear on the Predictions tab. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Do not assume the card section is the only main content; design so it can coexist with the Best Trade tab.
 
 ---
 
