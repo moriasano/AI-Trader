@@ -14,7 +14,7 @@
 | **C2** | **When resolution runs** | **App start and Refresh only.** Check “do we need to resolve?” by date: find rows with `end_date < today` and `resolved_at IS NULL`; run resolution for those. No “Resolve all” button. |
 | **C3** | **Missing price data** | If we can’t get start or end close (e.g. symbol delisted, data gap), leave unresolved. Show a **small inline message** (error case, low-key so it’s not annoying), e.g. “Could not resolve 2 predictions (insufficient price data).” |
 | **C4** | **Completed mark in table** | Rows where `resolved_at` is set OR `end_date` has passed get a “completed” indicator (e.g. badge or column). |
-| **C5** | **✓ / ✗ in table and Log** | For resolved rows only: show ✓ (correct) or ✗ (wrong) based on `outcome`. Same in View Archived / Log modal. |
+| **C5** | **✓ / ✗ in table and Log** | For resolved rows only: show ✓ (correct) or ✗ (wrong) based on `outcome`. Same in View Archived / Log modal. If the predictions UI is cards (see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md)), fill the card’s Result slot (currently a placeholder) with ✓/✗. |
 | **C6** | **DB** | `tracked_predictions` already has `resolved_at`, `outcome`. Add `resolve_prediction(prediction_id, outcome, resolved_at)` and `list_predictions_past_due_unresolved()` for “end_date < today AND resolved_at IS NULL”. |
 
 ---
@@ -38,7 +38,7 @@
    - **App start and Refresh only.** Call `resolve_past_due_predictions()` from the same place that loads the table or runs Refresh: (a) list unresolved past-due (`end_date < today`, `resolved_at IS NULL`), (b) for each, compute outcome and call `resolve_prediction(...)`, or collect for the inline message if unresolvable. No "Resolve all" button.
 
 4. **UI**  
-   - **Table:** Add a column or badge for “Completed” (resolved or end_date passed). For resolved rows, show ✓ (outcome=1) or ✗ (outcome=0).  
+   - **Table (or cards):** Add a column or badge for “Completed” (resolved or end_date passed). For resolved rows, show ✓ (outcome=1) or ✗ (outcome=0). If the main predictions view is cards ([HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md)), the card already has a Result placeholder — Phase C fills it with ✓/✗.  
    - **Log (View Archived):** Same ✓/✗ for archived resolved predictions.  
    - **Missing-data message:** Small **inline** line/section only (e.g. “2 predictions could not be resolved (insufficient price data).”) — error case, keep it low-key.
 

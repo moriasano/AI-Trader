@@ -69,8 +69,8 @@ python scripts/test_self_improving_backend.py
 |---|------------|--------|--------|
 | 1 | Store features at each refresh (with each snapshot) | A | **Done.** prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot persists them. |
 | 2 | Resolve past-due predictions | C | end_date passed → compute actual return by end date (options-style), same threshold; set outcome, resolved_at. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md). |
-| 3 | Mark completed in table | C | Show "completed" mark on row when resolved or end_date passed. |
-| 4 | Show accurate/not (✓/✗) on resolved | C | In table and Log. |
+| 3 | Mark completed in table | C | Show "completed" mark on row when resolved or end_date passed. If UI is cards, card has Result placeholder — Phase C fills with ✓/✗. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). |
+| 4 | Show accurate/not (✓/✗) on resolved | C | In table (or card Result slot) and Log. |
 | 5 | Handle missing price data at resolution | C | Notify user; leave unresolved. |
 | 6 | Accuracy module | D | get_accuracy_for_symbol, get_accuracy_for_symbol_horizon, get_accuracy_global from DB. |
 | 7 | Past accuracy as model features | D | Add accuracy_* to feature set; wire into build_features, get_prediction, train_model. |

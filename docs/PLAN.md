@@ -20,7 +20,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 | Feature | Description | Status |
 |--------|-------------|--------|
-| **Predictions table** | Tracked predictions (symbol + timeframe on one line, date range below as 2/6/26 to 2/13/26; initial/updated; icon actions Advanced | Archive | Remove). Get prediction auto-adds; View = modal with chart, OHLC, confidence-over-time. | **Done** |
+| **Predictions table** | Tracked predictions (symbol + timeframe on one line, date range below as 2/6/26 to 2/13/26; initial/updated; icon actions Advanced | Archive | Remove). Get prediction auto-adds; View = modal with chart, OHLC, confidence-over-time. Card display (row of cards per ticker, per-row scroll) in progress — see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). | **Done** (cards in progress) |
 | **Data** | Fetch historic prices (Yahoo Finance); store/cache locally; refresh on startup and via Refresh button. | **Done** |
 | **Predictions** | Per-symbol put/call + confidence (1-month horizon); Get prediction fetches if needed then adds to table. | **Done** |
 | **Confidence over time** | Recalculations stored in prediction_snapshots; daily avg as line chart in View modal. | **Done** |
@@ -96,18 +96,19 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - Predictions table (ticker, Timeframe, Get prediction; table: symbol + timeframe + short date range, icon actions 📊 Advanced | 📦 Archive | 🗑️ Remove, Updated bubble). View modal: chart, OHLC, confidence-over-time, features at prediction time. Footer: View Archived + Refresh (centered). Archive/View Archived with confirmations. See [HANDOFF-UI.md](HANDOFF-UI.md) and [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 
 **Next**
-1. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).
-2. **Prediction tracking** — At end date, compare outcome to prediction; compute right/wrong; show indicator in UI.
-3. **Accuracy stats (TODO)** — Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.
-4. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-5. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer with Refresh centered.
-6. **Expiration duration dropdown** — Done. Create Prediction has Timeframe dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months); horizon stored in DB and shown in table.
-7. **Default training window 1 year** — Done. MIN_TRAINING_DAYS=252; app_logic MIN_CACHED_DAYS and messaging updated.
-8. **Non-blocking refresh with per-row progress (TODO)** — When refreshing many predictions (or with 1-year training), don't block the whole page. Render the page first, then show a spinner or progress bar on each row while that row's prediction is updating (so long runs don't freeze the UI).
-9. **Notification popup cleanup (TODO)** — Success/error messages (e.g. after Get prediction) should appear as a popup on top of the page content, not inline in the middle of the layout, so they don't shift or move the page content.
+1. **Card display** — Row of cards per ticker; per-row horizontal scroll; fixed card size; order by days until prediction (sooner first); Result placeholder for Phase C ✓/✗; default all rows expanded; desktop-optimized. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). When done, predictions section becomes cards; Best Trade may sit alongside later.
+2. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).
+3. **Prediction tracking** — At end date, compare outcome to prediction; compute right/wrong; show indicator in UI.
+4. **Accuracy stats (TODO)** — Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.
+5. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+6. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer with Refresh centered.
+7. **Expiration duration dropdown** — Done. Create Prediction has Timeframe dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months); horizon stored in DB and shown in table.
+8. **Default training window 1 year** — Done. MIN_TRAINING_DAYS=252; app_logic MIN_CACHED_DAYS and messaging updated.
+9. **Non-blocking refresh with per-row progress (TODO)** — When refreshing many predictions (or with 1-year training), don't block the whole page. Render the page first, then show a spinner or progress bar on each row while that row's prediction is updating (so long runs don't freeze the UI).
+10. **Notification popup cleanup (TODO)** — Success/error messages (e.g. after Get prediction) should appear as a popup on top of the page content, not inline in the middle of the layout, so they don't shift or move the page content.
 
 **After that: model optimization**
-10. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
+11. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
 
 ---
 
@@ -131,7 +132,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 **Requirement:** Every component, feature, and non-trivial module must be **well documented**. This helps future agents (and you) understand what is happening and how pieces connect.
 
 - **Code:** Docstrings for modules, classes, and public functions (what they do, main args, return value). Inline comments for non-obvious logic.
-- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-ML.md (ML), docs/HANDOFF-SELF-IMPROVING.md (archive/log, resolve, accuracy-as-feature); use them to avoid duplicating detail in README or PLAN.
+- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-CARD-DISPLAY.md (card layout for predictions), docs/HANDOFF-ML.md (ML), docs/HANDOFF-SELF-IMPROVING.md (archive/log, resolve, accuracy-as-feature); use them to avoid duplicating detail in README or PLAN.
 - **Features:** When adding a feature, document it briefly (e.g. in README or a `docs/` file): what it does, how it fits in, and how to use it from the UI.
 - **Living plan:** When scope or decisions change, update docs/PLAN.md and the changelog (§7).
 
@@ -170,6 +171,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **Doc cleanup:** CHECKPOINT merged into self-improving doc. SELF-IMPROVING-PLAN renamed to HANDOFF-SELF-IMPROVING.md (handoff format); CHECKPOINT.md removed. PLAN §2/§6/§8 and README/HANDOFF-UI/HANDOFF-ML updated; dedup and consistent handoff links. |
 | 2025-02-06 | **Self-improving principles:** Use only past info (point-in-time accuracy); actually learn from each outcome (resolved rows as training data). Added to §5.1 and to HANDOFF-SELF-IMPROVING.md as design principles and Phase D+ (remaining work #8–9). |
 | 2025-02-06 | **Best Trade section:** Added to §2 core features (Planned) and §5.1 Future: Best Trade section selects best trade from a set list of symbols (scan), will eventually become the home. HANDOFF-UI.md remaining work updated. |
+| 2025-02-09 | **Card display:** Added HANDOFF-CARD-DISPLAY.md; decisions: row of cards per ticker, order by days until prediction (sooner first), fixed card size / per-row scroll, Result placeholder for Phase C ✓/✗, desktop-optimized, Expand all kept for debugging, ticker collapse default expanded, Analytics/Log unchanged, Best Trade note. §2 Predictions table and §5 Next updated; HANDOFF-UI, PHASE-C-PLAN, HANDOFF-SELF-IMPROVING updated for card/Result. |
 
 ---
 
@@ -178,9 +180,9 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 - **Before building a feature:** Check docs/PLAN.md for current scope and decisions.
 - **When something is decided:** Update the relevant section and add a short line to §7 (changelog).
 - **When in doubt:** Prefer asking in chat and then updating the plan with the answer.
-- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI see docs/HANDOFF-UI.md; for ML see docs/HANDOFF-ML.md; for self-improving (archive, resolve, accuracy) see docs/HANDOFF-SELF-IMPROVING.md.
+- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI see docs/HANDOFF-UI.md; for card display see docs/HANDOFF-CARD-DISPLAY.md; for ML see docs/HANDOFF-ML.md; for self-improving (archive, resolve, accuracy) see docs/HANDOFF-SELF-IMPROVING.md.
 - **Resuming work:** See docs/HANDOFF-SELF-IMPROVING.md § Checkpoint for current state and §7 Remaining work.
 
 ---
 
-*Last updated: 2025-02-06 (self-improving principles: use only past info, learn from each outcome)*
+*Last updated: 2025-02-09 (card display handoff and doc updates)*
