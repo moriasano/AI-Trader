@@ -1,6 +1,5 @@
 """
 Common ticker symbols for UI autocomplete. User can still type any symbol; this list is for suggestions.
-Not yet wired in the Create Prediction form; kept for future dynamic ticker input (TODO).
 """
 
 import yfinance as yf

@@ -35,6 +35,45 @@
   flex-wrap: wrap;
 }
 
+/* Ticker autocomplete: input + suggestions dropdown below */
+.ticker-autocomplete {
+  position: relative;
+  display: inline-block;
+}
+.ticker-suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 100;
+}
+.ticker-suggestion {
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.ticker-suggestion:hover {
+  background: #f0f4f8;
+}
+.ticker-suggestion--loading,
+.ticker-suggestion--empty {
+  color: #6c757d;
+  cursor: default;
+}
+.ticker-suggestion--loading:hover,
+.ticker-suggestion--empty:hover {
+  background: transparent;
+}
+
 .footer {
   margin-top: 2rem;
   padding-top: 1rem;

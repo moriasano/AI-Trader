@@ -6,13 +6,13 @@
 
 ## Checkpoint
 
-**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **React app** is implemented with card display (see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md)); run with `npm run dev`, open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging. Next (UI): dynamic ticker input (TODO), options guidance. Then model optimization (see HANDOFF-ML.md).
+**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **React app** is implemented with card display (see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md)); run with `npm run dev`, open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging. **Ticker autocomplete** is done (suggestions after 1 character). Next (UI): options guidance. Then model optimization (see HANDOFF-ML.md).
 
 ---
 
 ## What's built
 
-**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). Four sections: Header; **Create Prediction** (outlined box: ticker + timeframe + Get Prediction); **Predictions as cards** (row per ticker, label = full company name + (SYMBOL); 240px cards, per-row horizontal scroll—scrollbar only on row hover; each card: status circle top-right (pending −, correct ✓ green, wrong ✗ red), days left, symbol+horizon, date range, Initial/Updated bubbles, Result when present, actions 📊 📦 🗑️); Footer (Expand all / Collapse all, View Archived, Analytics, Refresh, Backfill). Modals: Advanced, Log, Analytics (each with × close in header row). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
+**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). Four sections: Header; **Create Prediction** (outlined box: ticker input with autocomplete—suggestions appear after typing 1 character—timeframe + Get Prediction); **Predictions as cards** (row per ticker, label = full company name + (SYMBOL); 240px cards, per-row horizontal scroll—scrollbar only on row hover; each card: status circle top-right (pending −, correct ✓ green, wrong ✗ red), days left, symbol+horizon, date range, Initial/Updated bubbles, Result when present, actions 📊 📦 🗑️); Footer (Expand all / Collapse all, View Archived, Analytics, Refresh, Backfill). Modals: Advanced, Log, Analytics (each with × close in header row). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
 
 **Legacy UI: Streamlit** (`app.py`, run with `streamlit run app.py`). Same four sections; predictions are shown as a **table in expanders** (not cards).  
 1. **Header** — Title "AI Trader".  
@@ -72,7 +72,7 @@ When doing UI or backend work:
 ## Remaining work
 
 1. **Best Trade section (future):** Add a **Best Trade** section that will eventually become the home: select best trade from a set list of symbols (scan), run predictions, rank, show top pick(s). See [PLAN.md](PLAN.md) §5.1. Card layout is the watchlist view; Best Trade may sit alongside.
-2. **Ticker input** — Text box with validation (empty, too long, invalid chars). Backend returns errors for unknown symbols or no data. TODO: integrate `search_symbols()` for autocomplete (see [ai_trader/symbols.py](../ai_trader/symbols.py)).
+2. **Ticker input** — **Done.** Text box with validation (empty, too long, invalid chars). **Autocomplete:** suggestions appear in a dropdown below the input after typing at least one character; powered by `GET /api/symbols/search` and `search_symbols()` in [ai_trader/symbols.py](../ai_trader/symbols.py). User can still type any symbol.
 3. **Options guidance** — High-level text (+ maybe suggested expiry).
 4. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
 
@@ -90,4 +90,4 @@ When doing UI or backend work:
 | [ai_trader/db.py](../ai_trader/db.py) | SQLite: price_cache, tracked_predictions, prediction_snapshots; prediction and snapshot helpers. |
 | [ai_trader/model/predict.py](../ai_trader/model/predict.py) | get_prediction() — used by app; model details in [HANDOFF-ML.md](HANDOFF-ML.md). |
 | [ai_trader/data/](../ai_trader/data/) | fetch_historic_prices, get_cached_prices, cache_prices, ensure_db. |
-| [ai_trader/symbols.py](../ai_trader/symbols.py) | search_symbols(query, limit) for ticker suggestions (for future autocomplete). |
+| [ai_trader/symbols.py](../ai_trader/symbols.py) | search_symbols(query, limit) for ticker autocomplete; used by React Create Prediction via GET /api/symbols/search. |

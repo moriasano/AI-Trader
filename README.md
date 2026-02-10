@@ -68,7 +68,7 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 | `ai_trader/db.py` | Local SQLite (price_cache, tracked_predictions, prediction_snapshots); add/list/delete predictions, snapshots |
 | `ai_trader/app_logic.py` | Business logic: refresh_watchlist_cache, create_prediction, refresh_data_for_symbols |
 | `ai_trader/ui/` | Display helpers: formatting (date range, bubble CSS), build_prediction_display_rows for table |
-| `ai_trader/symbols.py` | Common tickers for UI autocomplete |
+| `ai_trader/symbols.py` | Ticker autocomplete (suggestions after 1 character in Create Prediction) |
 | `docs/` | PLAN.md, HANDOFF-UI.md, HANDOFF-CARD-DISPLAY.md, HANDOFF-ML.md, HANDOFF-SELF-IMPROVING.md, PHASE-C-PLAN.md, REACT-MIGRATION-PLAN.md |
 | `tests/` | Unit tests (data, DB, model) |
 

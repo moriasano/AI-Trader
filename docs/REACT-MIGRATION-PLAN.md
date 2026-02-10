@@ -59,6 +59,9 @@ All handlers call into existing `ai_trader` modules; no business logic in the AP
 
 - In `ai_trader/ui/table.py`: add to each row dict e.g. `horizon_label`, `date_range_short` (and keep `Prediction` for Streamlit if desired). API then returns these; React uses them for card header (horizon + date range).
 
+**Symbol search (autocomplete):**  
+`GET /api/symbols/search?q=&limit=` — returns `{ "symbols": ["AAPL", ...] }` via `search_symbols(q, limit)`; React Create Prediction shows suggestions after 1 character.
+
 **Horizon options:**  
 Expose `GET /api/horizons` or embed in a small config response (e.g. `[{"label":"1 week","value":"1w"}, ...]`) so the create-prediction form uses the same list as the backend.
 
@@ -102,7 +105,7 @@ If running `uvicorn` from npm is awkward (e.g. Windows), alternatives: a small P
 
 - **Single-page layout** matching current sections:
   1. Header (“AI Trader”).
-  2. Create prediction: ticker input, timeframe dropdown (from API horizons), “Get prediction” button.
+  2. Create prediction: ticker input with autocomplete (suggestions after typing 1+ character), timeframe dropdown (from API horizons), “Get prediction” button.
   3. Predictions: **card layout** (see below).
   4. Footer: View Archived, Analytics, Refresh, Backfill.
 

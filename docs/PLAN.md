@@ -27,7 +27,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Updated vs initial** | Green = more confident in *original* prediction; red = less confident or direction flipped. Score [-1,1] (PUT negative, CALL positive); always relative to original. | **Done** |
 | **Options guidance** | High-level: put vs call; maybe suggested expiry. Not super specific to start. | Planned |
 | **Prediction tracking** | At end date, compare outcome to prediction; show right/wrong (✓/✗) in table and Log. Phase C done. | **Done** |
-| **Dynamic ticker input** | Single field with integrated autocomplete (TODO in app.py). | TODO |
+| **Dynamic ticker input** | Single field with autocomplete: suggestions appear after typing 1 character (React Create Prediction; GET /api/symbols/search). | **Done** |
 | **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
 | **Self-improving (Phases A+B+C)** | Features at creation/refresh, Advanced shows them; archive/log; **Phase C done:** resolve past-due, ✓/✗ in table and Log, accuracy in Analytics. Phase D (accuracy as model feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial (D pending) |
 | **Best Trade** | Section that shows the single best options trade right now (or top picks), chosen from a set list of symbols. Intended to become the home / primary view. See §5.1. | Planned |
@@ -104,13 +104,12 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Notification / messaging** — React: toast system (`notify()`); all success/error via toasts. See HANDOFF-UI.md § Notifications.
 
 **Next**
-1. **Dynamic ticker input** — Single field with integrated autocomplete (TODO; e.g. `search_symbols()` in ai_trader/symbols.py).
-2. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-3. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
-4. **Non-blocking refresh with per-row progress (TODO)** — Spinner or progress per row when refreshing many predictions so long runs don't freeze the UI.
+1. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+2. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
+3. **Non-blocking refresh with per-row progress (TODO)** — Spinner or progress per row when refreshing many predictions so long runs don't freeze the UI.
 
 **After that: model optimization**
-5. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)).
+4. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)).
 
 ---
 
@@ -177,6 +176,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-09 | **Card display code reverted:** All card-display code removed from app.py and table.py; branch now has docs only. HANDOFF-CARD-DISPLAY.md kept as spec for implementing cards after React migration. PLAN/HANDOFF-UI updated to say card display is planned after React, not in progress. |
 | 2025-02-09 | **React card styling:** HANDOFF-CARD-DISPLAY and HANDOFF-UI updated with current card design — days left, symbol+horizon, date range; Initial (white fill, blue outline/text) and Updated (green/red/white/gray) bubbles centered with labels left; Result only when present; 240px cards; Remove button not red. Key files table in HANDOFF-CARD-DISPLAY updated. |
 | 2025-02-09 | **Doc audit:** Phase C and React migration marked complete across all docs. PLAN §2 Self-improving = Phases A+B+C done, D pending. §5 Next reorganized: Done (card display, prediction tracking, accuracy stats, dropdowns, toasts) vs Next (ticker autocomplete, options guidance, layout, non-blocking refresh, model optimization). §5.1: removed obsolete Resolution/Accuracy stats TODOs. HANDOFF-SELF-IMPROVING: Phase C Done; remaining work table updated. PHASE-C-PLAN, README, HANDOFF-ML, REACT-MIGRATION aligned. |
+| 2025-02-09 | **Ticker autocomplete done.** React Create Prediction: suggestions dropdown below ticker input after typing ≥1 character; `GET /api/symbols/search` + `search_symbols()`. §2 Dynamic ticker input = Done; §5 Next updated; HANDOFF-UI, REACT-MIGRATION-PLAN updated. |
 
 ---
 

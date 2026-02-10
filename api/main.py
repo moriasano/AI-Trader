@@ -32,6 +32,7 @@ from ai_trader.app_logic import (
     resolve_past_due_predictions,
     backfill_predictions_for_missing_days,
 )
+from ai_trader.symbols import search_symbols
 from ai_trader.ui.table import build_prediction_display_rows
 
 # Store startup result for optional status endpoint
@@ -86,6 +87,12 @@ class CreatePredictionRequest(BaseModel):
 def get_horizons():
     """Return horizon options for the create-prediction dropdown (from single source in db)."""
     return [{"label": label, "value": value} for label, value in HORIZON_OPTIONS]
+
+
+@app.get("/api/symbols/search")
+def get_symbol_search(q: str = "", limit: int = 15):
+    """Return ticker symbols matching the query for autocomplete. Empty q returns common symbols."""
+    return {"symbols": search_symbols(q or "", limit=min(limit, 25))}
 
 
 @app.api_route("/api/startup-status", methods=["GET", "HEAD"])

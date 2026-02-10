@@ -36,6 +36,13 @@ export async function getHorizons(): Promise<{ label: string; value: string }[]>
   return apiJson("/horizons")
 }
 
+export async function searchSymbols(query: string, limit = 15): Promise<{ symbols: string[] }> {
+  const params = new URLSearchParams()
+  if (query) params.set("q", query)
+  params.set("limit", String(limit))
+  return apiJson(`/symbols/search?${params}`)
+}
+
 export async function getStartupStatus(): Promise<{ db_path: string; resolved?: number; unresolvable?: number; message?: string }> {
   return apiJson("/startup-status")
 }
