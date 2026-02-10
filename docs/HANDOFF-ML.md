@@ -48,6 +48,8 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 5. **Use predictions-over-time for accuracy** — Phase C done (resolve, ✓/✗, accuracy in UI). Next: accuracy module and optional accuracy features in the model (Phase D). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 6. **Live news / sentiment (later)** — Add a single "good/bad press" style feature (e.g. percent) as extra model input; no commitment to source yet.
 
+**Strike / options chain (later)** — No preemptive work required. When we add strike (or options chain display): (1) Fetch chain (e.g. yfinance); optional suggested strike (e.g. ATM at creation). (2) **Store suggested strike (and optionally expiry) at creation time** on the prediction so we can later backtest "would this strike have been profitable?" and improve. Add optional column(s) to tracked_predictions when implementing; backfill NULL for existing rows. Model stays direction + confidence; strike can be rule-based (e.g. ATM) or a later extension. See [PLAN.md](PLAN.md) §5.1.
+
 ---
 
 ## Key files
