@@ -28,8 +28,7 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
 
     Returns:
         List of dicts with keys: id, symbol, Prediction (HTML), Days remaining,
-        Initial prediction, Updated prediction, Result (✓/✗/—/""), bubble_type, bubble_intensity,
-        horizon_label, date_range_short (for card header: horizon + date range without symbol).
+        Initial prediction, Updated prediction, Result (✓/✗/—/""), bubble_type, bubble_intensity.
     """
     rows = []
     today = datetime.utcnow().strftime("%Y-%m-%d")
@@ -129,8 +128,6 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             "Result": result_display,
             "bubble_type": bubble_type,
             "bubble_intensity": bubble_intensity,
-            "horizon_label": horizon_label,
-            "date_range_short": date_range_str,
         })
 
     return rows

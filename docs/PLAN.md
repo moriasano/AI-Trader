@@ -20,7 +20,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 | Feature | Description | Status |
 |--------|-------------|--------|
-| **Predictions table** | Tracked predictions (symbol + timeframe on one line, date range below as 2/6/26 to 2/13/26; initial/updated; icon actions Advanced | Archive | Remove). Get prediction auto-adds; View = modal with chart, OHLC, confidence-over-time. Card display (row of cards per ticker, per-row scroll) in progress — see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). | **Done** (cards in progress) |
+| **Predictions table** | Tracked predictions (symbol + timeframe on one line, date range below as 2/6/26 to 2/13/26; initial/updated; icon actions Advanced | Archive | Remove). Get prediction auto-adds; View = modal with chart, OHLC, confidence-over-time. Card display (row of cards per ticker) planned for after React — see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). | **Done** |
 | **Data** | Fetch historic prices (Yahoo Finance); store/cache locally; refresh on startup and via Refresh button. | **Done** |
 | **Predictions** | Per-symbol put/call + confidence (1-month horizon); Get prediction fetches if needed then adds to table. | **Done** |
 | **Confidence over time** | Recalculations stored in prediction_snapshots; daily avg as line chart in View modal. | **Done** |
@@ -43,7 +43,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Language:** Python (data, ML, Yahoo Finance).
 - **UI:** **Streamlit** for v1.
   - *What is Streamlit?* A Python library that turns scripts into web apps (run in browser at `localhost`). You write Python; it gives you widgets, charts, tabs. Very fast for dashboards and data apps; no separate React frontend or API layer to maintain. Good fit for vibe coding and iterating on ML + graphs.
-  - **Choice:** Use Streamlit so we can ship the best results quickly. We can add a React frontend later if we want more control over look/feel.
+  - **Choice:** Use Streamlit so we can ship the best results quickly.
+  - **Future transition:** We expect to move to **React** (or similar SPA) eventually for a more polished, product-grade UI. To make that migration easy, **keep backend logic and data access well encapsulated**: app.py (or a future API layer) should be a thin caller; business logic lives in ai_trader (app_logic, db, model, ui helpers). Prefer clear function APIs and structured return values so a future REST or local API can expose the same surface to a React frontend without rewrites.
 
 ### 3.2 Data & API
 
@@ -81,6 +82,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 - All components run **locally**.
 - No auth required for v1 (Streamlit = single Python app; no separate API for v1).
+- **React migration:** Plan for an eventual transition to a React (or similar) frontend for a more polished UI. Keep APIs in ai_trader clean and encapsulated so a future REST/local API can sit in front of the same logic with minimal changes.
 
 ---
 
@@ -96,7 +98,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - Predictions table (ticker, Timeframe, Get prediction; table: symbol + timeframe + short date range, icon actions 📊 Advanced | 📦 Archive | 🗑️ Remove, Updated bubble). View modal: chart, OHLC, confidence-over-time, features at prediction time. Footer: View Archived + Refresh (centered). Archive/View Archived with confirmations. See [HANDOFF-UI.md](HANDOFF-UI.md) and [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 
 **Next**
-1. **Card display** — Row of cards per ticker; per-row horizontal scroll; fixed card size; order by days until prediction (sooner first); Result placeholder for Phase C ✓/✗; default all rows expanded; desktop-optimized. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). When done, predictions section becomes cards; Best Trade may sit alongside later.
+1. **Card display (after React)** — Row of cards per ticker; per-row horizontal scroll; fixed card size; order by days until prediction (sooner first); Result from Phase C ✓/✗; default all rows expanded; desktop-optimized. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). Implement after React migration; predictions section becomes cards; Best Trade may sit alongside later.
 2. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).
 3. **Prediction tracking** — At end date, compare outcome to prediction; compute right/wrong; show indicator in UI.
 4. **Accuracy stats (TODO)** — Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.
@@ -172,6 +174,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-06 | **Self-improving principles:** Use only past info (point-in-time accuracy); actually learn from each outcome (resolved rows as training data). Added to §5.1 and to HANDOFF-SELF-IMPROVING.md as design principles and Phase D+ (remaining work #8–9). |
 | 2025-02-06 | **Best Trade section:** Added to §2 core features (Planned) and §5.1 Future: Best Trade section selects best trade from a set list of symbols (scan), will eventually become the home. HANDOFF-UI.md remaining work updated. |
 | 2025-02-09 | **Card display:** Added HANDOFF-CARD-DISPLAY.md; decisions: row of cards per ticker, order by days until prediction (sooner first), fixed card size / per-row scroll, Result placeholder for Phase C ✓/✗, desktop-optimized, Expand all kept for debugging, ticker collapse default expanded, Analytics/Log unchanged, Best Trade note. §2 Predictions table and §5 Next updated; HANDOFF-UI, PHASE-C-PLAN, HANDOFF-SELF-IMPROVING updated for card/Result. |
+| 2025-02-09 | **Future React migration:** Documented that we plan to transition to React for a more polished UI. §3.1 and §4: keep APIs encapsulated (thin app/API layer, logic in ai_trader) for easy migration. HANDOFF-UI: new "Future: React migration" section with same guidance. |
+| 2025-02-09 | **Card display code reverted:** All card-display code removed from app.py and table.py; branch now has docs only. HANDOFF-CARD-DISPLAY.md kept as spec for implementing cards after React migration. PLAN/HANDOFF-UI updated to say card display is planned after React, not in progress. |
 
 ---
 

@@ -1,6 +1,6 @@
 # AI Trader — Card display handoff
 
-**When to use this doc:** Implementing or updating the card-based predictions UI. For general UI and data see [HANDOFF-UI.md](HANDOFF-UI.md). For run instructions see [README.md](../README.md).
+**When to use this doc:** When implementing the card-based predictions UI (e.g. after the React migration). This is the spec only; there is no card-display code in the repo yet. For general UI and data see [HANDOFF-UI.md](HANDOFF-UI.md). For run instructions see [README.md](../README.md).
 
 ---
 
