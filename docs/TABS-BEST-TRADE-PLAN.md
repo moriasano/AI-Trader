@@ -4,6 +4,14 @@
 
 ---
 
+## Implementation status (2025-02-10)
+
+**Backend: done.** DB: `source` column (migration + backfill), `add_tracked_prediction(source=)` default `manual`, `get_accuracy_stats(source=...)`; symbol_watchlist table + list/add/remove, `has_best_trade_run_today()`, `get_last_best_trade_predictions()`, `count_best_trade_predictions()`. App logic: `create_prediction` sets `source='manual'`; `get_best_predictions(horizon)`. API: GET/POST/DELETE `/api/watchlist`, POST `/api/best-prediction`, GET `/api/best-prediction/latest` (rows + dashboard), GET `/api/analytics` returns `accuracy_best_trade` and `accuracy_all`. **Backward compatible:** Streamlit and existing callers work unchanged.
+
+**Frontend: in place (shared TickerInput, bubble sections, order: Performance → Get Best → Latest Run → Watchlist).** Tab bar (Predictions | Best Trade), default tab Predictions. Best Trade tab: performance dashboard (total suggestions, % right, raw counts), watchlist (input + add, list with remove), Get Best Prediction (timeframe + button), latest run’s 3 cards (reuse `PredictionCard`). Analytics modal: “Best Trade only” block when `accuracy_best_trade` present, then “All predictions.” UI/UX fine-tuning is follow-up (e.g. in another agent).
+
+---
+
 ## Purpose
 
 Single reference for: (1) two-tab layout — **Predictions** (default) and **Best Trade** (future home); (2) **symbol watchlist** (DB-backed list of tickers on the Best Trade tab); (3) **Get Best Prediction** (timeframe → top 3 by confidence, add 3 to tracked predictions, show 3 cards on Best Trade tab). Predictions created from Best Trade appear on the Predictions tab as well.
@@ -15,7 +23,7 @@ Single reference for: (1) two-tab layout — **Predictions** (default) and **Bes
 | Tab | Label | Default | Content |
 |-----|--------|---------|---------|
 | **Tab 1** | Predictions | Yes (for now) | Current single-page app: Create Prediction (manual ticker + timeframe), full PredictionCards list, Footer (Expand/Collapse, View Archived, Analytics, Refresh, Backfill). **No dashboards on page;** all metrics live in **Analytics** modal (Best Trade–only summary + All predictions). |
-| **Tab 2** | Best Trade | No (future home) | **Performance dashboard at top** (suggestions count, % right, raw counts in small text; Best Trade–sourced only). Then **Predict section** (Add to Watchlist, Get Best Prediction, 3 cards). Layout structured so order can change later. |
+| **Tab 2** | Best Trade | No (future home) | **Performance** → **Get Best** → **Latest Run** → **Watchlist** (each in a bubble section). Shared TickerInput for watchlist add. |
 
 - **Shared data:** All predictions live in `tracked_predictions`; each row has **source** (`best_trade` | `manual`) so we can filter. Best Trade tab shows only the **latest run’s top 3**; Predictions tab shows **all** (including those 3 and any from previous runs).
 
@@ -24,7 +32,7 @@ Single reference for: (1) two-tab layout — **Predictions** (default) and **Bes
 ## Tab 1 — Predictions
 
 - Unchanged from current app: Header, Create Prediction (ticker + timeframe + Get Prediction), PredictionCards (all predictions), Footer.
-- **TODO:** Wrap current root content in a tab panel; ensure this tab is the **default active** tab on load.
+- **Done:** Current root content is in a tab panel; Predictions is the **default active** tab on load.
 
 ---
 
@@ -32,8 +40,12 @@ Single reference for: (1) two-tab layout — **Predictions** (default) and **Bes
 
 ### Page layout (order)
 
-- **Top:** Performance dashboard (suggestions count, % right, raw counts in small text; metrics are **Best Trade–sourced only**). Structure the page so this order is easy to change later (e.g. config or component order).
-- **Below:** Predict section (Add to Watchlist, display watchlist, Get Best Prediction button + timeframe, then 3 cards).
+Section order (top to bottom): **Performance** → **Get Best** → **Latest Run** → **Watchlist**. Each section is in a bubble-style box (same as Create Prediction: `border-radius: 12px`, border, padding). Structure remains easy to change (component order in `BestTradeTab.tsx`).
+
+- **Performance:** Dashboard (suggestions count, % right, raw counts in small text; Best Trade–sourced only).
+- **Get Best:** Timeframe dropdown + Get Best Prediction button; hint to add symbols to watchlist first if empty.
+- **Latest Run:** Top 3 cards from latest run (reuse `PredictionCard`).
+- **Watchlist:** Shared **TickerInput** (autocomplete) + Add button; list of symbols with remove; hint when empty.
 
 ### Performance dashboard
 
@@ -70,22 +82,22 @@ Single reference for: (1) two-tab layout — **Predictions** (default) and **Bes
 
 ---
 
-## Backend summary (planned)
+## Backend summary
 
-| Item | Description |
-|------|-------------|
-| **Source field** | Add `source` to `tracked_predictions`: `'best_trade'` \| `'manual'`. Set when adding: Best Trade flow → `best_trade`; Create Prediction (Predictions tab) → `manual`. Existing rows: treat as `manual` or backfill. Used for dashboard (Best Trade–only) and Analytics (filter + All). |
-| **Symbol watchlist table** | New DB table for ticker symbols (Best Trade tab only). Persists across restarts. |
-| **Watchlist API** | List, add, remove symbols. |
-| **Get Best Prediction** | Input: horizon. Check 1 run per day (e.g. any `tracked_predictions` with source=best_trade and created_at today → reject with message). Run predictions for all watchlist symbols; take top 3 by confidence; add 3 to `tracked_predictions` with **source=best_trade**; return 3 display rows. |
-| **Best Trade dashboard / Analytics** | API for Best Trade–only accuracy stats (count suggestions, resolved, correct, %; or extend get_accuracy_stats with optional source filter). Analytics modal: show Best Trade–only block (same style, smaller) + All predictions block; percent prominent, raw counts in small text. |
-| **Reuse** | `get_prediction`, `add_tracked_prediction` (add source param), `build_prediction_display_rows`, horizon options from db. |
+| Item | Description | Status |
+|------|-------------|--------|
+| **Source field** | `source` on `tracked_predictions`: `'best_trade'` \| `'manual'`. Set at insert; existing rows backfilled to `manual`. | Done |
+| **Symbol watchlist table** | `symbol_watchlist` (symbol, created_at). list_watchlist_symbols, add_watchlist_symbol, remove_watchlist_symbol. | Done |
+| **Watchlist API** | GET/POST/DELETE `/api/watchlist`. Validate symbol on add; 400 if invalid/duplicate. | Done |
+| **Get Best Prediction** | POST `/api/best-prediction` { horizon }. 1 run/day (UTC); run predictions for watchlist, top 3 by confidence, add with source=best_trade; return rows + symbol_names. GET `/api/best-prediction/latest` = last 3 + dashboard (total, correct, wrong, pending, accuracy_pct). | Done |
+| **Best Trade dashboard / Analytics** | get_accuracy_stats(source='best_trade'); analytics response includes accuracy_best_trade and accuracy_all. | Done |
+| **Streamlit** | No code changes. create_prediction and add_tracked_prediction use default source=manual; Streamlit remains usable as-is. Best Trade tab in Streamlit is follow-up. | Backward compatible |
 
 ---
 
 ## Reuse (no new patterns)
 
-- **Ticker input** — Same component as Create Prediction (with autocomplete). Used to add to symbol watchlist.
+- **Ticker input** — Shared **`TickerInput`** component (`frontend/src/TickerInput.tsx`): Predictions-style autocomplete (dropdown below input, focus/blur, debounced search). Used by Create Prediction and by Best Trade watchlist (add symbol).
 - **Timeframe options** — Same as Create Prediction (1w, 2w, 1mo, 2mo, 3mo); use `GET /api/horizons` or existing config.
 - **PredictionCard** — Same card component for the 3 best-trade cards (same actions: Advanced, Archive, Remove).
 - **Toasts** — Use `notify()` for success/error (e.g. “Added to watchlist”, “Get Best Prediction failed”, “Watchlist is empty”).
@@ -111,11 +123,13 @@ Single reference for: (1) two-tab layout — **Predictions** (default) and **Bes
 | Path | Purpose |
 |------|--------|
 | `frontend/src/App.tsx` | Tab bar (Predictions \| Best Trade); render current page vs Best Trade page. |
-| `frontend/src/` | New or shared components: Best Trade tab content (watchlist UI, Get Best Prediction button, 3 cards). |
+| `frontend/src/BestTradeTab.tsx` | Best Trade tab: Performance, Get Best, Latest Run, Watchlist (bubble sections). |
+| `frontend/src/TickerInput.tsx` | Shared ticker input with autocomplete (Create Prediction + Best Trade watchlist). |
+| `frontend/src/App.css` | `.best-trade-section` for bubble borders; `.best-trade-tab` gap. |
 | `api/main.py` | New routes: watchlist CRUD, POST best-prediction. |
 | `ai_trader/db.py` | New table and helpers for symbol watchlist. |
 | `ai_trader/app_logic.py` | Optional: `get_best_predictions(horizon, top_n=3)` or equivalent that uses watchlist + get_prediction + add. |
 
 ---
 
-*Last updated: 2025-02-09 (Performance dashboard at top, 1 run/day, source field, Analytics Best Trade + All; layout easy to change).*
+*Last updated: 2025-02-10 (Best Trade UI: shared TickerInput, bubble sections, section order Performance → Get Best → Latest Run → Watchlist.)*

@@ -6,13 +6,13 @@
 
 ## Checkpoint
 
-**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **React app** is implemented with card display (see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md)); run with `npm run dev`, open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging. **Ticker autocomplete** is done (suggestions after 1 character). **Next (UI):** Tabs + Best Trade: Best Trade tab with **performance dashboard at top** (suggestions count, % right, raw counts; Best Trade–only), then Predict section; **1 run per day** for Get Best Prediction (toast if exceeded); **source** on predictions (`best_trade` | `manual`); **Analytics** modal holds Best Trade–only summary (smaller, same style) + All predictions metrics. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit equivalent planned as follow-up. Then options guidance; then model optimization (see HANDOFF-ML.md).
+**Build order:** UI enhancement is done. Phase C (resolve past-due, ✓/✗ in table and Log) is done. **React app** is implemented with card display (see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md)); run with `npm run dev`, open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging; **backend is backward compatible** — no Streamlit code changes were required for Best Trade (create_prediction uses source=manual by default). **Best Trade backend + frontend done (2025-02-10):** Watchlist and best-prediction API; React has two tabs (Predictions \| Best Trade). Best Trade tab: section order Performance → Get Best → Latest Run → Watchlist, each in a bubble-style section; shared **TickerInput** (Create Prediction–style autocomplete) for watchlist add; Analytics modal has Best Trade–only block + All. Streamlit Best Trade tab is follow-up. Then options guidance; then model optimization (see HANDOFF-ML.md).
 
 ---
 
 ## What's built
 
-**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). The current single-page layout will become **Tab 1 (Predictions)** when tabs are added; **Tab 2 (Best Trade)** is planned (see [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md)). Today: four sections — Header; **Create Prediction** (outlined box: ticker input with autocomplete—suggestions appear after typing 1 character—timeframe + Get Prediction); **Predictions as cards** (row per ticker, label = full company name + (SYMBOL); 240px cards, per-row horizontal scroll—scrollbar only on row hover; each card: status circle top-right (pending −, correct ✓ green, wrong ✗ red), days left, symbol+horizon, date range, Initial/Updated bubbles, Result when present, actions 📊 📦 🗑️); Footer (Expand all / Collapse all, View Archived, Analytics, Refresh, Backfill). Modals: Advanced, Log, Analytics (each with × close in header row). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
+**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). **Two tabs:** **Predictions** (default) and **Best Trade**. Tab 1 (Predictions): four sections — Header (with tab bar); **Create Prediction** (outlined box: ticker input with autocomplete—suggestions appear after typing 1 character—timeframe + Get Prediction); **Predictions as cards** (row per ticker, label = full company name + (SYMBOL); 240px cards, per-row horizontal scroll—scrollbar only on row hover; each card: status circle top-right (pending −, correct ✓ green, wrong ✗ red), days left, symbol+horizon, date range, Initial/Updated bubbles, Result when present, actions 📊 📦 🗑️); Footer (Expand all / Collapse all, View Archived, Analytics, Refresh, Backfill). Modals: Advanced, Log, Analytics (each with × close in header row). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
 
 **Legacy UI: Streamlit** (`app.py`, run with `streamlit run app.py`). Same four sections; predictions are shown as a **table in expanders** (not cards).  
 1. **Header** — Title "AI Trader".  
@@ -37,7 +37,7 @@
 **Data**  
 - **tracked_predictions:** symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived, archived_at, resolved_at, outcome, **source** (`best_trade` | `manual`; set when adding; used for Best Trade dashboard and Analytics filter).  
 - **prediction_snapshots:** per recalculation; daily agg for confidence graph.  
-- **DB:** add_tracked_prediction (optional features_dict, feature_set_version), list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction, delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day, resolve_prediction, list_predictions_past_due_unresolved, get_accuracy_stats.  
+- **DB:** add_tracked_prediction (optional features_dict, feature_set_version, **source** default `manual`), list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction, delete_tracked_prediction, add_prediction_snapshot, get_prediction_snapshots_by_day, resolve_prediction, list_predictions_past_due_unresolved, get_accuracy_stats (**source** filter for Best Trade–only). Symbol watchlist: list_watchlist_symbols, add_watchlist_symbol, remove_watchlist_symbol; has_best_trade_run_today, get_last_best_trade_predictions, count_best_trade_predictions.  
 - **Archive/Log and self-improving:** See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 
 ---
@@ -71,9 +71,9 @@ When doing UI or backend work:
 
 ## Remaining work
 
-1. **Tabs + Best Trade (TODO):** Implement two tabs: **Tab 1 = Predictions** (default; current flow unchanged), **Tab 2 = Best Trade** (future home). **Best Trade tab:** **Performance dashboard at top** (suggestions count, % right, raw counts in small text; Best Trade–sourced only); then Predict section (watchlist + Get Best Prediction + 3 cards); layout structured so order can change later. **1 run per day** for Get Best Prediction; toast error if user tries again (TODO: decide final behavior). **Source field:** add `source` (`best_trade` | `manual`) to tracked_predictions; set when creating (Best Trade vs Create Prediction). **Predictions tab:** no dashboards on page; all metrics in **Analytics** modal. **Analytics modal:** show (1) **Best Trade–only** summary (same dashboard style, smaller) and (2) **All predictions** metrics; percent prominent, raw counts in small text. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent tabs/Best Trade planned as follow-up.
+1. **Tabs + Best Trade:** **Done.** Two tabs (Predictions \| Best Trade). Best Trade tab: Performance → Get Best → Latest Run → Watchlist (bubble sections), shared TickerInput for watchlist; Analytics two-block. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent Best Trade tab planned as follow-up.
 2. **Ticker input** — **Done.** Text box with validation (empty, too long, invalid chars). **Autocomplete:** suggestions appear in a dropdown below the input after typing at least one character; powered by `GET /api/symbols/search` and `search_symbols()` in [ai_trader/symbols.py](../ai_trader/symbols.py). User can still type any symbol.
-3. **Analytics (planned expansion):** Analytics modal will show two blocks: (1) **Best Trade–only** summary (same dashboard style as Best Trade tab, smaller) and (2) **All predictions** (current overall/symbol/horizon metrics). Percent prominent; raw counts in small text. No dashboards on Predictions page.
+3. **Analytics:** **Done.** Modal shows Best Trade–only block (when present) then All predictions. No dashboards on Predictions page.
 4. **Options guidance** — High-level text (+ maybe suggested expiry). **Later:** options chain (strikes/expiries); when we add strike, store suggested strike (and optionally expiry) at creation for backtest—see [PLAN.md](PLAN.md) §5.1 and [HANDOFF-ML.md](HANDOFF-ML.md) § Strike / options chain.
 5. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
 
@@ -83,10 +83,10 @@ When doing UI or backend work:
 
 | Path | Purpose |
 |------|--------|
-| [frontend/](../frontend/) | **Primary UI** — React app (Vite + TS): card layout, modals, live refresh; see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md). |
-| [api/main.py](../api/main.py) | REST API for the React app; same business logic as Streamlit. |
+| [frontend/](../frontend/) | **Primary UI** — React app (Vite + TS): tabs (Predictions \| Best Trade), card layout, BestTradeTab, modals, live refresh; see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md) and [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). |
+| [api/main.py](../api/main.py) | REST API for the React app; same business logic as Streamlit. Watchlist: GET/POST/DELETE /api/watchlist. Best prediction: POST /api/best-prediction, GET /api/best-prediction/latest (rows + dashboard). Analytics includes accuracy_best_trade and accuracy_all. |
 | [app.py](../app.py) | **Legacy UI** — Streamlit: 4 sections, table-in-expanders; business logic in ai_trader. |
-| [ai_trader/app_logic.py](../ai_trader/app_logic.py) | refresh_watchlist_cache, create_prediction, refresh_data_for_symbols. |
+| [ai_trader/app_logic.py](../ai_trader/app_logic.py) | refresh_watchlist_cache, create_prediction, get_best_predictions, refresh_data_for_symbols. |
 | [ai_trader/ui/](../ai_trader/ui/) | format_date_range, bubble_style, build_prediction_display_rows (table rows). |
 | [ai_trader/db.py](../ai_trader/db.py) | SQLite: price_cache, tracked_predictions (incl. **source** = best_trade \| manual), prediction_snapshots; prediction and snapshot helpers; get_accuracy_stats (extend with optional source filter for Best Trade–only). |
 | [ai_trader/model/predict.py](../ai_trader/model/predict.py) | get_prediction() — used by app; model details in [HANDOFF-ML.md](HANDOFF-ML.md). |
