@@ -174,6 +174,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-09 | **Card display:** Added HANDOFF-CARD-DISPLAY.md; decisions: row of cards per ticker, order by days until prediction (sooner first), fixed card size / per-row scroll, Result placeholder for Phase C ✓/✗, desktop-optimized, Expand all kept for debugging, ticker collapse default expanded, Analytics/Log unchanged, Best Trade note. §2 Predictions table and §5 Next updated; HANDOFF-UI, PHASE-C-PLAN, HANDOFF-SELF-IMPROVING updated for card/Result. |
 | 2025-02-09 | **Future React migration:** Documented that we plan to transition to React for a more polished UI. §3.1 and §4: keep APIs encapsulated (thin app/API layer, logic in ai_trader) for easy migration. HANDOFF-UI: new "Future: React migration" section with same guidance. |
 | 2025-02-09 | **Card display code reverted:** All card-display code removed from app.py and table.py; branch now has docs only. HANDOFF-CARD-DISPLAY.md kept as spec for implementing cards after React migration. PLAN/HANDOFF-UI updated to say card display is planned after React, not in progress. |
+| 2025-02-09 | **React card styling:** HANDOFF-CARD-DISPLAY and HANDOFF-UI updated with current card design — days left, symbol+horizon, date range; Initial (white fill, blue outline/text) and Updated (green/red/white/gray) bubbles centered with labels left; Result only when present; 240px cards; Remove button not red. Key files table in HANDOFF-CARD-DISPLAY updated. |
 
 ---
 
@@ -187,4 +188,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-09 (card display handoff and doc updates)*
+*Last updated: 2025-02-09 (React card styling and doc updates)*

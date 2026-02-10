@@ -1,5 +1,4 @@
-"""
-AI Trader — Streamlit UI (legacy/debugging). Run with:
+"""AI Trader — Streamlit UI (legacy/debugging). Run with:
 
     streamlit run app.py
 

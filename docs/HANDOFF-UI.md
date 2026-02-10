@@ -12,7 +12,7 @@
 
 ## What's built
 
-**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). Four sections: Header, Create Prediction (ticker + timeframe + Get Prediction), **Predictions as cards** (row of cards per ticker, per-row horizontal scroll, Result ✓/✗, icon actions 📊 Advanced | 📦 Archive | 🗑️ Remove), Footer (View Archived, Analytics, Refresh, Backfill). Modals: Advanced (chart, OHLC, confidence-over-time, features), Log (paginated, Restore/Delete), Analytics (counts, distribution, accuracy). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
+**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). Four sections: Header, Create Prediction (ticker + timeframe + Get Prediction), **Predictions as cards** (row of cards per ticker, 240px width, per-row horizontal scroll; each card: days left, symbol+horizon, date range, Initial/Updated bubbles centered with labels left—Initial = white fill + blue outline/text, Updated = green/red/white/gray; Result when present; centered actions 📊 📦 🗑️ with Remove not red), Footer (View Archived, Analytics, Refresh, Backfill). Modals: Advanced, Log, Analytics. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
 
 **Legacy UI: Streamlit** (`app.py`, run with `streamlit run app.py`). Same four sections; predictions are shown as a **table in expanders** (not cards).  
 1. **Header** — Title "AI Trader".  
@@ -47,7 +47,8 @@
 The React app (Vite + TypeScript in `frontend/`) provides the same flows as Streamlit:
 
 - **Refresh** — Calls API to re-fetch data and resolve past-due, then refetches predictions; the card list updates in place (no page reload).
-- **Card actions** — Each card has a single row of icon-only buttons (📊 Advanced, 📦 Archive, 🗑️ Remove) with tooltips.
+- **Card actions** — Each card has a single row of icon-only buttons (📊 Advanced, 📦 Archive, 🗑️ Remove) centered at the bottom; Remove uses secondary (grey) style, not red. Tooltips on hover.
+- **Card styling** — Days left and date range in small grey; symbol + horizon (horizon smaller grey); Initial bubble = white fill, blue outline and text; Updated bubble = green/red/white/gray per § Bubbles; bubbles smaller and centered in card. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
 - **Advanced modal** — Price chart, OHLC table, confidence-over-time chart, and **Features at prediction time** (stored feature vector as a Feature → Value table, plus feature set version; "Not recorded" for older predictions).
 
 See [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md) and README for run instructions.

@@ -15,12 +15,13 @@
 
 ## Card contents (top to bottom)
 
-1. **Header:** Horizon and date range (e.g. "1 mo" and "2/6/26 to 3/7/26") — symbol is already the row label.
-2. **Days remaining** (prominent).
-3. **Initial prediction** (e.g. "CALL 72%").
-4. **Updated prediction** (existing bubble: green/red/white/gray per [HANDOFF-UI.md](HANDOFF-UI.md) § Bubbles).
-5. **Result** — Phase C is implemented. Use the **Result** field from `build_prediction_display_rows()`: ✓ (correct), ✗ (wrong), "—" (past-due but unresolved, e.g. missing data), or "" (not yet due).
-6. **Actions** (footer): Advanced | Archive | Remove, with same behavior and confirmations as current table.
+1. **Days left** — Small grey text (e.g. "12 days left").
+2. **Symbol + horizon** — Symbol in bold; horizon (e.g. "1 wk") in smaller grey to the right.
+3. **Date range** — Start and end date of the prediction, smaller and grey (e.g. "2/6/26 to 3/7/26").
+4. **Initial** — Label "Initial" to the left; bubble centered in card. Bubble: white fill, blue outline and blue text (consistent; no intensity scaling).
+5. **Updated** — Label "Updated" to the left; bubble centered. Bubble: green/red/white/gray per [HANDOFF-UI.md](HANDOFF-UI.md) § Bubbles; smaller size (`.bubble-sm`).
+6. **Result** — Shown only when present (✓, ✗, or —). Not shown for active predictions with no result yet.
+7. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️). Remove uses secondary style (not red). Same behavior and confirmations as table.
 
 ---
 
@@ -29,8 +30,9 @@
 - **Target:** Optimized for **desktop web**. No requirement for mobile or narrow viewports in this handoff.
 - **Row structure:** For each symbol, render a section: row label (symbol) then a horizontally scrollable container of cards. **Ticker collapse/expand:** Keep per-symbol collapse/expand (as with current expanders); **default: all rows expanded.**
 - **Scroll container:** Use a div with `overflow-x: auto` so only that row scrolls when content overflows. (Implemented in React in `frontend/src/`; for Streamlit you could use a custom component or layout.) Cards have fixed width so they don’t shrink; multiple cards sit in a horizontal flex/grid row. With one card, no scrollbar.
-- **Card size:** Fixed width (e.g. 280–320px) so ~5–6 cards fit on a typical desktop screen; overflow triggers the row scroll.
-- **Spacing:** Margin/gap between cards in a row; margin between rows so ticker sections are clearly separated.
+- **Card size:** Fixed width **240px** in React (`.prediction-card` in `frontend/src/index.css`); overflow triggers the row scroll.
+- **Bubbles:** Smaller (`.bubble-sm`: reduced padding, 0.8em font). Initial and Updated rows are **centered** in the card (`justify-content: center` on the wrap).
+- **Spacing:** Gap between cards in a row; margin between symbol rows.
 
 ---
 
@@ -48,10 +50,11 @@
 
 | Path | Purpose |
 |------|--------|
-| [frontend/src/](../frontend/src/) | React: `PredictionCards`, `PredictionCard`, scroll containers, card content and actions. |
-| [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React (and Streamlit table). |
-| [app.py](../app.py) | **Streamlit only:** To add cards to Streamlit, replace the table block with a loop over symbols and a scroll container per symbol; otherwise Streamlit keeps table-in-expanders. |
-| [ai_trader/ui/formatting.py](../ai_trader/ui/formatting.py) | No change unless new bubble/badge styles are added. |
+| [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | React: single card — days left, symbol+horizon, date range, Initial/Updated (label left, bubble centered), result, actions. |
+| [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | React: grouping by symbol, expand-all, scrollable row of cards per symbol. |
+| [frontend/src/index.css](../frontend/src/index.css) | Card and bubble styles: `.prediction-card` (240px), `.bubble-sm`, `.bubble-initial` (white fill, blue outline/text), `.card-initial-wrap` / `.card-updated-wrap` (centered). |
+| [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React. |
+| [app.py](../app.py) | **Streamlit only:** Table-in-expanders; no cards in Streamlit. |
 
 ---
 

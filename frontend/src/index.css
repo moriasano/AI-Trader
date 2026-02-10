@@ -59,13 +59,18 @@ input, select {
   font-size: 0.9em;
 }
 
-/* Bubble (updated prediction) */
+/* Bubble (prediction confidence) */
 .bubble {
   display: inline-block;
   padding: 4px 10px;
   border-radius: 12px;
   font-size: 0.9em;
   font-weight: 500;
+}
+.bubble.bubble-sm {
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.8em;
 }
 .bubble.white {
   background: #fff;
@@ -121,33 +126,65 @@ input, select {
 }
 
 .prediction-card {
-  flex: 0 0 300px;
-  min-width: 300px;
+  flex: 0 0 240px;
+  min-width: 240px;
   background: #fff;
   border: 1px solid #dee2e6;
   border-radius: 12px;
   padding: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
-.prediction-card .card-header {
-  font-size: 0.9em;
+.prediction-card .card-days-left {
+  font-size: 0.8rem;
   color: #6c757d;
 }
-.prediction-card .days-remaining {
-  font-size: 1.5em;
-  font-weight: 700;
+.prediction-card .card-symbol-horizon {
+  margin-bottom: 0.15rem;
+}
+.prediction-card .card-symbol {
+  font-size: 1.1rem;
+  font-weight: 600;
   color: #212529;
 }
-.prediction-card .result {
-  font-size: 1.25em;
-  font-weight: 600;
+.prediction-card .card-horizon {
+  font-size: 0.85rem;
+  color: #6c757d;
+  margin-left: 0.35em;
+}
+.prediction-card .card-date-range {
+  font-size: 0.8rem;
+  color: #6c757d;
+  margin-top: -0.1rem;
+  margin-bottom: 0.2rem;
+}
+.prediction-card .card-initial-wrap,
+.prediction-card .card-updated-wrap {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.prediction-card .card-bubble-label {
+  font-size: 0.75rem;
+  color: #6c757d;
+  min-width: 3.5em;
+}
+.prediction-card .bubble-initial {
+  background: #fff;
+  color: #0d6efd;
+  border: 1px solid #0d6efd;
+}
+.prediction-card .card-result {
+  font-size: 0.95em;
 }
 .prediction-card .card-actions {
   margin-top: auto;
   padding-top: 0.75rem;
   display: flex;
+  justify-content: center;
   gap: 0.35rem;
   flex-wrap: nowrap;
 }
