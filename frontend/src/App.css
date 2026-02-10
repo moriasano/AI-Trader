@@ -209,6 +209,11 @@
   color: #721c24;
   border: 1px solid #f5c6cb;
 }
+.toast-bubble--warning {
+  background: #ffe5d0;
+  color: #99400a;
+  border: 1px solid #fd7e14;
+}
 @keyframes toast-in {
   from {
     opacity: 0;

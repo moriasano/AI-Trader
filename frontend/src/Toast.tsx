@@ -1,7 +1,7 @@
-/** Toast notifications: fixed top-right, 3s auto-dismiss. success = yellow, error = red. Used via notify() from App. */
+/** Toast notifications: fixed top-right, 3s auto-dismiss. success = yellow, error = red, warning = orange. Used via notify() from App. */
 import { useEffect } from "react"
 
-export type ToastType = "success" | "error"
+export type ToastType = "success" | "error" | "warning"
 
 export interface ToastItem {
   id: number

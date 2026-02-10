@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
-import { getPredictions, archivePrediction, deletePrediction, refresh, backfill } from "./api"
+import { getPredictions, getStartupStatus, archivePrediction, deletePrediction, refresh, backfill } from "./api"
 import type { DisplayRow } from "./types"
 import { CreatePrediction } from "./CreatePrediction"
 import { PredictionCards } from "./PredictionCards"
@@ -76,6 +76,18 @@ export default function App() {
     fetchPredictions()
   }, [fetchPredictions])
 
+  // After first load, show warning if startup had unresolvable predictions (insufficient price data)
+  useEffect(() => {
+    getStartupStatus()
+      .then((s) => {
+        const n = s.unresolvable ?? 0
+        if (n > 0) {
+          notify("warning", `${n} prediction(s) could not be resolved (insufficient price data).`)
+        }
+      })
+      .catch(() => { /* ignore; startup-status optional */ })
+  }, [notify])
+
   function handleArchive(id: number) {
     const row = rows.find((r) => r.id === id)
     const today = new Date().toISOString().slice(0, 10)
@@ -112,9 +124,13 @@ export default function App() {
   function handleRefresh() {
     setRefreshing(true)
     refresh()
-      .then(() => {
+      .then((r) => {
         fetchPredictions()
         notify("success", "Data refreshed.")
+        const n = r.unresolvable ?? 0
+        if (n > 0) {
+          notify("warning", `${n} prediction(s) could not be resolved (insufficient price data).`)
+        }
       })
       .catch((e) => notify("error", e instanceof Error ? e.message : "Refresh failed"))
       .finally(() => setRefreshing(false))
