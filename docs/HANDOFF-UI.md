@@ -71,11 +71,10 @@ When doing UI or backend work:
 
 ## Remaining work
 
-1. **Card display** — Implemented in the React app (row of cards per ticker, per-row horizontal scroll, icon-only actions with tooltips). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). Streamlit still uses table-in-expanders.
-2. **Best Trade section (future):** We want to add a **Best Trade** section that will eventually become the home. It selects the best trade from a set list of symbols (scan), runs predictions across that list, ranks them, and shows the top pick(s). See [PLAN.md](PLAN.md) §5.1. The card layout is the watchlist view and may sit alongside or below Best Trade.
-3. **Ticker input** — Simple text box with validation (empty, too long, or invalid characters show an error). Backend still returns errors for unknown symbols or no data. TODO: integrate `search_symbols()` for autocomplete (see [ai_trader/symbols.py](../ai_trader/symbols.py)).  
-4. **Options guidance** — High-level text (+ maybe suggested expiry).  
-5. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
+1. **Best Trade section (future):** Add a **Best Trade** section that will eventually become the home: select best trade from a set list of symbols (scan), run predictions, rank, show top pick(s). See [PLAN.md](PLAN.md) §5.1. Card layout is the watchlist view; Best Trade may sit alongside.
+2. **Ticker input** — Text box with validation (empty, too long, invalid chars). Backend returns errors for unknown symbols or no data. TODO: integrate `search_symbols()` for autocomplete (see [ai_trader/symbols.py](../ai_trader/symbols.py)).
+3. **Options guidance** — High-level text (+ maybe suggested expiry).
+4. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
 
 ---
 

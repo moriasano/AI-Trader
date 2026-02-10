@@ -29,7 +29,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Prediction tracking** | At end date, compare outcome to prediction; show right/wrong (✓/✗) in table and Log. Phase C done. | **Done** |
 | **Dynamic ticker input** | Single field with integrated autocomplete (TODO in app.py). | TODO |
 | **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
-| **Self-improving (Phases A+B)** | Features at creation, Advanced shows them; archive/log. Phase C/D (resolve, accuracy as feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial |
+| **Self-improving (Phases A+B+C)** | Features at creation/refresh, Advanced shows them; archive/log; **Phase C done:** resolve past-due, ✓/✗ in table and Log, accuracy in Analytics. Phase D (accuracy as model feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial (D pending) |
 | **Best Trade** | Section that shows the single best options trade right now (or top picks), chosen from a set list of symbols. Intended to become the home / primary view. See §5.1. | Planned |
 
 ---
@@ -95,20 +95,22 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 **Completed (UI + self-improving A/B)**  
 - Predictions table (ticker, Timeframe, Get prediction; table: symbol + timeframe + short date range, icon actions 📊 Advanced | 📦 Archive | 🗑️ Remove, Updated bubble). View modal: chart, OHLC, confidence-over-time, features at prediction time. Footer: View Archived + Refresh (centered). Archive/View Archived with confirmations. See [HANDOFF-UI.md](HANDOFF-UI.md) and [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 
+**Done (recent)**
+- **Card display** — React app: row of cards per ticker, per-row scroll, Result ✓/✗; see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). Streamlit still uses table-in-expanders.
+- **Prediction tracking (Phase C)** — Resolve past-due at start and Refresh; ✓/✗ in table, Log, and cards; accuracy stats in Analytics modal.
+- **Accuracy stats** — Shown in Analytics modal (overall, by symbol, by horizon). Optional later: footer summary.
+- **Expiration duration dropdown** — Timeframe dropdown (1w–3mo); horizon in DB and table/cards.
+- **Default training window 1 year** — MIN_TRAINING_DAYS=252; app_logic and messaging updated.
+- **Notification / messaging** — React: toast system (`notify()`); all success/error via toasts. See HANDOFF-UI.md § Notifications.
+
 **Next**
-1. **Card display** — **Done in React.** Row of cards per ticker, per-row scroll, Result ✓/✗; see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). Streamlit still uses table-in-expanders; Best Trade may sit alongside cards later.
-2. **Dynamic ticker input** — Single field with integrated autocomplete dropdown (TODO in app.py; streamlit-searchbox was tried, install issues; revisit or custom component).
-3. **Prediction tracking** — At end date, compare outcome to prediction; compute right/wrong; show indicator in UI.
-4. **Accuracy stats (TODO)** — Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.
-5. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-6. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer with Refresh centered.
-7. **Expiration duration dropdown** — Done. Create Prediction has Timeframe dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months); horizon stored in DB and shown in table.
-8. **Default training window 1 year** — Done. MIN_TRAINING_DAYS=252; app_logic MIN_CACHED_DAYS and messaging updated.
-9. **Non-blocking refresh with per-row progress (TODO)** — When refreshing many predictions (or with 1-year training), don't block the whole page. Render the page first, then show a spinner or progress bar on each row while that row's prediction is updating (so long runs don't freeze the UI).
-10. **Notification / messaging (done)** — The React app uses a **toast notification system** as the single messaging channel: all success and error feedback go through `notify()` (toast bubbles, top-right, 3s auto-dismiss). No inline error text or `window.alert` for feedback. See HANDOFF-UI.md § Notifications. **Going forward:** any new user-facing success or error message must use the notification system.
+1. **Dynamic ticker input** — Single field with integrated autocomplete (TODO; e.g. `search_symbols()` in ai_trader/symbols.py).
+2. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
+3. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
+4. **Non-blocking refresh with per-row progress (TODO)** — Spinner or progress per row when refreshing many predictions so long runs don't freeze the UI.
 
 **After that: model optimization**
-11. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
+5. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)).
 
 ---
 
@@ -120,10 +122,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a "good/bad publicity" score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
 - **Options chain:** Display strikes/expiries from Yahoo or similar as a follow-up to high-level options guidance.
 - **Export watchlist (TODO):** Export predictions table to CSV (or copy to clipboard) for records.
-- **Accuracy stats (TODO):** Once prediction tracking exists, show e.g. "X% correct (N resolved)" in footer or a small section.
 - **View modal: show date range on chart (TODO):** Draw the prediction's date range (created_at → end_date) on the price chart in the View modal.
 - **Symbol validation (TODO):** Before Get prediction, validate symbol (e.g. quick yfinance check); show clear error if invalid instead of generic fetch failure.
-- **Resolution at start/Refresh (TODO):** When Phase C (prediction tracking) is implemented, resolution runs at app start and on Refresh only—no separate "Resolve all" button. Optional later: one-time backfill for existing past-due rows when first deploying Phase C.
 
 ---
 
@@ -176,6 +176,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-09 | **Future React migration:** Documented that we plan to transition to React for a more polished UI. §3.1 and §4: keep APIs encapsulated (thin app/API layer, logic in ai_trader) for easy migration. HANDOFF-UI: new "Future: React migration" section with same guidance. |
 | 2025-02-09 | **Card display code reverted:** All card-display code removed from app.py and table.py; branch now has docs only. HANDOFF-CARD-DISPLAY.md kept as spec for implementing cards after React migration. PLAN/HANDOFF-UI updated to say card display is planned after React, not in progress. |
 | 2025-02-09 | **React card styling:** HANDOFF-CARD-DISPLAY and HANDOFF-UI updated with current card design — days left, symbol+horizon, date range; Initial (white fill, blue outline/text) and Updated (green/red/white/gray) bubbles centered with labels left; Result only when present; 240px cards; Remove button not red. Key files table in HANDOFF-CARD-DISPLAY updated. |
+| 2025-02-09 | **Doc audit:** Phase C and React migration marked complete across all docs. PLAN §2 Self-improving = Phases A+B+C done, D pending. §5 Next reorganized: Done (card display, prediction tracking, accuracy stats, dropdowns, toasts) vs Next (ticker autocomplete, options guidance, layout, non-blocking refresh, model optimization). §5.1: removed obsolete Resolution/Accuracy stats TODOs. HANDOFF-SELF-IMPROVING: Phase C Done; remaining work table updated. PHASE-C-PLAN, README, HANDOFF-ML, REACT-MIGRATION aligned. |
 
 ---
 
@@ -189,4 +190,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-09 (React card styling and doc updates)*
+*Last updated: 2025-02-09 (doc audit: Phase C / React complete; Next vs Done aligned)*

@@ -6,8 +6,8 @@
 
 ## Checkpoint
 
-**Date:** 2025-02-06  
-**Next focus:** Hook resolved/accuracy data into the self-improvement system (Phase D). See **Remaining work** below.
+**Date:** 2025-02-09  
+**Next focus:** Phase D — hook resolved/accuracy data into the model (accuracy as features). See **Remaining work** below.
 
 **Current state:** App runs via **React** (`npm run dev`, open http://localhost:5173) or **Streamlit** (`streamlit run app.py`) for debugging. Create prediction, cards/table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived**, **Analytics** (modal). Phases A + B + C done: features at creation/refresh, Archive/Log, **resolve past-due** (options-style), Result ✓/✗ in table and Log, Analytics modal (counts, distribution, accuracy). **TODO — Self-improvement:** Resolved outcomes and accuracy stats are computed and shown in Analytics but **not yet wired into training or prediction**. Phase D (accuracy module + accuracy as features in the model) must be implemented later to complete the feedback loop.
 
@@ -57,7 +57,7 @@ python scripts/test_self_improving_backend.py
 |-------|------|--------|
 | **A** | Store features + metadata at creation (and at refresh with snapshots) | **Done.** Creation and refresh both persist features_json + feature_set_version. |
 | **B** | Archive + Log | **Done.** |
-| **C** | Resolve past-due predictions; mark completed; show ✓/✗ | Pending. |
+| **C** | Resolve past-due predictions; mark completed; show ✓/✗ | **Done.** Resolution at start and Refresh; ✓/✗ in table, Log, cards; Analytics shows accuracy. |
 | **D** | Accuracy module + optional accuracy features in model | Pending. |
 | **D+** | Use only past info (point-in-time accuracy); learn from each outcome (resolved rows as training data) | Pending. See design principles above. |
 | **E** | (Optional) Point-in-time accuracy for backtest | Later. |
@@ -66,20 +66,18 @@ python scripts/test_self_improving_backend.py
 
 ## Remaining work
 
+Phases A, B, and C are **done**. Remaining is Phase D (accuracy module + wire into model) and D+ (point-in-time, learn from each outcome).
+
 | # | Capability | Phase | Notes |
 |---|------------|--------|--------|
-| 1 | Store features at each refresh (with each snapshot) | A | **Done.** prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot persists them. |
-| 2 | Resolve past-due predictions | C | end_date passed → compute actual return by end date (options-style), same threshold; set outcome, resolved_at. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md). |
-| 3 | Mark completed in table | C | Show "completed" mark on row when resolved or end_date passed. If UI is cards, card has Result placeholder — Phase C fills with ✓/✗. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). |
-| 4 | Show accurate/not (✓/✗) on resolved | C | In table (or card Result slot) and Log. |
-| 5 | Handle missing price data at resolution | C | Notify user; leave unresolved. |
+| 1–5 | Store features at refresh; resolve past-due; completed mark; ✓/✗ in table/cards/Log; missing-data message | A, C | **Done.** See [PHASE-C-PLAN.md](PHASE-C-PLAN.md) and current app/API. |
 | 6 | Accuracy module | D | get_accuracy_for_symbol, get_accuracy_for_symbol_horizon, get_accuracy_global from DB. |
 | 7 | Past accuracy as model features | D | Add accuracy_* to feature set; wire into build_features, get_prediction, train_model. |
 | 8 | Use only past info (point-in-time accuracy) | D+ | When computing accuracy for training or prediction, use only resolutions with end_date before the date we're building features for. No future info. |
 | 9 | Learn from each outcome | D+ | Use resolved predictions (stored features + actual outcome) as extra training examples; only rows with matching feature_set_version. |
 | 10 | Point-in-time accuracy (backtest) | E | Optional later. |
 
-**Order:** Phase C (resolve + completed/accurate UI) then Phase D (accuracy module + wire into model). Phase D+ (use only past info, learn from each outcome) with or right after D. Phase A "features at refresh" anytime. Phase E optional.
+**Order:** Phase D (accuracy module + wire into model), then D+ (point-in-time, learn from each outcome). Phase E optional.
 
 ---
 
@@ -116,3 +114,4 @@ python scripts/test_self_improving_backend.py
 | 2025-02-05 | Phase A + B UI: Advanced shows features at prediction time; Archive (confirm when pre-expiry), Remove with confirm; Log modal (paginated, Restore, Delete with confirm). restore_prediction(). scripts/README. |
 | 2025-02-06 | Phase A complete: prediction_snapshots has features_json, feature_set_version; add_prediction_snapshot accepts and persists them; table.py passes features from get_prediction when adding snapshot. |
 | 2025-02-06 | Design principles added: (1) Use only past info — point-in-time accuracy, no future outcomes. (2) Actually learn from each outcome — resolved rows as extra training examples. Phase D+ and remaining work #8–9. |
+| 2025-02-09 | Phase C complete: resolve_past_due_predictions at start and Refresh; ✓/✗ in table, Log, and React cards; get_accuracy_stats in Analytics. Remaining work table updated: A and C marked done; only D, D+, E remain. |

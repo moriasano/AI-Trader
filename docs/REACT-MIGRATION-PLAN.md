@@ -13,7 +13,7 @@
 | Backend API | Dedicated REST API (FastAPI) wrapping existing `ai_trader` code |
 | Single command | npm script at repo root (e.g. `npm run dev`) runs API + React dev server |
 | Startup behavior | On API server start: `ensure_db()` → `refresh_watchlist_cache()` → `resolve_past_due_predictions()` (same as current Streamlit first load) |
-| Front-end stack | React + TypeScript; build tool TBD (Vite recommended) |
+| Front-end stack | React + TypeScript; Vite |
 | Repo layout | New `frontend/` directory at repo root |
 | First React UI | Card view (row of cards per ticker, per HANDOFF-CARD-DISPLAY) |
 | Users / auth | None for now |
