@@ -98,6 +98,23 @@ def create_prediction(
     }
 
 
+def aggregate_predictions_for_analytics(predictions: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Aggregate a list of predictions for analytics display: counts by symbol, by horizon, and confidence list.
+    Returns dict with keys: by_symbol, by_horizon, confidences.
+    """
+    by_symbol: Dict[str, int] = {}
+    by_horizon: Dict[str, int] = {}
+    confidences: List[float] = []
+    for p in predictions:
+        sym = p.get("symbol") or "—"
+        by_symbol[sym] = by_symbol.get(sym, 0) + 1
+        h = p.get("horizon") or "—"
+        by_horizon[h] = by_horizon.get(h, 0) + 1
+        confidences.append(float(p.get("confidence") or 0))
+    return {"by_symbol": by_symbol, "by_horizon": by_horizon, "confidences": confidences}
+
+
 def refresh_data_for_symbols(symbols: List[str]) -> None:
     """
     Re-fetch and cache historic data for the given list of symbols.
@@ -109,8 +126,11 @@ def refresh_data_for_symbols(symbols: List[str]) -> None:
             cache_prices(sym, df)
 
 
-def _get_close_on_or_after(df: pd.DataFrame, date_str: str) -> Optional[float]:
-    """First trading day on or after date_str → close. None if no data."""
+def _get_close_at(df: pd.DataFrame, date_str: str, on_or_after: bool) -> Optional[float]:
+    """
+    Close price at a date: first trading day on-or-after date_str (on_or_after=True)
+    or last trading day on-or-before date_str (on_or_after=False). Returns None if no data.
+    """
     if df is None or df.empty:
         return None
     close_col = "close" if "close" in df.columns else "Close"
@@ -118,23 +138,11 @@ def _get_close_on_or_after(df: pd.DataFrame, date_str: str) -> Optional[float]:
         return None
     try:
         ts = pd.Timestamp(date_str)
-        subset = df[df.index >= ts]
-        if subset.empty:
-            return None
-        return float(subset.iloc[0][close_col])
-    except (KeyError, IndexError, TypeError, ValueError):
-        return None
-
-
-def _get_close_on_or_before(df: pd.DataFrame, date_str: str) -> Optional[float]:
-    """Last trading day on or before date_str → close. None if no data."""
-    if df is None or df.empty:
-        return None
-    close_col = "close" if "close" in df.columns else "Close"
-    if close_col not in df.columns:
-        return None
-    try:
-        ts = pd.Timestamp(date_str)
+        if on_or_after:
+            subset = df[df.index >= ts]
+            if subset.empty:
+                return None
+            return float(subset.iloc[0][close_col])
         subset = df[df.index <= ts]
         if subset.empty:
             return None
@@ -168,8 +176,8 @@ def resolve_past_due_predictions() -> Dict[str, Any]:
             continue
 
         df = get_cached_prices(symbol)
-        start_close = _get_close_on_or_after(df, created_at) if df is not None else None
-        end_close = _get_close_on_or_before(df, end_date) if df is not None else None
+        start_close = _get_close_at(df, created_at, on_or_after=True) if df is not None else None
+        end_close = _get_close_at(df, end_date, on_or_after=False) if df is not None else None
 
         if start_close is None or end_close is None or start_close <= 0:
             unresolvable.append((pid, symbol))

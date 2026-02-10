@@ -14,6 +14,7 @@ import streamlit as st
 
 from ai_trader.data import ensure_db, get_cached_prices
 from ai_trader.db import (
+    HORIZON_OPTIONS,
     archive_prediction,
     delete_tracked_prediction,
     get_accuracy_stats,
@@ -83,14 +84,7 @@ def _is_valid_ticker(symbol: str) -> tuple[bool, str]:
     return True, ""
 
 
-# Horizon options for dropdown; keys must match db.HORIZON_DAYS and model horizons.
-HORIZON_OPTIONS = [
-    ("1 week", "1w"),
-    ("2 weeks", "2w"),
-    ("1 month", "1mo"),
-    ("2 months", "2mo"),
-    ("3 months", "3mo"),
-]
+# Horizon options from single source (ai_trader.db).
 
 
 @st.fragment

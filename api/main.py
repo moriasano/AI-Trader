@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from ai_trader.data import ensure_db, get_cached_prices
 from ai_trader.db import (
     DB_PATH,
+    HORIZON_OPTIONS,
     archive_prediction,
     delete_tracked_prediction,
     get_accuracy_stats,
@@ -24,6 +25,7 @@ from ai_trader.db import (
     restore_prediction,
 )
 from ai_trader.app_logic import (
+    aggregate_predictions_for_analytics,
     refresh_watchlist_cache,
     create_prediction,
     refresh_data_for_symbols,
@@ -34,6 +36,14 @@ from ai_trader.ui.table import build_prediction_display_rows
 
 # Store startup result for optional status endpoint
 _startup_result: Optional[dict] = None
+
+
+def _get_prediction_or_404(prediction_id: int):
+    """Return prediction dict or raise 404. Use in endpoints that require an existing prediction."""
+    pred = get_tracked_prediction(prediction_id)
+    if pred is None:
+        raise HTTPException(status_code=404, detail="Prediction not found")
+    return pred
 
 
 @asynccontextmanager
@@ -74,14 +84,8 @@ class CreatePredictionRequest(BaseModel):
 
 @app.get("/api/horizons")
 def get_horizons():
-    """Return horizon options for the create-prediction dropdown."""
-    return [
-        {"label": "1 week", "value": "1w"},
-        {"label": "2 weeks", "value": "2w"},
-        {"label": "1 month", "value": "1mo"},
-        {"label": "2 months", "value": "2mo"},
-        {"label": "3 months", "value": "3mo"},
-    ]
+    """Return horizon options for the create-prediction dropdown (from single source in db)."""
+    return [{"label": label, "value": value} for label, value in HORIZON_OPTIONS]
 
 
 @app.api_route("/api/startup-status", methods=["GET", "HEAD"])
@@ -131,10 +135,7 @@ def post_create_prediction(body: CreatePredictionRequest):
 @app.get("/api/predictions/{prediction_id}")
 def get_prediction_detail(prediction_id: int):
     """Single prediction (for Advanced modal)."""
-    pred = get_tracked_prediction(prediction_id)
-    if pred is None:
-        raise HTTPException(status_code=404, detail="Prediction not found")
-    return _serialize_prediction(pred)
+    return _serialize_prediction(_get_prediction_or_404(prediction_id))
 
 
 def _serialize_prediction(p: dict) -> dict:
@@ -157,9 +158,7 @@ def get_prediction_snapshots(prediction_id: int):
 @app.post("/api/predictions/{prediction_id}/archive")
 def post_archive_prediction(prediction_id: int):
     """Archive a prediction."""
-    pred = get_tracked_prediction(prediction_id)
-    if pred is None:
-        raise HTTPException(status_code=404, detail="Prediction not found")
+    _get_prediction_or_404(prediction_id)
     archive_prediction(prediction_id)
     return {"ok": True}
 
@@ -167,9 +166,7 @@ def post_archive_prediction(prediction_id: int):
 @app.delete("/api/predictions/{prediction_id}")
 def delete_prediction(prediction_id: int):
     """Remove a prediction (and its snapshots)."""
-    pred = get_tracked_prediction(prediction_id)
-    if pred is None:
-        raise HTTPException(status_code=404, detail="Prediction not found")
+    _get_prediction_or_404(prediction_id)
     delete_tracked_prediction(prediction_id)
     return {"ok": True}
 
@@ -222,9 +219,7 @@ def list_archived(page: int = 0, page_size: int = 20):
 @app.post("/api/archived/{prediction_id}/restore")
 def post_restore_archived(prediction_id: int):
     """Restore an archived prediction to the watchlist."""
-    pred = get_tracked_prediction(prediction_id)
-    if pred is None:
-        raise HTTPException(status_code=404, detail="Prediction not found")
+    _get_prediction_or_404(prediction_id)
     restore_prediction(prediction_id)
     return {"ok": True}
 
@@ -238,24 +233,15 @@ def get_analytics():
     """Metrics, distribution, accuracy (for Analytics modal)."""
     active = list_tracked_predictions()
     archived = list_archived_predictions()
-    acc = get_accuracy_stats()
     all_preds = active + archived
-    by_symbol: dict[str, int] = {}
-    by_horizon: dict[str, int] = {}
-    confidences: list[float] = []
-    for p in all_preds:
-        sym = p.get("symbol") or "—"
-        by_symbol[sym] = by_symbol.get(sym, 0) + 1
-        h = p.get("horizon") or "—"
-        by_horizon[h] = by_horizon.get(h, 0) + 1
-        confidences.append(float(p.get("confidence") or 0))
+    agg = aggregate_predictions_for_analytics(all_preds)
     return {
         "active_count": len(active),
         "archived_count": len(archived),
-        "accuracy": acc,
-        "by_symbol": by_symbol,
-        "by_horizon": by_horizon,
-        "confidences": confidences,
+        "accuracy": get_accuracy_stats(),
+        "by_symbol": agg["by_symbol"],
+        "by_horizon": agg["by_horizon"],
+        "confidences": agg["confidences"],
     }
 
 

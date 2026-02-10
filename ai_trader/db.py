@@ -13,8 +13,20 @@ from typing import List, Optional
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = _PROJECT_ROOT / "ai_trader_local.db"
 
-# Horizon string -> calendar days (for end_date from created_at).
-# Must match horizons supported in model (labels.HORIZON_TO_FORWARD_DAYS).
+# Master list of horizons (single source for UI dropdown and API).
+# Must match model (labels.HORIZON_TO_FORWARD_DAYS). (label, value) for dropdowns.
+HORIZON_OPTIONS = [
+    ("1 week", "1w"),
+    ("2 weeks", "2w"),
+    ("1 month", "1mo"),
+    ("2 months", "2mo"),
+    ("3 months", "3mo"),
+]
+
+# Horizon value -> short label for table/card display (e.g. "1 wk", "1 mo").
+HORIZON_DISPLAY_SHORT = {"1w": "1 wk", "2w": "2 wk", "1mo": "1 mo", "2mo": "2 mo", "3mo": "3 mo"}
+
+# Horizon value -> calendar days (for end_date from created_at).
 HORIZON_DAYS = {
     "1w": 7,
     "2w": 14,

@@ -6,12 +6,12 @@ Uses model and DB; no Streamlit dependency.
 from datetime import datetime, timedelta
 from typing import Any, Dict, List
 
-from ai_trader.db import HORIZON_DAYS, add_prediction_snapshot
+from ai_trader.db import HORIZON_DAYS, HORIZON_DISPLAY_SHORT, add_prediction_snapshot
 from ai_trader.model import get_prediction
 from ai_trader.ui.formatting import format_date_range
 
-# Short labels for horizon in table (must match model/db horizons)
-HORIZON_DISPLAY = {"1w": "1 wk", "2w": "2 wk", "1mo": "1 mo", "2mo": "2 mo", "3mo": "3 mo"}
+# Short labels from single source (ai_trader.db)
+HORIZON_DISPLAY = HORIZON_DISPLAY_SHORT
 
 
 def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

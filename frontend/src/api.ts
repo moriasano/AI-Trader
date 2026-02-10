@@ -25,81 +25,69 @@ async function checkOk(res: Response) {
   return res
 }
 
-export async function getHorizons(): Promise<{ label: string; value: string }[]> {
-  const res = await fetch(`${API}/horizons`)
+/** Fetch API path, throw on !ok, return parsed JSON. Single place for API calls. */
+async function apiJson<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API}${path}`, options)
   await checkOk(res)
   return res.json()
+}
+
+export async function getHorizons(): Promise<{ label: string; value: string }[]> {
+  return apiJson("/horizons")
+}
+
+export async function getStartupStatus(): Promise<{ db_path: string; resolved?: number; unresolvable?: number; message?: string }> {
+  return apiJson("/startup-status")
 }
 
 export async function getPredictions(): Promise<import("./types").PredictionsResponse> {
-  const res = await fetch(`${API}/predictions`)
-  await checkOk(res)
-  return res.json()
+  return apiJson("/predictions")
 }
 
 export async function createPrediction(symbol: string, horizon: string): Promise<{ success: boolean; message: string }> {
-  const res = await fetch(`${API}/predictions`, {
+  return apiJson("/predictions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ symbol: symbol.trim().toUpperCase(), horizon }),
   })
-  await checkOk(res)
-  return res.json()
 }
 
 export async function getPrediction(id: number): Promise<import("./types").Prediction> {
-  const res = await fetch(`${API}/predictions/${id}`)
-  await checkOk(res)
-  return res.json()
+  return apiJson(`/predictions/${id}`)
 }
 
 export async function getPredictionSnapshots(id: number): Promise<import("./types").SnapshotDay[]> {
-  const res = await fetch(`${API}/predictions/${id}/snapshots`)
-  await checkOk(res)
-  return res.json()
+  return apiJson(`/predictions/${id}/snapshots`)
 }
 
 export async function getPrices(symbol: string): Promise<import("./types").PriceRow[]> {
-  const res = await fetch(`${API}/prices/${encodeURIComponent(symbol)}`)
-  await checkOk(res)
-  return res.json()
+  return apiJson(`/prices/${encodeURIComponent(symbol)}`)
 }
 
 export async function archivePrediction(id: number): Promise<void> {
-  const res = await fetch(`${API}/predictions/${id}/archive`, { method: "POST" })
-  await checkOk(res)
+  await apiJson<{ ok?: boolean }>(`/predictions/${id}/archive`, { method: "POST" })
 }
 
 export async function deletePrediction(id: number): Promise<void> {
-  const res = await fetch(`${API}/predictions/${id}`, { method: "DELETE" })
-  await checkOk(res)
+  await apiJson<{ ok?: boolean }>(`/predictions/${id}`, { method: "DELETE" })
 }
 
 export async function getArchived(page = 0, pageSize = 20): Promise<import("./types").ArchivedPage> {
-  const res = await fetch(`${API}/archived?page=${page}&page_size=${pageSize}`)
-  await checkOk(res)
-  return res.json()
+  return apiJson(`/archived?page=${page}&page_size=${pageSize}`)
 }
 
 export async function restoreArchived(id: number): Promise<void> {
-  const res = await fetch(`${API}/archived/${id}/restore`, { method: "POST" })
-  await checkOk(res)
+  await apiJson<{ ok?: boolean }>(`/archived/${id}/restore`, { method: "POST" })
 }
 
 export async function getAnalytics(): Promise<import("./types").Analytics> {
-  const res = await fetch(`${API}/analytics`)
-  await checkOk(res)
-  return res.json()
+  return apiJson("/analytics")
 }
 
 export async function refresh(): Promise<{ ok: boolean; resolved: number; unresolvable: number }> {
-  const res = await fetch(`${API}/refresh`, { method: "POST" })
-  await checkOk(res)
-  return res.json()
+  return apiJson("/refresh", { method: "POST" })
 }
 
 export async function backfill(): Promise<{ ok: boolean; backfilled: number; errors: [number, string, string][] }> {
-  const res = await fetch(`${API}/backfill`, { method: "POST" })
-  await checkOk(res)
-  return res.json()
+  return apiJson("/backfill", { method: "POST" })
 }
