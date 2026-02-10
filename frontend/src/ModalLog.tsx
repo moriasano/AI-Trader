@@ -1,6 +1,8 @@
+/** Log modal: archived predictions, paginated; Restore and Delete. Errors/success via onNotify (toast). */
 import { useEffect, useState } from "react"
 import { getArchived, restoreArchived, deletePrediction } from "./api"
 import type { ArchivedPage, Prediction } from "./types"
+import type { ToastType } from "./Toast"
 
 const PAGE_SIZE = 20
 
@@ -20,9 +22,10 @@ function formatDateRange(created: string, end: string): string {
 interface ModalLogProps {
   onClose: () => void
   onRestored: () => void
+  onNotify: (type: ToastType, text: string) => void
 }
 
-export function ModalLog({ onClose, onRestored }: ModalLogProps) {
+export function ModalLog({ onClose, onRestored, onNotify }: ModalLogProps) {
   const [page, setPage] = useState(0)
   const [data, setData] = useState<ArchivedPage | null>(null)
   const [loading, setLoading] = useState(true)
@@ -33,7 +36,11 @@ export function ModalLog({ onClose, onRestored }: ModalLogProps) {
     setLoading(true)
     getArchived(page, PAGE_SIZE)
       .then(setData)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load"))
+      .catch((e) => {
+        const msg = e instanceof Error ? e.message : "Failed to load archived"
+        setError(msg)
+        onNotify("error", msg)
+      })
       .finally(() => setLoading(false))
   }
 
@@ -47,7 +54,7 @@ export function ModalLog({ onClose, onRestored }: ModalLogProps) {
       onRestored()
       load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Restore failed")
+      onNotify("error", e instanceof Error ? e.message : "Restore failed")
     }
   }
 
@@ -57,8 +64,9 @@ export function ModalLog({ onClose, onRestored }: ModalLogProps) {
       setDeleteConfirmId(null)
       onRestored()
       load()
+      onNotify("success", "Prediction deleted.")
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Delete failed")
+      onNotify("error", e instanceof Error ? e.message : "Delete failed")
     }
   }
 
@@ -67,11 +75,12 @@ export function ModalLog({ onClose, onRestored }: ModalLogProps) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ minWidth: "600px" }}>
-        <h2 className="modal-title">Log — Archived predictions</h2>
-        <button type="button" className="modal-close" onClick={onClose}>Close</button>
+        <div className="modal-header">
+          <h2 className="modal-title">Log — Archived predictions</h2>
+          <button type="button" className="modal-close tooltip-below" onClick={onClose} aria-label="Close" data-tooltip="Close">×</button>
+        </div>
         {loading && <p>Loading…</p>}
-        {error && <p className="error">{error}</p>}
-        {!loading && data && (
+        {!loading && data && !error && (
           <>
             <p style={{ fontSize: "0.9em", color: "#6c757d" }}>
               Showing {data.items.length ? page * PAGE_SIZE + 1 : 0}–{page * PAGE_SIZE + data.items.length} of {data.total} archived. Use Restore to move back to the watchlist.
@@ -87,8 +96,8 @@ export function ModalLog({ onClose, onRestored }: ModalLogProps) {
                         <span className="sym">Permanently delete {p.symbol}? This cannot be undone.</span>
                         <span />
                         <div className="actions">
-                          <button type="button" className="danger" onClick={() => handleDelete(p.id)}>Confirm delete</button>
-                          <button type="button" onClick={() => setDeleteConfirmId(null)}>Cancel</button>
+                          <button type="button" className="danger" onClick={() => handleDelete(p.id)} data-tooltip="Permanently delete this prediction">Confirm delete</button>
+                          <button type="button" onClick={() => setDeleteConfirmId(null)} data-tooltip="Cancel delete">Cancel</button>
                         </div>
                       </>
                     ) : (
@@ -98,8 +107,8 @@ export function ModalLog({ onClose, onRestored }: ModalLogProps) {
                         <span>{(p.recommendation || "").toUpperCase()} {p.confidence}%</span>
                         <span>{p.resolved_at != null && p.outcome != null ? (p.outcome === 1 ? "✓" : "✗") : "—"}</span>
                         <div className="actions">
-                          <button type="button" onClick={() => handleRestore(p.id)}>Restore</button>
-                          <button type="button" className="danger" onClick={() => setDeleteConfirmId(p.id)}>Delete</button>
+                          <button type="button" onClick={() => handleRestore(p.id)} data-tooltip="Restore to watchlist">Restore</button>
+                          <button type="button" className="danger" onClick={() => setDeleteConfirmId(p.id)} data-tooltip="Permanently delete this prediction">Delete</button>
                         </div>
                       </>
                     )}
@@ -109,9 +118,9 @@ export function ModalLog({ onClose, onRestored }: ModalLogProps) {
             )}
             {totalPages > 1 && (
               <div className="pagination">
-                <button type="button" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</button>
+                <button type="button" disabled={page === 0} onClick={() => setPage((p) => p - 1)} data-tooltip="Previous page">Previous</button>
                 <span>Page {page + 1} of {totalPages}</span>
-                <button type="button" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)}>Next</button>
+                <button type="button" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)} data-tooltip="Next page">Next</button>
               </div>
             )}
           </>

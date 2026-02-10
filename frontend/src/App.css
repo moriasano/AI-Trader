@@ -15,8 +15,13 @@
   font-weight: 700;
 }
 
+/* Create Prediction: outlined box (ticker + timeframe + Get Prediction) */
 .create-section {
   margin-bottom: 2rem;
+  padding: 1.25rem;
+  border: 1px solid #dee2e6;
+  border-radius: 12px;
+  background: #fff;
   display: flex;
   justify-content: center;
   gap: 1rem;
@@ -53,20 +58,32 @@
   border-radius: 12px;
 }
 
-.expand-all {
-  margin-bottom: 1rem;
+/* Modal: title left, × close right (all modals) */
+.modal-header {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
 }
-
 .modal-title {
-  margin: 0 0 1rem 0;
+  margin: 0;
   font-size: 1.25rem;
 }
 .modal-close {
-  float: right;
-  margin: -0.5rem 0 0.5rem 0;
+  flex-shrink: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 1.5rem;
+  line-height: 1;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #6c757d;
+  cursor: pointer;
+}
+.modal-close:hover {
+  color: #212529;
+  background: #e9ecef;
 }
 
 .chart-placeholder {
@@ -99,6 +116,37 @@
   font-size: 0.85em;
   color: #6c757d;
 }
+.analytics-subheader {
+  margin: 1.25rem 0 0.5rem 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.analytics-caption {
+  margin: 0.5rem 0 0.25rem 0;
+  font-size: 0.85em;
+  color: #6c757d;
+}
+.analytics-table {
+  width: 100%;
+  font-size: 0.9em;
+  border-collapse: collapse;
+  margin-bottom: 0.75rem;
+}
+.analytics-table th,
+.analytics-table td {
+  padding: 0.35rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+.analytics-table th {
+  font-weight: 600;
+  color: #495057;
+}
+.analytics-footer-note {
+  font-size: 0.85em;
+  color: #6c757d;
+  margin-top: 1.25rem;
+}
 
 .archived-list {
   list-style: none;
@@ -130,4 +178,44 @@
   justify-content: center;
   gap: 0.5rem;
   margin-top: 1rem;
+}
+
+/* Toast notifications (fixed, no page refresh) */
+.toast-container {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 360px;
+}
+.toast-bubble {
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-size: 0.95em;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: toast-in 0.2s ease-out;
+}
+.toast-bubble--success {
+  background: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffc107;
+}
+.toast-bubble--error {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }

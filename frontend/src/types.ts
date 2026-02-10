@@ -1,3 +1,9 @@
+/** Response from GET /api/predictions */
+export interface PredictionsResponse {
+  rows: DisplayRow[]
+  symbol_names: Record<string, string>
+}
+
 /** Display row for one prediction (from GET /api/predictions) */
 export interface DisplayRow {
   id: number

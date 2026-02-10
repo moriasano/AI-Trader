@@ -105,7 +105,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 7. **Expiration duration dropdown** — Done. Create Prediction has Timeframe dropdown (1 week, 2 weeks, 1 month, 2 months, 3 months); horizon stored in DB and shown in table.
 8. **Default training window 1 year** — Done. MIN_TRAINING_DAYS=252; app_logic MIN_CACHED_DAYS and messaging updated.
 9. **Non-blocking refresh with per-row progress (TODO)** — When refreshing many predictions (or with 1-year training), don't block the whole page. Render the page first, then show a spinner or progress bar on each row while that row's prediction is updating (so long runs don't freeze the UI).
-10. **Notification popup cleanup (TODO)** — Success/error messages (e.g. after Get prediction) should appear as a popup on top of the page content, not inline in the middle of the layout, so they don't shift or move the page content.
+10. **Notification / messaging (done)** — The React app uses a **toast notification system** as the single messaging channel: all success and error feedback go through `notify()` (toast bubbles, top-right, 3s auto-dismiss). No inline error text or `window.alert` for feedback. See HANDOFF-UI.md § Notifications. **Going forward:** any new user-facing success or error message must use the notification system.
 
 **After that: model optimization**
 11. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes.
@@ -158,6 +158,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-05 | **TODOs:** Default training 1 year (not 6 months); non-blocking refresh with spinner/progress per row. Future: export watchlist, accuracy stats, date range on View chart, symbol validation, backfill resolve. |
 | 2025-02-05 | **Refactor:** PLAN.md moved to docs/PLAN.md. app.py split: business logic moved to ai_trader (app_logic, ui.formatting, ui.table). §4 architecture updated. |
 | 2025-02-05 | **TODO:** Notification popup cleanup — show success/error as popup on top of page content so it doesn't move the layout. |
+| (React) | **Done:** Toast notification system is the single messaging channel; all errors and success feedback use `notify()`. See HANDOFF-UI.md § Notifications. |
 | 2025-02-05 | **HANDOFF-ML:** Added docs/HANDOFF-ML.md for ML/prediction optimization (model, features, labels, tuning, key files). README and HANDOFF-UI updated to point to handoff docs and reduce duplication; PLAN §6/§8 reference handoffs. |
 | 2025-02-05 | **Multiple horizons:** Added 5 timeframes (1w, 2w, 1mo, 2mo, 3mo). labels.py: HORIZON_TO_FORWARD_DAYS; db.py: HORIZON_DAYS for end_date; predict/train use mapping. UI: Timeframe dropdown in Create Prediction; table shows horizon in Prediction column (e.g. date range · 1 mo). DB already had horizon column. |
 | 2025-02-05 | **Bubble logic (Updated column):** Green = more confident in *original* prediction; red = less confident or direction flipped. Score on [-1,1] (PUT negative, CALL positive); color always relative to original. §2, §5, HANDOFF-UI updated. |

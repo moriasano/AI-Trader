@@ -1,3 +1,4 @@
+/** Single prediction card: status circle, days left, symbol/horizon, Initial/Updated bubbles, actions. */
 import type { DisplayRow } from "./types"
 
 interface PredictionCardProps {
@@ -11,8 +12,16 @@ export function PredictionCard({ row, onAdvanced, onArchive, onRemove }: Predict
   const daysRemaining = row["Days remaining"]
   const displayDays = typeof daysRemaining === "number" ? String(daysRemaining) : daysRemaining
 
+  // Status circle (top right): pending −, correct ✓ green, wrong ✗ red
+  const result = (row.Result ?? "").trim()
+  const status: "pending" | "correct" | "wrong" =
+    result === "✓" ? "correct" : result === "✗" ? "wrong" : "pending"
+
   return (
     <div className="prediction-card">
+      <div className={`card-status card-status--${status}`} title={status === "pending" ? "Not completed" : status === "correct" ? "Correct" : "Incorrect"} aria-label={status === "pending" ? "Not completed" : status === "correct" ? "Correct" : "Incorrect"}>
+        {status === "pending" ? "−" : status === "correct" ? "✓" : "✗"}
+      </div>
       <div className="card-days-left">{displayDays} days left</div>
       <div className="card-symbol-horizon">
         <span className="card-symbol">{row.symbol}</span>
@@ -33,9 +42,9 @@ export function PredictionCard({ row, onAdvanced, onArchive, onRemove }: Predict
       </div>
       {row.Result !== "" && <div className="card-result">{row.Result}</div>}
       <div className="card-actions">
-        <button type="button" onClick={() => onAdvanced(row.id)} title="Advanced" aria-label="Advanced">📊</button>
-        <button type="button" onClick={() => onArchive(row.id)} title="Archive" aria-label="Archive">📦</button>
-        <button type="button" onClick={() => onRemove(row.id)} title="Remove" aria-label="Remove">🗑️</button>
+        <button type="button" onClick={() => onAdvanced(row.id)} data-tooltip="Advanced" aria-label="Advanced">📊</button>
+        <button type="button" onClick={() => onArchive(row.id)} data-tooltip="Archive" aria-label="Archive">📦</button>
+        <button type="button" onClick={() => onRemove(row.id)} data-tooltip="Remove" aria-label="Remove">🗑️</button>
       </div>
     </div>
   )

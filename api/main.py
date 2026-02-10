@@ -101,10 +101,13 @@ def get_startup_status():
 
 @app.get("/api/predictions")
 def list_predictions_display():
-    """List active predictions as display rows (for cards)."""
+    """List active predictions as display rows (for cards). Returns rows and symbol_names for row labels."""
+    from ai_trader.symbols import get_symbol_names
     predictions = list_tracked_predictions()
     rows = build_prediction_display_rows(predictions)
-    return rows
+    symbols = list({(r.get("symbol") or "").strip().upper() for r in rows if r.get("symbol")})
+    symbol_names = get_symbol_names(symbols)
+    return {"rows": rows, "symbol_names": symbol_names}
 
 
 @app.post("/api/predictions")

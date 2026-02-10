@@ -1,17 +1,20 @@
+/** Predictions grouped by symbol; one scrollable row of cards per symbol. Expand/collapse per row (▶/▼). */
 import { useMemo } from "react"
 import type { DisplayRow } from "./types"
 import { PredictionCard } from "./PredictionCard"
 
 interface PredictionCardsProps {
   rows: DisplayRow[]
-  expandAll: boolean
-  onExpandAllChange: (v: boolean) => void
+  symbolNames: Record<string, string>
+  expandedSymbols: Set<string>
+  onToggleSymbol: (symbol: string) => void
   onAdvanced: (id: number) => void
   onArchive: (id: number) => void
   onRemove: (id: number) => void
 }
 
-export function PredictionCards({ rows, expandAll, onExpandAllChange, onAdvanced, onArchive, onRemove }: PredictionCardsProps) {
+export function PredictionCards({ rows, symbolNames, expandedSymbols, onToggleSymbol, onAdvanced, onArchive, onRemove }: PredictionCardsProps) {
+  // Group rows by symbol; sort cards within each row by days remaining (sooner first)
   const bySymbol = useMemo(() => {
     const map = new Map<string, DisplayRow[]>()
     for (const row of rows) {
@@ -36,21 +39,14 @@ export function PredictionCards({ rows, expandAll, onExpandAllChange, onAdvanced
 
   return (
     <section className="predictions-section">
-      <div className="expand-all">
-        <input
-          type="checkbox"
-          id="expand-all"
-          checked={expandAll}
-          onChange={(e) => onExpandAllChange(e.target.checked)}
-        />
-        <label htmlFor="expand-all">Expand all</label>
-      </div>
       {symbols.map((symbol) => (
         <SymbolRow
           key={symbol}
           symbol={symbol}
+          displayName={symbolNames[symbol] || symbol}
           cards={bySymbol.get(symbol)!}
-          expanded={expandAll}
+          expanded={expandedSymbols.has(symbol)}
+          onToggle={() => onToggleSymbol(symbol)}
           onAdvanced={onAdvanced}
           onArchive={onArchive}
           onRemove={onRemove}
@@ -62,24 +58,38 @@ export function PredictionCards({ rows, expandAll, onExpandAllChange, onAdvanced
 
 function SymbolRow({
   symbol,
+  displayName,
   cards,
   expanded,
+  onToggle,
   onAdvanced,
   onArchive,
   onRemove,
 }: {
   symbol: string
+  displayName: string
   cards: DisplayRow[]
   expanded: boolean
+  onToggle: () => void
   onAdvanced: (id: number) => void
   onArchive: (id: number) => void
   onRemove: (id: number) => void
 }) {
   return (
     <div className="symbol-row">
-      <label>
-        <span className="symbol-name">{symbol}</span>
-      </label>
+      <div className="symbol-row-header">
+        <button
+          type="button"
+          className="symbol-row-toggle"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          data-tooltip={expanded ? "Collapse row" : "Expand row"}
+        >
+          <span className="symbol-row-arrow" aria-hidden>{expanded ? "▼" : "▶"}</span>
+        </button>
+        <span className="symbol-name">{displayName}</span>
+        <span className="symbol-ticker">({symbol})</span>
+      </div>
       {expanded && (
         <div className="card-row-scroll">
           {cards.map((row) => (

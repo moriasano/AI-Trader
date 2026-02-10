@@ -1,6 +1,17 @@
+/** Advanced (detail) modal: Recharts line charts (price, confidence), OHLC, features at prediction time. */
 import { useEffect, useState } from "react"
+import {
+  LineChart as RechartsLineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts"
 import { getPrediction, getPredictionSnapshots, getPrices } from "./api"
 import type { Prediction, PriceRow, SnapshotDay } from "./types"
+import type { ToastType } from "./Toast"
 
 function FeaturesTable({ featuresJson }: { featuresJson: string }) {
   let features: Record<string, unknown> = {}
@@ -37,9 +48,10 @@ interface ModalAdvancedProps {
   predictionId: number
   symbol: string
   onClose: () => void
+  onNotify: (type: ToastType, text: string) => void
 }
 
-export function ModalAdvanced({ predictionId, symbol, onClose }: ModalAdvancedProps) {
+export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: ModalAdvancedProps) {
   const [pred, setPred] = useState<Prediction | null>(null)
   const [snapshots, setSnapshots] = useState<SnapshotDay[]>([])
   const [prices, setPrices] = useState<PriceRow[]>([])
@@ -64,44 +76,64 @@ export function ModalAdvanced({ predictionId, symbol, onClose }: ModalAdvancedPr
           setPrices(pr)
         }
       })
-      .catch((e) => !cancelled && setError(e instanceof Error ? e.message : "Failed to load"))
+      .catch((e) => {
+        if (!cancelled) {
+          const msg = e instanceof Error ? e.message : "Failed to load detail"
+          setError(msg)
+          onNotify("error", msg)
+        }
+      })
       .finally(() => !cancelled && setLoading(false))
     return () => { cancelled = true }
   }, [predictionId, symbol])
 
-  const chartData = prices.length
-    ? prices.slice(-120).map((r) => ({ date: r.date, close: r.close != null ? Number(r.close) : null })).filter((d) => d.close != null)
-    : []
-  const maxClose = chartData.length ? Math.max(...chartData.map((x) => x.close ?? 0)) : 0
+  const priceChartData =
+    prices.length > 0
+      ? prices.slice(-120).map((r) => ({
+          date: r.date,
+          close: r.close != null ? Number(r.close) : null,
+        })).filter((d) => d.close != null) as { date: string; close: number }[]
+      : []
+  const confidenceChartData = snapshots.map((s) => ({
+    day: s.day,
+    confidence: s.avg_confidence,
+  }))
 
   return (
     <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true" style={{ zIndex: 9999 }}>
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ minWidth: "500px", maxWidth: "90vw", zIndex: 10000 }}>
-        <h2 className="modal-title">{symbol}</h2>
-        <button type="button" className="modal-close" onClick={onClose}>Close</button>
+        <div className="modal-header">
+          <h2 className="modal-title">{symbol}</h2>
+          <button type="button" className="modal-close tooltip-below" onClick={onClose} aria-label="Close" data-tooltip="Close">×</button>
+        </div>
         {loading && <p>Loading…</p>}
-        {error && <p className="error">{error}</p>}
         {!loading && !error && (
           <>
             {prices.length > 0 && (
               <>
                 <h3 style={{ marginTop: "1rem" }}>Price (last 120 days)</h3>
-                <div className="chart-placeholder">
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", alignItems: "flex-end", height: 160 }}>
-                    {chartData.slice(-60).map((d) => (
-                      <div
-                        key={d.date}
-                        title={`${d.date}: ${d.close}`}
-                        style={{
-                          width: "4px",
-                          minHeight: "4px",
-                          background: "#0d6efd",
-                          height: `${maxClose > 0 && d.close != null ? Math.max(2, (d.close / maxClose) * 120) : 2}px`,
-                        }}
+                <div className="chart-placeholder" style={{ minHeight: 220 }}>
+                  <ResponsiveContainer width="100%" height={220}>
+                    <RechartsLineChart data={priceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
+                      <XAxis
+                        dataKey="date"
+                        tick={{ fontSize: 11 }}
+                        tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
                       />
-                    ))}
-                  </div>
-                  <small>Close price (simplified bar chart)</small>
+                      <YAxis
+                        domain={["auto", "auto"]}
+                        tick={{ fontSize: 11 }}
+                        tickFormatter={(v) => (typeof v === "number" ? v.toFixed(1) : String(v))}
+                      />
+                      <Tooltip
+                        contentStyle={{ fontSize: "12px" }}
+                        labelFormatter={(label) => `Date: ${label}`}
+                        formatter={(value: number) => [`Close: $${value.toFixed(2)}`, "Close"]}
+                      />
+                      <Line type="monotone" dataKey="close" stroke="#0d6efd" strokeWidth={2} dot={false} name="Close" />
+                    </RechartsLineChart>
+                  </ResponsiveContainer>
                 </div>
                 <details>
                   <summary>OHLC data</summary>
@@ -137,21 +169,24 @@ export function ModalAdvanced({ predictionId, symbol, onClose }: ModalAdvancedPr
               <>
                 <h3 style={{ marginTop: "1rem" }}>Updated prediction over time</h3>
                 <p style={{ fontSize: "0.9em", color: "#6c757d" }}>Average confidence per day.</p>
-                <div className="chart-placeholder">
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "2px", alignItems: "flex-end", height: 120 }}>
-                    {snapshots.map((s) => (
-                      <div
-                        key={s.day}
-                        title={`${s.day}: ${s.avg_confidence.toFixed(1)}%`}
-                        style={{
-                          width: "6px",
-                          minHeight: "2px",
-                          background: "#198754",
-                          height: `${Math.min(100, s.avg_confidence)}px`,
-                        }}
+                <div className="chart-placeholder" style={{ minHeight: 220 }}>
+                  <ResponsiveContainer width="100%" height={220}>
+                    <RechartsLineChart data={confidenceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
+                      <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")} />
+                      <YAxis
+                        domain={[0, 100]}
+                        tick={{ fontSize: 11 }}
+                        tickFormatter={(v) => `${v}%`}
                       />
-                    ))}
-                  </div>
+                      <Tooltip
+                        contentStyle={{ fontSize: "12px" }}
+                        labelFormatter={(label) => `Day: ${label}`}
+                        formatter={(value: number) => [`${value.toFixed(1)}%`, "Confidence"]}
+                      />
+                      <Line type="monotone" dataKey="confidence" stroke="#198754" strokeWidth={2} dot={false} name="Confidence" />
+                    </RechartsLineChart>
+                  </ResponsiveContainer>
                 </div>
               </>
             )}

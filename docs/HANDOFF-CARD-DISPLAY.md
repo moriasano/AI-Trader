@@ -6,30 +6,31 @@
 
 ## Design: row of cards per ticker
 
-- **One row per ticker symbol.** Each row is labeled by symbol (e.g. **AAPL**, **MSFT**).
+- **One row per ticker symbol.** Each row is labeled by **full company name (SYMBOL)** (e.g. **Apple Inc. (AAPL)**); names from API `symbol_names`.
 - **Cards in a row go horizontally.** Each card represents one prediction for that ticker (same symbol, possibly different horizons/dates). **Order within a row:** by days until prediction date — sooner first (ascending days remaining / end_date).
-- **Per-row horizontal scroll.** Cards have a fixed size; aim for 5–6 cards visible on a typical desktop screen. When a row has more cards than fit in the width, that row gets its own horizontal scrollbar; only that row scrolls. With a single prediction, there is no scroll (overflow behavior only when needed).
+- **Per-row horizontal scroll.** Cards have a fixed size; aim for 5–6 cards visible. When a row overflows, that row has its own horizontal scrollbar; **scrollbar is shown only when hovering that row** (CSS). With one card, no scrollbar.
 - **Action buttons at the bottom of each card.** Each card has a footer with the same actions as the current table: Advanced (📊), Archive (📦), Remove (🗑️). Confirmations for Archive (when not expired) and Remove unchanged.
 
 ---
 
 ## Card contents (top to bottom)
 
-1. **Days left** — Small grey text (e.g. "12 days left").
-2. **Symbol + horizon** — Symbol in bold; horizon (e.g. "1 wk") in smaller grey to the right.
-3. **Date range** — Start and end date of the prediction, smaller and grey (e.g. "2/6/26 to 3/7/26").
-4. **Initial** — Label "Initial" to the left; bubble centered in card. Bubble: white fill, blue outline and blue text (consistent; no intensity scaling).
-5. **Updated** — Label "Updated" to the left; bubble centered. Bubble: green/red/white/gray per [HANDOFF-UI.md](HANDOFF-UI.md) § Bubbles; smaller size (`.bubble-sm`).
-6. **Result** — Shown only when present (✓, ✗, or —). Not shown for active predictions with no result yet.
-7. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️). Remove uses secondary style (not red). Same behavior and confirmations as table.
+1. **Status circle (top right)** — Pending = white circle with −; completed correct = green circle with ✓; completed wrong = red circle with ✗. Derived from `Result` (✓/✗/—).
+2. **Days left** — Small grey text (e.g. "12 days left").
+3. **Symbol + horizon** — Symbol in bold; horizon (e.g. "1 wk") in smaller grey to the right.
+4. **Date range** — Start and end date of the prediction, smaller and grey (e.g. "2/6/26 to 3/7/26").
+5. **Initial** — Label "Initial" to the left; bubble centered. Bubble: white fill, blue outline and text.
+6. **Updated** — Label "Updated" to the left; bubble centered. Bubble: green/red/white/gray per [HANDOFF-UI.md](HANDOFF-UI.md) § Bubbles; smaller size (`.bubble-sm`).
+7. **Result** — Shown only when present (✓, ✗, or —). Not shown for active predictions with no result yet.
+8. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️); all have `data-tooltip`. Remove uses secondary style (not red). Same behavior and confirmations as table.
 
 ---
 
 ## Layout and styling
 
 - **Target:** Optimized for **desktop web**. No requirement for mobile or narrow viewports in this handoff.
-- **Row structure:** For each symbol, render a section: row label (symbol) then a horizontally scrollable container of cards. **Ticker collapse/expand:** Keep per-symbol collapse/expand (as with current expanders); **default: all rows expanded.**
-- **Scroll container:** Use a div with `overflow-x: auto` so only that row scrolls when content overflows. (Implemented in React in `frontend/src/`; for Streamlit you could use a custom component or layout.) Cards have fixed width so they don’t shrink; multiple cards sit in a horizontal flex/grid row. With one card, no scrollbar.
+- **Row structure:** For each symbol, a section: row label (full name + ticker) then a **toggle button** (▶/▼) then the scrollable card row. Per-symbol collapse/expand; default all expanded. **Expand all / Collapse all** lives in the footer (single button, label toggles).
+- **Scroll container:** `overflow-x: auto`; scrollbar hidden by default, shown on `.symbol-row:hover`. Cards fixed width; multiple cards in a horizontal flex row.
 - **Card size:** Fixed width **240px** in React (`.prediction-card` in `frontend/src/index.css`); overflow triggers the row scroll.
 - **Bubbles:** Smaller (`.bubble-sm`: reduced padding, 0.8em font). Initial and Updated rows are **centered** in the card (`justify-content: center` on the wrap).
 - **Spacing:** Gap between cards in a row; margin between symbol rows.
@@ -52,15 +53,17 @@
 |------|--------|
 | [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | React: single card — days left, symbol+horizon, date range, Initial/Updated (label left, bubble centered), result, actions. |
 | [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | React: grouping by symbol, expand-all, scrollable row of cards per symbol. |
-| [frontend/src/index.css](../frontend/src/index.css) | Card and bubble styles: `.prediction-card` (240px), `.bubble-sm`, `.bubble-initial` (white fill, blue outline/text), `.card-initial-wrap` / `.card-updated-wrap` (centered). |
+| [frontend/src/index.css](../frontend/src/index.css) | Card and bubble styles; `.card-status` / `.card-status--pending` / `--correct` / `--wrong`; `.card-row-scroll` (scrollbar on `.symbol-row:hover`); `[data-tooltip]` for tooltips. |
+| [frontend/src/Toast.tsx](../frontend/src/Toast.tsx) | Toast notification bar and bubbles; success (yellow) / error (red), 3s auto-dismiss. See HANDOFF-UI.md § Notifications. |
+| [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (outline/border), `.toast-container` / `.toast-bubble--success` / `.toast-bubble--error`. |
 | [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React. |
 | [app.py](../app.py) | **Streamlit only:** Table-in-expanders; no cards in Streamlit. |
 
 ---
 
-## “Expand all”
+## Expand all / Collapse all
 
-- **Keep for now (debugging).** With cards, “Expand all” still toggles all ticker rows open/closed. Default is all rows expanded; the checkbox is retained for debugging.
+- Single button in the footer; label is “Expand all” or “Collapse all” depending on state. Toggles all ticker rows open/closed. Default is all rows expanded.
 
 ---
 

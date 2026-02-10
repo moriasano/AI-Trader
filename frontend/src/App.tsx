@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { getPredictions, archivePrediction, deletePrediction, refresh, backfill } from "./api"
 import type { DisplayRow } from "./types"
 import { CreatePrediction } from "./CreatePrediction"
@@ -7,35 +7,70 @@ import { Footer } from "./Footer"
 import { ModalAdvanced } from "./ModalAdvanced"
 import { ModalAnalytics } from "./ModalAnalytics"
 import { ModalLog } from "./ModalLog"
+import { ToastBar, type ToastItem, type ToastType } from "./Toast"
 import "./App.css"
 
 export default function App() {
   const [rows, setRows] = useState<DisplayRow[]>([])
+  const [symbolNames, setSymbolNames] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [expandAll, setExpandAll] = useState(true)
   const [modalAdvancedId, setModalAdvancedId] = useState<number | null>(null)
   const [modalAdvancedSymbol, setModalAdvancedSymbol] = useState<string>("")
   const [showAnalytics, setShowAnalytics] = useState(false)
   const [showLog, setShowLog] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [backfilling, setBackfilling] = useState(false)
+  const [expandedSymbols, setExpandedSymbols] = useState<Set<string>>(() => new Set())
+  const [toasts, setToasts] = useState<ToastItem[]>([])
+  const toastIdRef = useRef(0)
+
+  /** Toast notification (messaging standard): success = yellow, error = red; 3s auto-dismiss. Passed to CreatePrediction and modals. */
+  const notify = useCallback((type: ToastType, text: string) => {
+    const id = ++toastIdRef.current
+    setToasts((prev) => [...prev, { id, type, text }])
+  }, [])
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id))
+  }, [])
+
+  const symbols = useMemo(
+    () => [...new Set(rows.map((r) => (r.symbol || "").trim().toUpperCase()).filter(Boolean))].sort(),
+    [rows]
+  )
+  useEffect(() => {
+    if (symbols.length === 0) return
+    setExpandedSymbols((prev) => {
+      const next = new Set(prev)
+      symbols.forEach((s) => next.add(s))
+      return next
+    })
+  }, [symbols])
+
+  const allExpanded = symbols.length > 0 && expandedSymbols.size >= symbols.length
+  function handleExpandCollapseAll() {
+    if (allExpanded) setExpandedSymbols(new Set())
+    else setExpandedSymbols(new Set(symbols))
+  }
 
   const fetchPredictions = useCallback(async () => {
     setLoading(true)
     setLoadError(null)
     try {
-      const list = await getPredictions()
+      const data = await getPredictions()
+      const list = data?.rows
       setRows(Array.isArray(list) ? list : [])
+      setSymbolNames(typeof data?.symbol_names === "object" ? data.symbol_names : {})
     } catch (e) {
       const message = e instanceof Error ? e.message : "Could not load predictions"
       setLoadError(message)
       setRows([])
+      notify("error", message)
       console.error(e)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [notify])
 
   useEffect(() => {
     fetchPredictions()
@@ -48,15 +83,21 @@ export default function App() {
       if (!window.confirm("This prediction has not yet expired. Archive anyway?")) return
     }
     archivePrediction(id)
-      .then(fetchPredictions)
-      .catch((e) => window.alert(e instanceof Error ? e.message : "Archive failed"))
+      .then(() => {
+        fetchPredictions()
+        notify("success", "Prediction archived.")
+      })
+      .catch((e) => notify("error", e instanceof Error ? e.message : "Archive failed"))
   }
 
   function handleRemove(id: number) {
     if (!window.confirm("Remove this prediction and its snapshots? This cannot be undone.")) return
     deletePrediction(id)
-      .then(fetchPredictions)
-      .catch((e) => window.alert(e instanceof Error ? e.message : "Remove failed"))
+      .then(() => {
+        fetchPredictions()
+        notify("success", "Prediction removed.")
+      })
+      .catch((e) => notify("error", e instanceof Error ? e.message : "Remove failed"))
   }
 
   function handleAdvanced(id: number) {
@@ -67,12 +108,15 @@ export default function App() {
     }
   }
 
-  /** Refresh: re-fetch data + resolve past-due via API, then refetch predictions; state update re-renders cards (no page reload). */
+  /** Refresh: re-fetch data + resolve past-due via API, then refetch predictions; live update, no page reload. */
   function handleRefresh() {
     setRefreshing(true)
     refresh()
-      .then(() => fetchPredictions())
-      .catch((e) => window.alert(e instanceof Error ? e.message : "Refresh failed"))
+      .then(() => {
+        fetchPredictions()
+        notify("success", "Data refreshed.")
+      })
+      .catch((e) => notify("error", e instanceof Error ? e.message : "Refresh failed"))
       .finally(() => setRefreshing(false))
   }
 
@@ -81,9 +125,13 @@ export default function App() {
     backfill()
       .then((r) => {
         fetchPredictions()
-        if (r.errors.length > 0) window.alert(`Backfilled ${r.backfilled}. ${r.errors.length} error(s).`)
+        if (r.errors.length > 0) {
+          notify("success", `Backfilled ${r.backfilled}. ${r.errors.length} error(s).`)
+        } else {
+          notify("success", r.backfilled > 0 ? `Backfilled ${r.backfilled} day(s).` : "Nothing to backfill.")
+        }
       })
-      .catch((e) => window.alert(e instanceof Error ? e.message : "Backfill failed"))
+      .catch((e) => notify("error", e instanceof Error ? e.message : "Backfill failed"))
       .finally(() => setBackfilling(false))
   }
 
@@ -93,15 +141,14 @@ export default function App() {
         <h1>AI Trader</h1>
       </header>
 
-      <CreatePrediction onCreated={fetchPredictions} />
+      <CreatePrediction onCreated={fetchPredictions} onNotify={notify} />
 
       {loading && <p>Loading predictions…</p>}
       {!loading && loadError && (
         <div className="empty-state" style={{ borderColor: "#dc3545", background: "#f8d7da" }}>
           <p><strong>Could not load predictions</strong></p>
-          <p className="error">{loadError}</p>
           <p>Check that the API is running at <a href="http://localhost:8000/api/predictions" target="_blank" rel="noreferrer">http://localhost:8000/api/predictions</a> and try again.</p>
-          <button type="button" className="primary" onClick={fetchPredictions}>Retry</button>
+          <button type="button" className="primary" onClick={fetchPredictions} data-tooltip="Retry loading predictions">Retry</button>
         </div>
       )}
       {!loading && !loadError && rows.length === 0 && (
@@ -114,8 +161,16 @@ export default function App() {
       {!loading && rows.length > 0 && (
         <PredictionCards
           rows={rows}
-          expandAll={expandAll}
-          onExpandAllChange={setExpandAll}
+          symbolNames={symbolNames}
+          expandedSymbols={expandedSymbols}
+          onToggleSymbol={(symbol) => {
+            setExpandedSymbols((prev) => {
+              const next = new Set(prev)
+              if (next.has(symbol)) next.delete(symbol)
+              else next.add(symbol)
+              return next
+            })
+          }}
           onAdvanced={handleAdvanced}
           onArchive={handleArchive}
           onRemove={handleRemove}
@@ -129,6 +184,8 @@ export default function App() {
         onBackfill={handleBackfill}
         refreshing={refreshing}
         backfilling={backfilling}
+        expandCollapseLabel={rows.length > 0 ? (allExpanded ? "Collapse all" : "Expand all") : undefined}
+        onExpandCollapseAll={rows.length > 0 ? handleExpandCollapseAll : undefined}
       />
 
       {modalAdvancedId != null && (
@@ -136,10 +193,21 @@ export default function App() {
           predictionId={modalAdvancedId}
           symbol={modalAdvancedSymbol}
           onClose={() => { setModalAdvancedId(null); setModalAdvancedSymbol("") }}
+          onNotify={notify}
         />
       )}
-      {showAnalytics && <ModalAnalytics onClose={() => setShowAnalytics(false)} />}
-      {showLog && <ModalLog onClose={() => setShowLog(false)} onRestored={fetchPredictions} />}
+      {showAnalytics && <ModalAnalytics onClose={() => setShowAnalytics(false)} onNotify={notify} />}
+      {showLog && (
+        <ModalLog
+          onClose={() => setShowLog(false)}
+          onRestored={() => {
+            fetchPredictions()
+            notify("success", "Prediction restored.")
+          }}
+          onNotify={notify}
+        />
+      )}
+      <ToastBar toasts={toasts} onDismiss={dismissToast} />
     </div>
   )
 }

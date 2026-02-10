@@ -2,6 +2,43 @@
   box-sizing: border-box;
 }
 
+/* Custom tooltips (Chrome-friendly; native title can be unreliable) */
+[data-tooltip] {
+  position: relative;
+}
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  background: #333;
+  color: #fff;
+  font-size: 12px;
+  font-weight: normal;
+  white-space: nowrap;
+  border-radius: 6px;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+  z-index: 10000;
+}
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+/* For elements at top of viewport (e.g. modal ×), show tooltip below to avoid clipping */
+[data-tooltip].tooltip-below::after {
+  bottom: auto;
+  top: 100%;
+  margin-bottom: 0;
+  margin-top: 6px;
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -109,6 +146,7 @@ input, select {
   padding: 1.5rem;
 }
 
+/* Card row: horizontal scroll; scrollbar only on row hover (Chrome/Firefox) */
 .card-row-scroll {
   overflow-x: auto;
   overflow-y: hidden;
@@ -116,16 +154,24 @@ input, select {
   display: flex;
   gap: 1rem;
   align-items: stretch;
+  scrollbar-width: none; /* Firefox: hide by default */
 }
 .card-row-scroll::-webkit-scrollbar {
-  height: 8px;
+  height: 0; /* WebKit: hide by default */
 }
 .card-row-scroll::-webkit-scrollbar-thumb {
   background: #ced4da;
   border-radius: 4px;
 }
+.symbol-row:hover .card-row-scroll {
+  scrollbar-width: thin;
+}
+.symbol-row:hover .card-row-scroll::-webkit-scrollbar {
+  height: 8px;
+}
 
 .prediction-card {
+  position: relative;
   flex: 0 0 240px;
   min-width: 240px;
   background: #fff;
@@ -135,6 +181,36 @@ input, select {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+}
+/* Status circle (top right): pending −, correct ✓ green, wrong ✗ red */
+.prediction-card .card-status {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.prediction-card .card-status--pending {
+  background: #fff;
+  color: #6c757d;
+  border: 1px solid #dee2e6;
+}
+.prediction-card .card-status--correct {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #28a745;
+}
+.prediction-card .card-status--wrong {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #dc3545;
 }
 .prediction-card .card-days-left {
   font-size: 0.8rem;
@@ -196,14 +272,37 @@ input, select {
 .symbol-row {
   margin-bottom: 1.5rem;
 }
-.symbol-row label {
+.symbol-row-header {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
-  font-weight: 600;
-  font-size: 1.1em;
+}
+.symbol-row-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25em 0.5em;
+  min-width: 2em;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 1rem;
+}
+.symbol-row-toggle:hover {
+  background: #e9ecef;
+}
+.symbol-row-arrow {
+  font-size: 0.75em;
+  color: #6c757d;
+  min-width: 1.2em;
 }
 .symbol-row .symbol-name {
   font-size: 1.25em;
+}
+.symbol-ticker {
+  font-size: 0.9em;
+  font-weight: 500;
+  color: #6c757d;
 }

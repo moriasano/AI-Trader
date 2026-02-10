@@ -133,8 +133,13 @@ If running `uvicorn` from npm is awkward (e.g. Windows), alternatives: a small P
 ### 3.6 Implemented details (current)
 
 - **Refresh:** Calls `POST /api/refresh` (re-fetch data + resolve past-due), then `GET /api/predictions`; React state updates and cards re-render in place (no page reload).
-- **Card actions:** Icon-only buttons (📊 📦 🗑️) with `title` tooltips in one row; compact padding so they fit on the card.
-- **Advanced modal — Features at prediction time:** Parses `features_json` from the prediction and renders a Feature → Value table; shows feature set version; “Not recorded” for older rows.
+- **Card actions:** Icon-only buttons (📊 📦 🗑️) with `data-tooltip` (CSS tooltips); compact padding. Card status circle top-right: pending −, correct ✓, wrong ✗.
+- **Advanced modal:** Recharts line charts (price, confidence) with axes, grid, hover tooltips; OHLC; Features at prediction time. Modal header: title + × close. Parses `features_json` from the prediction and renders a Feature → Value table; shows feature set version; “Not recorded” for older rows.
+
+- **Live updates:** All actions (Create Prediction, Archive, Remove, Refresh, Backfill, Restore) refetch predictions and update state only—no full page refresh.
+- **Notifications (toast) — messaging standard:** All errors and non-empty feedback use the toast system (top-right, 3s auto-dismiss): yellow for success, red for error. No inline error text or `window.alert` for feedback. See HANDOFF-UI.md § Notifications. New features must use `notify()` for success/error.
+- **Create Prediction section:** Outlined with border and padding (`.create-section` in App.css).
+- **Row label / expand:** Full company name (SYMBOL) from API; per-row ▶/▼; Expand all / Collapse all in footer. Row scrollbar on hover. Buttons: `data-tooltip`.
 
 ---
 

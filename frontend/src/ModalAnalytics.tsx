@@ -1,12 +1,26 @@
-import { useEffect, useState } from "react"
+/** Analytics modal: metrics, distribution (by symbol/horizon, confidence), accuracy tables. Load errors via onNotify. */
+import { useEffect, useMemo, useState } from "react"
 import { getAnalytics } from "./api"
 import type { Analytics } from "./types"
+import type { ToastType } from "./Toast"
+
+/** Bucket confidences (0–1) into deciles for display. Returns e.g. [["0–10%", 3], ["10–20%", 1], ...]. */
+function bucketConfidences(confidences: number[]): [string, number][] {
+  const buckets: number[] = Array(10).fill(0)
+  for (const c of confidences) {
+    const i = Math.min(9, Math.max(0, Math.floor(c * 10)))
+    buckets[i] += 1
+  }
+  const labels = ["0–10%", "10–20%", "20–30%", "30–40%", "40–50%", "50–60%", "60–70%", "70–80%", "80–90%", "90–100%"]
+  return labels.map((label, i) => [label, buckets[i]] as [string, number]).filter(([, n]) => n > 0)
+}
 
 interface ModalAnalyticsProps {
   onClose: () => void
+  onNotify: (type: ToastType, text: string) => void
 }
 
-export function ModalAnalytics({ onClose }: ModalAnalyticsProps) {
+export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
   const [data, setData] = useState<Analytics | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -14,18 +28,29 @@ export function ModalAnalytics({ onClose }: ModalAnalyticsProps) {
   useEffect(() => {
     getAnalytics()
       .then(setData)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load"))
+      .catch((e) => {
+        const msg = e instanceof Error ? e.message : "Failed to load analytics"
+        setError(msg)
+        onNotify("error", msg)
+      })
       .finally(() => setLoading(false))
-  }, [])
+  }, [onNotify])
+
+  const confidenceBuckets = useMemo(
+    () => (data?.confidences?.length ? bucketConfidences(data.confidences) : []),
+    [data?.confidences]
+  )
+  const hasPredictions = data && data.active_count + data.archived_count > 0
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ minWidth: "400px" }}>
-        <h2 className="modal-title">Analytics</h2>
-        <button type="button" className="modal-close" onClick={onClose}>Close</button>
+      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ minWidth: "400px", maxWidth: "90vw" }}>
+        <div className="modal-header">
+          <h2 className="modal-title">Analytics</h2>
+          <button type="button" className="modal-close tooltip-below" onClick={onClose} aria-label="Close" data-tooltip="Close">×</button>
+        </div>
         {loading && <p>Loading…</p>}
-        {error && <p className="error">{error}</p>}
-        {!loading && data && (
+        {!loading && data && !error && (
           <>
             <div className="analytics-grid">
               <div className="analytics-metric">
@@ -50,61 +75,148 @@ export function ModalAnalytics({ onClose }: ModalAnalyticsProps) {
                 </div>
               </div>
             </div>
-            {data.accuracy.total_resolved > 0 && (
+
+            {!hasPredictions && (
+              <p style={{ color: "#6c757d", marginTop: "1rem" }}>No predictions yet. Create some to see analytics.</p>
+            )}
+
+            {hasPredictions && (
               <>
-                {Object.keys(data.accuracy.by_symbol || {}).length > 0 && (
+                <h3 className="analytics-subheader">Distribution</h3>
+                {Object.keys(data.by_symbol || {}).length > 0 && (
                   <>
-                    <h3 style={{ marginTop: "1rem" }}>By symbol</h3>
-                    <table style={{ width: "100%", fontSize: "0.9em" }}>
+                    <p className="analytics-caption">By symbol</p>
+                    <table className="analytics-table">
                       <thead>
                         <tr>
                           <th>Symbol</th>
-                          <th>Correct</th>
-                          <th>Total</th>
-                          <th>Accuracy %</th>
+                          <th>Predictions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {Object.entries(data.accuracy.by_symbol).map(([sym, v]) => (
-                          <tr key={sym}>
-                            <td>{sym}</td>
-                            <td>{v.correct}</td>
-                            <td>{v.total}</td>
-                            <td>{v.pct}</td>
-                          </tr>
-                        ))}
+                        {Object.entries(data.by_symbol)
+                          .sort(([, a], [, b]) => a - b)
+                          .map(([sym, count]) => (
+                            <tr key={sym}>
+                              <td>{sym}</td>
+                              <td>{count}</td>
+                            </tr>
+                          ))}
                       </tbody>
                     </table>
                   </>
                 )}
-                {Object.keys(data.accuracy.by_horizon || {}).length > 0 && (
+                {Object.keys(data.by_horizon || {}).length > 0 && (
                   <>
-                    <h3 style={{ marginTop: "1rem" }}>By horizon</h3>
-                    <table style={{ width: "100%", fontSize: "0.9em" }}>
+                    <p className="analytics-caption">By horizon</p>
+                    <table className="analytics-table">
                       <thead>
                         <tr>
                           <th>Horizon</th>
-                          <th>Correct</th>
-                          <th>Total</th>
-                          <th>Accuracy %</th>
+                          <th>Predictions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {Object.entries(data.accuracy.by_horizon).map(([h, v]) => (
-                          <tr key={h}>
-                            <td>{h}</td>
-                            <td>{v.correct}</td>
-                            <td>{v.total}</td>
-                            <td>{v.pct}</td>
+                        {Object.entries(data.by_horizon)
+                          .sort(([a], [b]) => a.localeCompare(b))
+                          .map(([h, count]) => (
+                            <tr key={h}>
+                              <td>{h}</td>
+                              <td>{count}</td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+                {confidenceBuckets.length > 0 && (
+                  <>
+                    <p className="analytics-caption">Initial confidence %</p>
+                    <table className="analytics-table">
+                      <thead>
+                        <tr>
+                          <th>Confidence</th>
+                          <th>Count</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {confidenceBuckets.map(([label, count]) => (
+                          <tr key={label}>
+                            <td>{label}</td>
+                            <td>{count}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </>
                 )}
+
+                <h3 className="analytics-subheader">Accuracy</h3>
+                {data.accuracy.total_resolved > 0 ? (
+                  <>
+                    <p style={{ marginBottom: "0.75rem" }}>
+                      Overall: <strong>{data.accuracy.accuracy_pct}%</strong> correct ({data.accuracy.correct} of {data.accuracy.total_resolved} resolved).
+                    </p>
+                    {Object.keys(data.accuracy.by_symbol || {}).length > 0 && (
+                      <>
+                        <p className="analytics-caption">By symbol</p>
+                        <table className="analytics-table">
+                          <thead>
+                            <tr>
+                              <th>Symbol</th>
+                              <th>Correct</th>
+                              <th>Total</th>
+                              <th>Accuracy %</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {Object.entries(data.accuracy.by_symbol).map(([sym, v]) => (
+                              <tr key={sym}>
+                                <td>{sym}</td>
+                                <td>{v.correct}</td>
+                                <td>{v.total}</td>
+                                <td>{v.pct}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </>
+                    )}
+                    {Object.keys(data.accuracy.by_horizon || {}).length > 0 && (
+                      <>
+                        <p className="analytics-caption">By horizon</p>
+                        <table className="analytics-table">
+                          <thead>
+                            <tr>
+                              <th>Horizon</th>
+                              <th>Correct</th>
+                              <th>Total</th>
+                              <th>Accuracy %</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {Object.entries(data.accuracy.by_horizon).map(([h, v]) => (
+                              <tr key={h}>
+                                <td>{h}</td>
+                                <td>{v.correct}</td>
+                                <td>{v.total}</td>
+                                <td>{v.pct}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <p style={{ color: "#6c757d", fontSize: "0.9em" }}>
+                    Predictions past their end date are resolved automatically on load or Refresh. Accuracy will appear here once you have resolved predictions.
+                  </p>
+                )}
               </>
             )}
-            <p style={{ fontSize: "0.85em", color: "#6c757d", marginTop: "1rem" }}>This data is not yet used by model training.</p>
+
+            <p className="analytics-footer-note">This data is not yet used by model training.</p>
           </>
         )}
       </div>

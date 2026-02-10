@@ -31,7 +31,7 @@ export async function getHorizons(): Promise<{ label: string; value: string }[]>
   return res.json()
 }
 
-export async function getPredictions(): Promise<import("./types").DisplayRow[]> {
+export async function getPredictions(): Promise<import("./types").PredictionsResponse> {
   const res = await fetch(`${API}/predictions`)
   await checkOk(res)
   return res.json()

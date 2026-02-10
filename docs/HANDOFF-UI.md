@@ -12,7 +12,7 @@
 
 ## What's built
 
-**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). Four sections: Header, Create Prediction (ticker + timeframe + Get Prediction), **Predictions as cards** (row of cards per ticker, 240px width, per-row horizontal scroll; each card: days left, symbol+horizon, date range, Initial/Updated bubbles centered with labels left—Initial = white fill + blue outline/text, Updated = green/red/white/gray; Result when present; centered actions 📊 📦 🗑️ with Remove not red), Footer (View Archived, Analytics, Refresh, Backfill). Modals: Advanced, Log, Analytics. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
+**Primary UI: React app** (`frontend/`, run with `npm run dev`; open http://localhost:5173). Four sections: Header; **Create Prediction** (outlined box: ticker + timeframe + Get Prediction); **Predictions as cards** (row per ticker, label = full company name + (SYMBOL); 240px cards, per-row horizontal scroll—scrollbar only on row hover; each card: status circle top-right (pending −, correct ✓ green, wrong ✗ red), days left, symbol+horizon, date range, Initial/Updated bubbles, Result when present, actions 📊 📦 🗑️); Footer (Expand all / Collapse all, View Archived, Analytics, Refresh, Backfill). Modals: Advanced, Log, Analytics (each with × close in header row). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) and [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md).
 
 **Legacy UI: Streamlit** (`app.py`, run with `streamlit run app.py`). Same four sections; predictions are shown as a **table in expanders** (not cards).  
 1. **Header** — Title "AI Trader".  
@@ -49,7 +49,12 @@ The React app (Vite + TypeScript in `frontend/`) provides the same flows as Stre
 - **Refresh** — Calls API to re-fetch data and resolve past-due, then refetches predictions; the card list updates in place (no page reload).
 - **Card actions** — Each card has a single row of icon-only buttons (📊 Advanced, 📦 Archive, 🗑️ Remove) centered at the bottom; Remove uses secondary (grey) style, not red. Tooltips on hover.
 - **Card styling** — Days left and date range in small grey; symbol + horizon (horizon smaller grey); Initial bubble = white fill, blue outline and text; Updated bubble = green/red/white/gray per § Bubbles; bubbles smaller and centered in card. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
-- **Advanced modal** — Price chart, OHLC table, confidence-over-time chart, and **Features at prediction time** (stored feature vector as a Feature → Value table, plus feature set version; "Not recorded" for older predictions).
+- **Advanced modal** — Recharts line charts (price last 120 days, confidence over time) with axes, grid, and hover tooltips; OHLC table; **Features at prediction time** (stored feature vector; "Not recorded" for older predictions). Modal header: title + × close (top right).
+- **Modals** — All modals use a header row (title left, × close right). Close uses `data-tooltip="Close"` and class `tooltip-below`.
+- **Tooltips** — All buttons use `data-tooltip`; CSS in `index.css` shows tooltips on hover (Chrome-friendly). No reliance on native `title`.
+- **Row scrollbar** — Horizontal scrollbar for card rows appears only when hovering that row (`.symbol-row:hover .card-row-scroll`).
+- **Live updates** — All actions (Create Prediction, Archive, Remove, Refresh, Backfill, Restore) update the UI via React state and API refetch only; there is no full page reload.
+- **Notifications (toast) — messaging standard** — All errors and non-empty feedback in the React app go through the **toast notification system**. Do not use inline error text, `window.alert`, or other one-off messaging for user feedback. Toasts are small popup bubbles fixed at the top-right: **success** = yellow/amber, **error** = red. Each toast auto-dismisses after **3 seconds**. Covered: initial load failure, Create Prediction (success/error), Archive, Remove, Refresh, Backfill, Restore, Log — Restore/Delete (success/error) and archived-list load error, Analytics load error, Advanced (detail) modal load error. Implementation: `frontend/src/Toast.tsx`, `notify(type, text)` in App (passed to CreatePrediction and all modals), CSS `.toast-container` / `.toast-bubble--success` / `.toast-bubble--error` in App.css. **Going forward:** any new success or error message should use `notify()`, not inline copy or alerts.
 
 See [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md) and README for run instructions.
 

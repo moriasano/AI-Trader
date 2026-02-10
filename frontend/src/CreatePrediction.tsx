@@ -1,18 +1,19 @@
-import { useState } from "react"
+/** Create Prediction form (outlined section): ticker, timeframe, Get Prediction. Success/error via onNotify (toast). */
+import { useState, useEffect } from "react"
 import type { HorizonOption } from "./types"
 import { createPrediction, getHorizons } from "./api"
-import { useEffect } from "react"
+import type { ToastType } from "./Toast"
 
 interface CreatePredictionProps {
   onCreated: () => void
+  onNotify: (type: ToastType, text: string) => void
 }
 
-export function CreatePrediction({ onCreated }: CreatePredictionProps) {
+export function CreatePrediction({ onCreated, onNotify }: CreatePredictionProps) {
   const [ticker, setTicker] = useState("")
   const [horizon, setHorizon] = useState("1mo")
   const [horizons, setHorizons] = useState<HorizonOption[]>([])
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null)
 
   useEffect(() => {
     getHorizons().then(setHorizons).catch(() => setHorizons([
@@ -34,20 +35,19 @@ export function CreatePrediction({ onCreated }: CreatePredictionProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setMessage(null)
     const err = validate()
     if (err) {
-      setMessage({ type: "error", text: err })
+      onNotify("error", err)
       return
     }
     setLoading(true)
     try {
       const result = await createPrediction((ticker || "").trim().toUpperCase(), horizon)
-      setMessage({ type: "success", text: result.message })
       setTicker("")
       onCreated()
+      onNotify("success", result.message)
     } catch (e) {
-      setMessage({ type: "error", text: e instanceof Error ? e.message : "Failed to create prediction." })
+      onNotify("error", e instanceof Error ? e.message : "Failed to create prediction.")
     } finally {
       setLoading(false)
     }
@@ -79,15 +79,10 @@ export function CreatePrediction({ onCreated }: CreatePredictionProps) {
             ))}
           </select>
         </div>
-        <button type="submit" className="primary" disabled={loading}>
+        <button type="submit" className="primary" disabled={loading} data-tooltip="Get prediction for the entered ticker and timeframe">
           {loading ? "…" : "Get Prediction"}
         </button>
       </form>
-      {message && (
-        <p className={message.type === "error" ? "error" : "success"} style={{ width: "100%", margin: "0.5rem 0 0 0", textAlign: "center" }}>
-          {message.text}
-        </p>
-      )}
     </section>
   )
 }
