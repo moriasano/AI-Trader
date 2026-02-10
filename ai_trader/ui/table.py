@@ -122,6 +122,8 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             "symbol": p["symbol"],
             "end_date": end_date,
             "Days remaining": days_remaining,
+            "horizon_label": horizon_label,
+            "date_range_short": date_range_str,
             "Prediction": prediction_label,
             "Initial prediction": initial,
             "Updated prediction": updated,

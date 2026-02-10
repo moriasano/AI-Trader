@@ -1,0 +1,14 @@
+{
+  "name": "ai-trader",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n api,wait -c blue,green \"npm run dev:api\" \"npm run dev:wait\"",
+    "dev:api": "python3 scripts/run_api.py",
+    "dev:wait": "wait-on http://127.0.0.1:8000/api/startup-status -t 60000 --log && npm run dev:frontend",
+    "dev:frontend": "npm run dev --prefix frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "wait-on": "^8.0.1"
+  }
+}

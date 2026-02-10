@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/createprediction.tsx","./src/footer.tsx","./src/modaladvanced.tsx","./src/modalanalytics.tsx","./src/modallog.tsx","./src/predictioncard.tsx","./src/predictioncards.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/vite-env.d.ts"],"version":"5.6.3"}

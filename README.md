@@ -23,16 +23,35 @@ A **local** research tool that suggests options-oriented direction (put/call) an
    pip install -r requirements.txt
    ```
 
-   If you use a private pip index (e.g. work Artifactory), install from PyPI for this project:  
-   `pip install --index-url https://pypi.org/simple/ -r requirements.txt`
-
-2. **Start the app** (single entry point):
+   If pip uses a private index (e.g. Artifactory) and fails to find `fastapi` or returns 401, install from public PyPI for this project only:
 
    ```bash
-   streamlit run app.py
+   pip install --index-url https://pypi.org/simple/ -r requirements.txt
    ```
 
-   Open the URL shown (e.g. http://localhost:8501). For page layout and flows see [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md).
+2. **Start the app**
+
+   - **React front-end + API** (one command):
+
+     ```bash
+     source .venv/bin/activate   # or: .venv\Scripts\activate on Windows
+     pip install -r requirements.txt   # if not already done
+     npm install
+     npm install --prefix frontend
+     npm run dev
+     ```
+
+     **Important:** Run `npm run dev` from a terminal where your Python venv is activated. The API starts first; the frontend waits for it (up to 60s) then opens. You should see `[api]` output (e.g. "Starting AI Trader API...") then `[wait]` then `[frontend]`. If you see "Connection refused" or the frontend never starts, the API didn't come up — run `npm run dev:api` in a **separate terminal** (with venv activated) to see the Python error.
+
+     Opens the API at http://127.0.0.1:8000 and the React app at http://localhost:5173. Open the React URL in your browser. See [docs/REACT-MIGRATION-PLAN.md](docs/REACT-MIGRATION-PLAN.md).
+
+   - **Streamlit UI** (legacy / debugging):
+
+     ```bash
+     streamlit run app.py
+     ```
+
+     Open the URL shown (e.g. http://localhost:8501). For page layout and flows see [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md).
 
 ---
 
@@ -40,7 +59,9 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 
 | Path | Purpose |
 |------|--------|
-| `app.py` | **Entry point** — thin Streamlit UI; run with `streamlit run app.py` |
+| `app.py` | **Streamlit UI** — run with `streamlit run app.py` (legacy/debugging) |
+| `api/main.py` | **REST API** — FastAPI; run with `uvicorn api.main:app --reload --port 8000` or `npm run dev:api` |
+| `frontend/` | **React app** — Vite + TypeScript; run with `npm run dev --prefix frontend` or `npm run dev` from root |
 | `ai_trader/` | Main package (data, model, db, app logic, UI helpers) |
 | `ai_trader/data/` | Fetch (yfinance) and store (SQLite cache) |
 | `ai_trader/model/` | Per-symbol prediction (features, labels, train, predict). See [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md). |
