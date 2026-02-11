@@ -19,10 +19,13 @@
 2. **Days left** — Small grey text (e.g. "12 days left").
 3. **Symbol + horizon** — Symbol in bold; horizon (e.g. "1 wk") in smaller grey to the right.
 4. **Date range** — Start and end date of the prediction, smaller and grey (e.g. "2/6/26 to 3/7/26").
-5. **Initial** — Label "Initial" to the left; bubble centered. Bubble: white fill, blue outline and text.
-6. **Updated** — Label "Updated" to the left; bubble centered. Bubble: green/red/white/gray per [HANDOFF-UI.md](HANDOFF-UI.md) § Bubbles; smaller size (`.bubble-sm`).
-7. **Result** — Shown only when present (✓, ✗, or —). Not shown for active predictions with no result yet.
-8. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️); all have `data-tooltip`. Remove uses secondary style (not red). Same behavior and confirmations as table. **Best Trade variant:** No Advanced/Archive/Remove; instead a **Track** button (lighter blue) that becomes **Tracked** (green, disabled) after use; fixed min-width so the button doesn’t resize.
+5. **Strike** — Own line: e.g. "Strike: $600" when present; "-" when error or missing. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
+6. **Initial** — Label "Initial" to the left; bubble centered. Format: **$600 PUT 75%** (strike + direction + confidence). Bubble: white fill, blue outline and text.
+7. **Updated** — *(Predictions tab only.)* Label "Updated" to the left; bubble centered. Same format: **$600 PUT 75%**. Bubble: green/red/white/gray per [HANDOFF-UI.md](HANDOFF-UI.md) § Bubbles; smaller size (`.bubble-sm`). **Best Trade tab:** show **Initial** only (no Updated row).
+8. **Result** — Shown only when present (✓, ✗, or —). Not shown for active predictions with no result yet.
+9. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️); all have `data-tooltip`. Remove uses secondary style (not red). Same behavior and confirmations as table. **Best Trade variant:** No Advanced/Archive/Remove; instead a **Track** button (lighter blue) that becomes **Tracked** (green, disabled) after use; fixed min-width so the button doesn’t resize.
+
+**Starting price** — Implemented with strike: price at creation is stored and displayed; same source used for strike/ATM logic. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 
 ---
 

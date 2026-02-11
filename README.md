@@ -12,6 +12,7 @@ The app has **two tabs**: **Predictions** (manual add, ticker autocomplete, pred
 - **Codebase maintenance:** [docs/CODEBASE-MAINTENANCE.md](docs/CODEBASE-MAINTENANCE.md) — centralized patterns (API, horizons, error handling, toast)
 - **Style guide:** [docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md) — design tokens (typography, color, spacing), CSS conventions
 - **ML / prediction:** [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md) — model, features, tuning
+- **Strike price:** [docs/HANDOFF-STRIKE.md](docs/HANDOFF-STRIKE.md) — strike decisions, display, backfill, model (confidence = P(hit strike))
 - **Self-improving:** [docs/HANDOFF-SELF-IMPROVING.md](docs/HANDOFF-SELF-IMPROVING.md) — archive/log, resolve, accuracy-as-feature
 
 **For agents:** Before changing UI, model, or self-improving behavior, open the matching handoff and docs/PLAN.md for current scope and remaining work. For centralized patterns and styling, see CODEBASE-MAINTENANCE.md and STYLE-GUIDE.md.
@@ -74,7 +75,7 @@ The app has **two tabs**: **Predictions** (manual add, ticker autocomplete, pred
 | `ai_trader/app_logic.py` | Business logic: refresh_watchlist_cache, create_prediction, refresh_data_for_symbols |
 | `ai_trader/ui/` | Display helpers: formatting (date range, bubble CSS), build_prediction_display_rows for table |
 | `ai_trader/symbols.py` | Ticker autocomplete (suggestions after 1 character in Create Prediction) |
-| `docs/` | PLAN.md, TABS-BEST-TRADE-PLAN.md, HANDOFF-UI.md, HANDOFF-CARD-DISPLAY.md, HANDOFF-ML.md, HANDOFF-SELF-IMPROVING.md, PHASE-C-PLAN.md, REACT-MIGRATION-PLAN.md |
+| `docs/` | PLAN.md, TABS-BEST-TRADE-PLAN.md, HANDOFF-UI.md, HANDOFF-CARD-DISPLAY.md, HANDOFF-ML.md, HANDOFF-STRIKE.md, HANDOFF-SELF-IMPROVING.md, PHASE-C-PLAN.md, REACT-MIGRATION-PLAN.md |
 | `tests/` | Unit tests (data, DB, model) |
 
 **Local DB:** `ai_trader_local.db` is created next to the project when you first fetch data. It’s **gitignored** so you can keep it locally without committing.

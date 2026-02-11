@@ -29,7 +29,8 @@
 - **View Archived** — Opens modal listing archived predictions (paginated); **Restore** (un-archive), **Delete** (with confirmation, permanent). Dates in log shown as short format (e.g. 2/6/26 to 2/13/26). Resolved predictions show ✓/✗ in the log.
 
 **Bubbles (Updated column)**  
-- Always relative to the **original** prediction (we never change it). Score on [-1, 1]: PUT = negative (e.g. -0.7), CALL = positive (e.g. 0.65). **Green** = updated is *more* confident in the original (alignment delta &gt; 0). **Red** = updated is *less* confident in the original, or direction flipped (PUT↔CALL). **White** = negligible change. Intensity by size of alignment delta.
+- Always relative to the **original** prediction (we never change it). Score on [-1, 1]: PUT = negative (e.g. -0.7), CALL = positive (e.g. 0.65). **Green** = updated is *more* confident in the original (alignment delta &gt; 0). **Red** = updated is *less* confident in the original, or direction flipped (PUT↔CALL). **White** = negligible change. Intensity by size of alignment delta.  
+- **Strike-based confidence:** With [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md), confidence = P(hit strike). Red/green may need redefinition (e.g. green = more confident we hit strike). If not trivial, **defer** and keep current logic; see HANDOFF-STRIKE.
 
 **Modal state (Streamlit only)**  
 - Closing the Advanced (or other) modal by clicking outside does not run the modal's "Close" button, so session state can still request that modal. To avoid the Advanced modal reopening when the user then interacts with the main page (e.g. toggles **Expand all**), we clear the detail dialog state when **Expand all** is toggled; the clear runs before reading `detail_symbol` so the UI does not show the modal again. See `expand_all_toggle` / `expand_all_toggle_prev` and `_clear_modals()` in app.py. (React handles modals in-component; no session-state caveat.)
@@ -88,9 +89,10 @@ When doing UI or backend work:
 1. **Tabs + Best Trade:** **Done.** Two tabs (Predictions \| Best Trade). Predictions: **Manual Prediction** (narrow box, Predict button). Best Trade: Performance (tracked only) → **Today's Predictions** (5 rows × 3 cards, time label left/cards centered; gold/silver/bronze rank badges, Track button; Get Best/Refresh at bottom; grid in sessionStorage) → Watchlist (narrow, centered); Analytics two-block. Advanced modal: source badge (Manual | Best Trade), tab order Price → Confidence → OHLC → Features (default Price); Features by date with Version dropdown. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent Best Trade tab planned as follow-up.
 2. **Ticker input** — **Done.** Text box with validation (empty, too long, invalid chars). **Autocomplete:** suggestions appear in a dropdown below the input after typing at least one character; powered by `GET /api/symbols/search` and `search_symbols()` in [ai_trader/symbols.py](../ai_trader/symbols.py). User can still type any symbol.
 3. **Analytics:** **Done.** Modal shows Best Trade–only block (when present) then All predictions. No dashboards on Predictions page.
-4. **Strike price (next priority)** — Exact scope TBD: define what “strike price functionality” means (e.g. suggested strike at creation, UI display, store for backtest, options chain source). Then implement; see [PLAN.md](PLAN.md) §5 Next and [HANDOFF-ML.md](HANDOFF-ML.md) § Strike / options chain.
+4. **Strike price (next priority)** — Spec in [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md): suggested strike (model = price at expiry), confidence = P(hit strike), Initial/Updated format, strike on own line, Best Trade initial only, backfill no future data, visual metrics, React only. See [PLAN.md](PLAN.md) §5 Next and [HANDOFF-ML.md](HANDOFF-ML.md).
 5. **Options guidance** — High-level text (+ maybe suggested expiry). **Later:** full options chain (strikes/expiries); when we add strike, store suggested strike (and optionally expiry) at creation for backtest—see [PLAN.md](PLAN.md) §5.1.
 6. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
+7. **Starting price on cards** — Implemented with strike; see [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) and [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
 
 ---
 
