@@ -28,6 +28,14 @@ export interface DisplayRow {
   bubble_intensity: number
   /** Present on Best Trade preview rows: "call" | "put" for title CALL/PUT. */
   recommendation?: string
+  /** Numeric updated confidence (0–100) for sort/group; null when Updated is "—". See HANDOFF-CARD-DISPLAY § Sort and filter. */
+  updated_confidence?: number | null
+  /** Raw horizon for grouping (e.g. "1w", "1mo"). */
+  horizon?: string
+  /** Date string YYYY-MM-DD for future date filter. */
+  created_at?: string | null
+  /** "manual" | "best_trade" for future source filter. */
+  source?: string
 }
 
 export interface HorizonOption {

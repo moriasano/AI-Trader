@@ -1,52 +1,56 @@
-/** Predictions grouped by symbol; one scrollable row of cards per symbol. Expand/collapse per row (▶/▼). */
+/** Predictions grouped by chosen sort; one scrollable row of cards per group. Expand/collapse per row. See HANDOFF-CARD-DISPLAY § Sort and filter. */
 import { useMemo } from "react"
 import type { DisplayRow } from "./types"
+import type { SortByOption } from "./PredictionsSortFilter"
+import { getGroupKey, getGroupKeys, compareWithinGroup } from "./predictionSortUtils"
 import { PredictionCard } from "./PredictionCard"
+
+export { getGroupKeys }
 
 interface PredictionCardsProps {
   rows: DisplayRow[]
   symbolNames: Record<string, string>
-  expandedSymbols: Set<string>
-  onToggleSymbol: (symbol: string) => void
+  sortBy: SortByOption
+  expandedGroups: Set<string>
+  onToggleGroup: (key: string) => void
   onAdvanced: (id: number) => void
   onArchive: (id: number) => void
   onRemove: (id: number) => void
 }
 
-export function PredictionCards({ rows, symbolNames, expandedSymbols, onToggleSymbol, onAdvanced, onArchive, onRemove }: PredictionCardsProps) {
-  // Group rows by symbol; sort cards within each row by days remaining (sooner first)
-  const bySymbol = useMemo(() => {
+export function PredictionCards({
+  rows,
+  symbolNames,
+  sortBy,
+  expandedGroups,
+  onToggleGroup,
+  onAdvanced,
+  onArchive,
+  onRemove,
+}: PredictionCardsProps) {
+  const { groupKeys, byGroup } = useMemo(() => {
     const map = new Map<string, DisplayRow[]>()
     for (const row of rows) {
-      const sym = row.symbol || "—"
-      if (!map.has(sym)) map.set(sym, [])
-      map.get(sym)!.push(row)
+      const key = getGroupKey(row, sortBy)
+      if (!map.has(key)) map.set(key, [])
+      map.get(key)!.push(row)
     }
-    for (const arr of map.values()) {
-      arr.sort((a, b) => {
-        const da = a["Days remaining"]
-        const db = b["Days remaining"]
-        if (typeof da === "number" && typeof db === "number") return da - db
-        if (typeof da === "number") return -1
-        if (typeof db === "number") return 1
-        return 0
-      })
-    }
-    return map
-  }, [rows])
-
-  const symbols = useMemo(() => Array.from(bySymbol.keys()).sort(), [bySymbol])
+    for (const arr of map.values()) arr.sort(compareWithinGroup)
+    const keys = getGroupKeys(rows, sortBy)
+    return { groupKeys: keys, byGroup: map }
+  }, [rows, sortBy])
 
   return (
     <section className="predictions-section">
-      {symbols.map((symbol) => (
-        <SymbolRow
-          key={symbol}
-          symbol={symbol}
-          displayName={symbolNames[symbol] || symbol}
-          cards={bySymbol.get(symbol)!}
-          expanded={expandedSymbols.has(symbol)}
-          onToggle={() => onToggleSymbol(symbol)}
+      {groupKeys.map((groupKey) => (
+        <GroupRow
+          key={groupKey}
+          groupKey={groupKey}
+          sortBy={sortBy}
+          symbolNames={symbolNames}
+          cards={byGroup.get(groupKey) ?? []}
+          expanded={expandedGroups.has(groupKey)}
+          onToggle={() => onToggleGroup(groupKey)}
           onAdvanced={onAdvanced}
           onArchive={onArchive}
           onRemove={onRemove}
@@ -56,9 +60,10 @@ export function PredictionCards({ rows, symbolNames, expandedSymbols, onToggleSy
   )
 }
 
-function SymbolRow({
-  symbol,
-  displayName,
+function GroupRow({
+  groupKey,
+  sortBy,
+  symbolNames,
   cards,
   expanded,
   onToggle,
@@ -66,8 +71,9 @@ function SymbolRow({
   onArchive,
   onRemove,
 }: {
-  symbol: string
-  displayName: string
+  groupKey: string
+  sortBy: SortByOption
+  symbolNames: Record<string, string>
   cards: DisplayRow[]
   expanded: boolean
   onToggle: () => void
@@ -75,6 +81,7 @@ function SymbolRow({
   onArchive: (id: number) => void
   onRemove: (id: number) => void
 }) {
+  const displayName = sortBy === "ticker" ? (symbolNames[groupKey] || groupKey) : null
   return (
     <div className="symbol-row">
       <div className="symbol-row-header">
@@ -89,8 +96,8 @@ function SymbolRow({
         >
           <span className="symbol-row-arrow" aria-hidden>{expanded ? "▼" : "▶"}</span>
         </span>
-        <span className="symbol-name">{displayName}</span>
-        <span className="symbol-ticker">({symbol})</span>
+        <span className="symbol-name">{displayName ?? groupKey}</span>
+        {sortBy === "ticker" && <span className="symbol-ticker">({groupKey})</span>}
       </div>
       {expanded && (
         <div className="card-row-scroll">
@@ -108,4 +115,3 @@ function SymbolRow({
     </div>
   )
 }
-

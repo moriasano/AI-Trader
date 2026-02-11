@@ -4,9 +4,9 @@
 
 ---
 
-## Design: row of cards per ticker
+## Design: row of cards per group
 
-- **One row per ticker symbol.** Each row is labeled by **full company name (SYMBOL)** (e.g. **Apple Inc. (AAPL)**); names from API `symbol_names`.
+- **One row per group.** Default sort is by **ticker**: each row is one symbol, labeled by **full company name (SYMBOL)** (e.g. **Apple Inc. (AAPL)**); names from API `symbol_names`. When Sort by is Days left, Timeframe, or Confidence, each row is one bucket (e.g. "0–7 days", "1 wk", "90–100%"). See § Sort and filter.
 - **Cards in a row go horizontally.** Each card represents one prediction for that ticker (same symbol, possibly different horizons/dates). **Order within a row:** by days until prediction date — sooner first (ascending days remaining / end_date).
 - **Per-row horizontal scroll.** Cards have a fixed size; aim for 5–6 cards visible. When a row overflows, that row has its own horizontal scrollbar; **scrollbar is shown only when hovering that row** (CSS). With one card, no scrollbar.
 - **Action buttons at the bottom of each card.** Each card has a footer with the same actions as the current table: Advanced (📊), Archive (📦), Remove (🗑️). Confirmations for Archive (when not expired) and Remove unchanged.
@@ -55,8 +55,8 @@
 
 ## Data and behavior (unchanged)
 
-- Data still comes from `list_tracked_predictions()` and `build_prediction_display_rows()` in [ai_trader/ui/table.py](../ai_trader/ui/table.py). Row dicts include: id, symbol, end_date, Days remaining, Prediction (HTML), **strike_display** ($X or —), Initial prediction, Updated prediction (format $X PUT/CALL N%), Result, bubble_type, bubble_intensity. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
-- Grouping by symbol: same as current `df_display.groupby("symbol")`, but instead of an expander with a table, render one scrollable row of cards per symbol.
+- Data still comes from `list_tracked_predictions()` and `build_prediction_display_rows()` in [ai_trader/ui/table.py](../ai_trader/ui/table.py). Row dicts include: id, symbol, end_date, Days remaining, **updated_confidence**, **horizon**, **created_at**, **source**, strike_display, Initial/Updated prediction, Result, bubble_type, bubble_intensity. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
+- Grouping is by the chosen sort dimension (ticker, days-left buckets, timeframe, confidence buckets); one scrollable row of cards per group.
 - **Modals (Advanced, Analytics, Log) and footer buttons:** Advanced (📊) opens the detail modal: Price, Confidence, Strike (strike + confidence over time), OHLC, Features; for resolved predictions, a Resolution tab shows Strike, End close, Outcome. Analytics and Log are opened the same way from the card actions. Create-prediction section unchanged.
 
 ---
@@ -68,7 +68,10 @@
 | Path | Purpose |
 |------|--------|
 | [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | Single card. **Predictions:** days left, date under days, title (symbol + strike + direction + horizon), meta block (Entry, Confidence), Today's Update (bubble + Price Target Δ, Confidence Δ), actions. **Best Trade:** days left, optional date, title (symbol + strike + direction), same meta block, Track button; `.prediction-card--best-trade` + rank left border. |
-| [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | Grouping by symbol, expand-all, scrollable row of cards per symbol. |
+| [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | Grouping by chosen sort (ticker, days-left buckets, timeframe, confidence buckets); expand-all; scrollable row of cards per group; within-group order days left ↑ then confidence ↓. |
+| [frontend/src/PredictionsSortFilter.tsx](../frontend/src/PredictionsSortFilter.tsx) | Sort by dropdown + filters: Result, Source, Direction (dropdowns in same pane). |
+| [frontend/src/predictionSortUtils.ts](../frontend/src/predictionSortUtils.ts) | getGroupKey, getGroupKeys, compareWithinGroup for sort/group logic. |
+| [frontend/src/predictionFilterUtils.ts](../frontend/src/predictionFilterUtils.ts) | PredictionsFilters type, applyPredictionsFilters(rows, filters) for Result/Source/Direction. |
 | [frontend/src/index.css](../frontend/src/index.css) | Typography and vars in `:root`. Card: **.card-title-header**, **.card-title-main**, **.card-title-horizon**; **.card-date-under-days**; **.card-meta-block**, **.card-meta-line** (grid for centered values); **.card-changes**, **.card-changes-pill-wrap**; **.prediction-card--best-trade**, **.prediction-card--rank-1/2/3**; `.card-status` / rank; divider above `.card-actions`; `[data-tooltip]`. |
 | [frontend/src/Toast.tsx](../frontend/src/Toast.tsx) | Toast notification bar and bubbles; success (yellow) / error (red), 3s auto-dismiss. See HANDOFF-UI.md § Notifications. |
 | [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (outline/border), `.toast-container` / `.toast-bubble--success` / `.toast-bubble--error`; Best Trade: `.card-track-btn` / `.card-tracked` (Track button styling), `.best-trade-get-best-footer`, `.best-trade-watchlist` (narrow, centered). |
@@ -77,9 +80,19 @@
 
 ---
 
+## Sort and filter
+
+**Layout:** Predictions tab order: **Sort & filter pane** (top) → **Cards** (grouped by chosen sort) → **Manual Prediction** (below cards) → **Footer**.
+
+**Sort (one active):** "Sort by" controls how cards are grouped. The chosen dimension becomes the **collapsible section headers**: **Ticker** (one section per symbol), **Days left** (buckets: 0–7, 8–14, 15–30, 31+ days), **Timeframe** (1 wk, 2 wk, 1 mo, 2 mo, 3 mo), **Confidence** (10% buckets high-first: 90–100%, 80–90%, …). Within each group: order by days left ↑ then confidence ↓. Default sort = Ticker.
+
+**Filters:** Result (All / Pending / Correct ✓ / Wrong ✗), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Multiple filters combine (AND). Display rows include `recommendation`, `source`, and `Result` for filtering. Optional date range filter can be added later.
+
+---
+
 ## Expand all / Collapse all
 
-- Single button in the footer; label is “Expand all” or “Collapse all” depending on state. Toggles all ticker rows open/closed. Default is all rows expanded.
+- Single button in the footer; label is “Expand all” or “Collapse all” depending on state. Toggles all group rows open/closed (groups = current sort dimension). Default is all rows expanded.
 
 ---
 

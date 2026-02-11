@@ -36,6 +36,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Best Trade performance dashboard** | At top of Best Trade tab: **tracked** suggestions count, % right (only predictions user chose to track), raw counts. Data: source=best_trade only. | Done |
 | **Get Best / Track** | No run limit. Get Best loads preview only (no DB write). Only Track adds to Predictions; dashboard counts tracked only. | Done |
 | **Analytics: Best Trade + All** | No dashboards on Predictions page; all metrics in **Analytics** modal. Analytics shows (1) Best Trade–only (tracked) and (2) All predictions. | Done |
+| **Sort & filter (Predictions)** | Predictions tab: Sort pane at top (Sort by: Ticker, Days left, Timeframe, Confidence); chosen sort = group headers (collapsible). Within each group: order by days left ↑ then confidence ↓. Manual Prediction moved below cards, above footer. Sort preference persisted in sessionStorage. Filters: Result (Pending/✓/✗), Source (Manual/Best Trade), Direction (CALL/PUT); date range optional later. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) § Sort and filter. | Done |
 
 ---
 
@@ -128,6 +129,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Deleted/archived and future predictions:** When a prediction is **deleted** (from active or permanently removed from archive), the row is removed from the DB, so it already does **not** influence accuracy or future training. No TODO needed.
 - **Export watchlist (TODO):** Export predictions table to CSV or copy to clipboard.
 - **View modal: date range on chart (TODO):** Draw prediction date range (created_at → end_date) on the price chart.
+- **Predictions filters:** **Done.** Result (All / Pending / Correct / Wrong), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Optional date range filter can be added later.
 
 ---
 
@@ -142,7 +144,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 **Stretch goals**
 - **Live prices on cards (stretch):** Show live or latest price on prediction cards. Purely aesthetic; would not change predictions.
-- **Sort prediction cards (stretch):** Currently by ticker. Add sort options: days left, start date, end date, and confidence (e.g. in groups of 10%) for ordering within or across groups.
+- **Sort prediction cards:** **Done.** Sort by Ticker, Days left (buckets), Timeframe, Confidence (10% buckets); see HANDOFF-CARD-DISPLAY § Sort and filter.
 
 ---
 
@@ -243,6 +245,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-11 | **TODOs added.** Advanced tab: update to show relevant data (decide what is relevant). Analytics tab: update to show useful data (decide what is useful). Performance widget: finish so we can measure accuracy over time. Note: deleted predictions (and those permanently removed from archive) already do not influence future predictions (row removed from DB). Stretch goals: live prices on cards (aesthetic only); sort cards by days left, start/end date, confidence (e.g. in 10% groups). |
 | 2025-02-11 | **Doc cleanup.** PLAN: §2 Self-improving = Done (A+B+C); D/D+ next. §4 architecture: removed (draft); added strike/Updated one-liner. §5: removed duplicate Phase D from TODOs. §5.1: shortened Future/later; strike and Best Trade marked done. §6: added Doc guide table (which doc when); no merge of handoffs. HANDOFF-UI: checkpoint and What's built aligned with current card layout and strike semantics; Remaining work consolidated. REACT-MIGRATION-PLAN: title "React app (reference)"; migration complete, doc reference only. PHASE-C-PLAN: "Later work" → Tabs/Best Trade done. TABS-BEST-TRADE-PLAN: Today's Predictions card description aligned with HANDOFF-CARD-DISPLAY. HANDOFF-ML, HANDOFF-SELF-IMPROVING: checkpoint/current state mention strike and Phase D/D+ next. README: direction (strike, next Phase D/D+); docs list and pointer to PLAN §6. |
 | 2025-02-11 | **Card layout redesign.** Predictions: single title (SYMBOL $strike DIRECTION + horizon); date under days left (arrow format); meta block Entry/Confidence (labels left, values centered); Today's Update section (centered bubble + Price Target Δ, Confidence Δ; negative price delta shows minus). Best Trade: same title format and meta block; date under days when available; no prediction pill; 3px left border accent (rank gold/silver/bronze). HANDOFF-CARD-DISPLAY updated to match. |
+| 2025-02-11 | **Sort & filter (Predictions).** Layout: Sort pane at top, cards, Manual Prediction below cards (above footer). Sort by: Ticker, Days left (buckets), Timeframe, Confidence (10% high-first). Chosen sort = group headers (collapsible); within group: days left ↑ then confidence ↓. Backend: display row + updated_confidence, horizon, created_at, source, recommendation. Frontend: PredictionsSortFilter, predictionSortUtils, PredictionCards refactor; sort preference in sessionStorage. Filters (Result, Source, Direction) implemented; date range optional later. PLAN §2 feature done; HANDOFF-CARD-DISPLAY § Sort and filter. |
+| 2025-02-11 | **Predictions filters implemented.** Result (All / Pending / Correct / Wrong), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Backend: recommendation on display row. predictionFilterUtils.applyPredictionsFilters; empty state when no rows match. PLAN TODO removed; HANDOFF-CARD-DISPLAY and HANDOFF-UI updated. |
 
 ---
 
@@ -257,4 +261,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-11 (Doc cleanup: completed status, architecture, §5.1, doc guide §6; handoffs aligned with strike and Phase D/D+ next).*
+*Last updated: 2025-02-11 (Sort & filter: sort + filters implemented; docs and README updated).*

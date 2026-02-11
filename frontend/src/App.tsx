@@ -3,7 +3,13 @@ import { getPredictions, getStartupStatus, archivePrediction, deletePrediction, 
 import type { DisplayRow } from "./types"
 import { getErrorMessage } from "./utils"
 import { CreatePrediction } from "./CreatePrediction"
-import { PredictionCards } from "./PredictionCards"
+import { PredictionCards, getGroupKeys } from "./PredictionCards"
+import { PredictionsSortFilter, type SortByOption } from "./PredictionsSortFilter"
+import {
+  applyPredictionsFilters,
+  DEFAULT_PREDICTIONS_FILTERS,
+  type PredictionsFilters,
+} from "./predictionFilterUtils"
 import { Footer } from "./Footer"
 import { BestTradeTab } from "./BestTradeTab"
 import { ModalAdvanced } from "./ModalAdvanced"
@@ -23,7 +29,21 @@ export default function App() {
   const [showLog, setShowLog] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [backfilling, setBackfilling] = useState(false)
-  const [expandedSymbols, setExpandedSymbols] = useState<Set<string>>(() => new Set())
+  const [sortBy, setSortBy] = useState<SortByOption>(() => {
+    try {
+      const s = sessionStorage.getItem("predictions_sortBy")
+      if (s === "ticker" || s === "days_left" || s === "timeframe" || s === "confidence") return s
+    } catch (_) { /* ignore */ }
+    return "ticker"
+  })
+  const setSortByPersisted = useCallback((value: SortByOption) => {
+    setSortBy(value)
+    try {
+      sessionStorage.setItem("predictions_sortBy", value)
+    } catch (_) { /* ignore */ }
+  }, [])
+  const [filters, setFilters] = useState<PredictionsFilters>(() => DEFAULT_PREDICTIONS_FILTERS)
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set())
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const toastIdRef = useRef(0)
   const [activeTab, setActiveTab] = useState<"predictions" | "best_trade">("best_trade")
@@ -37,23 +57,21 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }, [])
 
-  const symbols = useMemo(
-    () => [...new Set(rows.map((r) => (r.symbol || "").trim().toUpperCase()).filter(Boolean))].sort(),
-    [rows]
-  )
+  const filteredRows = useMemo(() => applyPredictionsFilters(rows, filters), [rows, filters])
+  const groupKeys = useMemo(() => getGroupKeys(filteredRows, sortBy), [filteredRows, sortBy])
   useEffect(() => {
-    if (symbols.length === 0) return
-    setExpandedSymbols((prev) => {
+    if (groupKeys.length === 0) return
+    setExpandedGroups((prev) => {
       const next = new Set(prev)
-      symbols.forEach((s) => next.add(s))
+      groupKeys.forEach((k) => next.add(k))
       return next
     })
-  }, [symbols])
+  }, [groupKeys])
 
-  const allExpanded = symbols.length > 0 && expandedSymbols.size >= symbols.length
+  const allExpanded = groupKeys.length > 0 && expandedGroups.size >= groupKeys.length
   function handleExpandCollapseAll() {
-    if (allExpanded) setExpandedSymbols(new Set())
-    else setExpandedSymbols(new Set(symbols))
+    if (allExpanded) setExpandedGroups(new Set())
+    else setExpandedGroups(new Set(groupKeys))
   }
 
   const fetchPredictions = useCallback(async () => {
@@ -183,7 +201,13 @@ export default function App() {
 
       {activeTab === "predictions" && (
         <>
-          <CreatePrediction onCreated={fetchPredictions} onNotify={notify} />
+          <PredictionsSortFilter
+            sortBy={sortBy}
+            onSortByChange={setSortByPersisted}
+            filters={filters}
+            onFiltersChange={setFilters}
+            disabled={loading}
+          />
 
           <div className="predictions-pane">
             {loading && <p>Loading predictions…</p>}
@@ -196,21 +220,28 @@ export default function App() {
             )}
             {!loading && !loadError && rows.length === 0 && (
               <div className="empty-state">
-                No predictions yet. Enter a ticker above and click <strong>Get Prediction</strong> to add one.
+                No predictions yet. Enter a ticker below and click <strong>Predict</strong> to add one.
                 <br />
                 <small className="text-muted empty-state-hint">If you added predictions in the Streamlit app, ensure the API is running from the same repo and click <strong>Refresh</strong> below.</small>
               </div>
             )}
-            {!loading && rows.length > 0 && (
+            {!loading && rows.length > 0 && filteredRows.length === 0 && (
+              <div className="empty-state">
+                <p>No predictions match the current filters.</p>
+                <small className="text-muted empty-state-hint">Try changing Result, Source, or Direction above.</small>
+              </div>
+            )}
+            {!loading && rows.length > 0 && filteredRows.length > 0 && (
               <PredictionCards
-                rows={rows}
+                rows={filteredRows}
                 symbolNames={symbolNames}
-                expandedSymbols={expandedSymbols}
-                onToggleSymbol={(symbol) => {
-                  setExpandedSymbols((prev) => {
+                sortBy={sortBy}
+                expandedGroups={expandedGroups}
+                onToggleGroup={(key) => {
+                  setExpandedGroups((prev) => {
                     const next = new Set(prev)
-                    if (next.has(symbol)) next.delete(symbol)
-                    else next.add(symbol)
+                    if (next.has(key)) next.delete(key)
+                    else next.add(key)
                     return next
                   })
                 }}
@@ -220,6 +251,8 @@ export default function App() {
               />
             )}
           </div>
+
+          <CreatePrediction onCreated={fetchPredictions} onNotify={notify} />
 
           <Footer
             onViewArchived={() => setShowLog(true)}

@@ -189,6 +189,12 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             "Result": result_display,
             "bubble_type": bubble_type,
             "bubble_intensity": bubble_intensity,
+            # For sort/filter: grouping and future filters (see HANDOFF-CARD-DISPLAY § Sort and filter).
+            "updated_confidence": updated_conf if updated_conf is not None else None,
+            "horizon": horizon,
+            "created_at": (created[:10] if created else None),
+            "source": p.get("source") or "manual",
+            "recommendation": (p.get("recommendation") or "call").lower(),
         })
 
     return rows
@@ -265,4 +271,7 @@ def build_synthetic_display_row(
         "confidence": float(confidence),
         "features": features,
         "feature_set_version": feature_set_version,
+        "updated_confidence": float(confidence),
+        "created_at": created,
+        "source": "best_trade",
     }

@@ -69,6 +69,40 @@
   flex-wrap: wrap;
 }
 
+/* Sort & filter pane (Predictions tab) — same widget style as Create Prediction */
+.sort-filter-pane {
+  margin: 0 auto var(--space-md);
+  max-width: fit-content;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.sort-filter-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+.sort-filter-label {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+.sort-filter-select {
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-body);
+  background: var(--color-surface);
+}
+.sort-filter-divider {
+  width: 1px;
+  height: 1.25em;
+  background: var(--color-border);
+  margin: 0 var(--space-xs);
+}
+
 /* Best Trade tab: each section in a bubble (same style as Create Prediction) */
 .best-trade-tab {
   display: flex;
