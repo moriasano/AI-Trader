@@ -2,6 +2,14 @@
 import type { DisplayRow } from "./types"
 import type { BestTradeTrackPayload } from "./types"
 
+const PREDICTION_REGEX = /^\$([\d.]+)\s+(PUT|CALL)\s+([\d.]+)%$/
+
+function parsePrediction(s: string): { strike: number; direction: string; confidence: number } | null {
+  const m = (s ?? "").trim().match(PREDICTION_REGEX)
+  if (!m) return null
+  return { strike: Number(m[1]), direction: m[2], confidence: Number(m[3]) }
+}
+
 function rankLabel(rank: number): string {
   if (rank === 1) return "1st"
   if (rank === 2) return "2nd"
@@ -80,61 +88,106 @@ export function PredictionCard({
   const suggestedValue = isBestTradeCard
     ? `${row.strike_display ?? "—"} ${directionLabel}`
     : ""
+
+  // Parse Initial/Updated for regular cards: header + deltas
+  const initialParsed = parsePrediction(row["Initial prediction"] ?? "")
+  const updatedParsed = parsePrediction(row["Updated prediction"] ?? "")
+  const initialConfidenceDisplay = initialParsed ? `${initialParsed.confidence}%` : "—"
+  const priceDelta =
+    initialParsed && updatedParsed
+      ? updatedParsed.strike - initialParsed.strike
+      : null
+  const confidenceDelta =
+    initialParsed && updatedParsed
+      ? updatedParsed.confidence - initialParsed.confidence
+      : null
+  const priceDeltaDisplay =
+    priceDelta !== null
+      ? `${priceDelta >= 0 ? "+" : "-"}$${Math.abs(priceDelta).toFixed(0)}`
+      : "—"
+  const confidenceDeltaDisplay =
+    confidenceDelta !== null
+      ? `${confidenceDelta >= 0 ? "+" : ""}${confidenceDelta.toFixed(1)}%`
+      : "—"
+  const headerStrike = initialParsed ? `$${initialParsed.strike.toFixed(0)}` : (row.strike_display ?? "—")
+  const headerDirection = initialParsed ? initialParsed.direction : ""
+
+  const cardClassName = [
+    "prediction-card",
+    isBestTradeCard && "prediction-card--best-trade",
+    isBestTradeCard && rank != null && `prediction-card--rank-${rank}`,
+  ]
+    .filter(Boolean)
+    .join(" ")
   return (
-    <div className="prediction-card">
+    <div className={cardClassName}>
       <div className={`card-status ${statusClass}`} title={statusTitle} aria-label={statusAriaLabel}>
         {statusContent}
       </div>
       {showDaysLeft && <div className="card-days-left">{displayDays} days left</div>}
-      <div className="card-symbol-horizon">
-        {isBestTradeCard && (
-          <span className={`card-direction-arrow card-direction-arrow--${row.recommendation === "put" ? "down" : "up"}`} aria-hidden>
-            {row.recommendation === "put" ? "↓" : "↑"}
-          </span>
-        )}
-        <span className="card-symbol">{row.symbol}</span>
-        {strikeInline && !isBestTradeCard && (
-          <>
-            <span className="card-strike-inline">{row.strike_display ?? "—"}</span>
-            <span className="card-direction-inline">{directionLabel}</span>
-          </>
-        )}
-        {showHorizon && <span className="card-horizon">{row.horizon_label}</span>}
-      </div>
+      {!isBestTradeCard && showDateRange && row.date_range_short && (
+        <div className="card-date-under-days">{row.date_range_short.replace(/\s+to\s+/i, " → ")}</div>
+      )}
       {isBestTradeCard && (
-        <div className="card-best-trade-meta">
-          <div className="card-suggested-wrap">
-            <span className="bubble bubble-initial bubble-sm">{suggestedValue}</span>
+        <>
+          <div className="card-title-header">
+            <span className="card-title-main">{row.symbol} {row.strike_display ?? "—"} {directionLabel}</span>
+            {showHorizon && row.horizon_label && <span className="card-title-horizon">{row.horizon_label}</span>}
           </div>
-          <div className="card-meta-row">
-            <span className="card-bubble-label">Confidence</span>
-            <span className="card-meta-value">{confidencePct}</span>
+          {showDateRange && row.date_range_short && (
+            <div className="card-date-under-days">{row.date_range_short.replace(/\s+to\s+/i, " → ")}</div>
+          )}
+          <div className="card-meta-block">
+            <div className="card-meta-line">
+              <span className="card-meta-label">Entry</span>
+              <span className="card-meta-value">{entryDisplay}</span>
+            </div>
+            <div className="card-meta-line">
+              <span className="card-meta-label">Confidence</span>
+              <span className="card-meta-value">{confidencePct}</span>
+            </div>
           </div>
-          <div className="card-meta-row">
-            <span className="card-bubble-label">Entry</span>
-            <span className="card-meta-value">{entryDisplay}</span>
-          </div>
-        </div>
+        </>
       )}
       {!isBestTradeCard && (
         <>
-          <div className="card-entry-row">
-            Entry: {entryDisplay}
+          <div className="card-title-header">
+            <span className="card-title-main">{row.symbol} {headerStrike} {headerDirection}</span>
+            {showHorizon && <span className="card-title-horizon">{row.horizon_label}</span>}
           </div>
-          <div className="card-initial-row">
-            <span className="card-bubble-label">{initialLabel}</span>
-            <span className="bubble bubble-initial bubble-sm">{initialBubbleText}</span>
+          <div className="card-meta-block">
+            <div className="card-meta-line">
+              <span className="card-meta-label">Entry</span>
+              <span className="card-meta-value">{entryDisplay}</span>
+            </div>
+            <div className="card-meta-line">
+              <span className="card-meta-label">Confidence</span>
+              <span className="card-meta-value">{initialConfidenceDisplay}</span>
+            </div>
           </div>
           {showUpdated && (
-            <div className="card-updated-row">
-              <span className="card-bubble-label">Updated</span>
-              <span className={`bubble bubble-sm ${row.bubble_type}`} style={row.bubble_type !== "gray" && row.bubble_type !== "white" ? { opacity: 0.35 + 0.65 * row.bubble_intensity } : undefined}>
-                {row["Updated prediction"]}
-              </span>
+            <div className="card-changes">
+              <div className="card-changes-label">Today's Update</div>
+              <div className="card-changes-pill-wrap">
+                <span className={`bubble bubble-sm ${row.bubble_type}`} style={row.bubble_type !== "gray" && row.bubble_type !== "white" ? { opacity: 0.35 + 0.65 * row.bubble_intensity } : undefined}>
+                  {row["Updated prediction"]}
+                </span>
+              </div>
+              <div className="card-changes-row">
+                <span className="card-changes-item-label">Price Target Δ</span>
+                <span className="card-changes-item-value">{priceDeltaDisplay}</span>
+              </div>
+              <div className="card-changes-row">
+                <span className="card-changes-item-label">Confidence Δ</span>
+                <span className="card-changes-item-value">{confidenceDeltaDisplay}</span>
+              </div>
             </div>
           )}
-          {showDateRange && row.date_range_short && (
-            <div className="card-date-range card-date-range--footer">{row.date_range_short}</div>
+          {!showUpdated && initialBubbleText && (
+            <div className="card-initial-row">
+              <span className="card-bubble-label">{initialLabel}</span>
+              <span className="bubble bubble-initial bubble-sm">{initialBubbleText}</span>
+            </div>
           )}
         </>
       )}
