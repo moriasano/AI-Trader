@@ -1,10 +1,8 @@
-# AI Trader — React migration plan
+# AI Trader — React app (reference)
 
-**Status:** **Migration complete.** The React app (`frontend/`) and REST API (`api/main.py`) are implemented. Run with `npm run dev` (API + React); open http://localhost:5173. Streamlit (`streamlit run app.py`) remains for debugging.
+**Status:** **Migration complete.** React is the primary UI. Run with `npm run dev` (API + React); open http://localhost:5173. Streamlit (`streamlit run app.py`) is legacy/debug.
 
-**Scope (done):** React + TypeScript front-end and REST API; single-command launch; card layout from [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
-
-**Done:** Tabs and Best Trade — Tab 1 = **Predictions** (default), Tab 2 = **Best Trade** (watchlist, Get Best, Track). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit equivalent planned as follow-up.
+**Use this doc for:** API surface (endpoints, request/response shape), single-command launch, and migration history. All phases below are **complete**; this doc is reference only. For current UI behavior see [HANDOFF-UI.md](HANDOFF-UI.md) and [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
 
 ---
 
@@ -46,7 +44,7 @@ All handlers call into existing `ai_trader` modules; no business logic in the AP
 | `GET /api/predictions` | List active predictions as **display rows** (for cards/table) | `list_tracked_predictions()` → `build_prediction_display_rows()` |
 | `POST /api/predictions` | Create prediction | `create_prediction(symbol, horizon)`; body `{ "symbol": "AAPL", "horizon": "1mo" }`; return when done (no streaming for now) |
 | `GET /api/predictions/:id` | Single prediction (for Advanced modal) | `get_tracked_prediction(id)` |
-| `GET /api/predictions/:id/snapshots` | Confidence by day + features per day (Advanced chart & Features tab) | `get_prediction_snapshots_by_day(id)` |
+| `GET /api/predictions/:id/snapshots` | Confidence by day + features per day + suggested_strike per day (Advanced Confidence, Strike, Features tabs) | `get_prediction_snapshots_by_day(id)` |
 | `GET /api/prices/:symbol` | Cached OHLC for chart / Advanced | `get_cached_prices(symbol)` — return JSON (e.g. index as date, columns as OHLC) |
 | `POST /api/predictions/:id/archive` | Archive prediction | `archive_prediction(id)`; optional body `{ "confirm_not_expired": true }` if you want server-side check |
 | `DELETE /api/predictions/:id` | Remove prediction | `delete_tracked_prediction(id)` |

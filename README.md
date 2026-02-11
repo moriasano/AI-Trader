@@ -4,16 +4,16 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 
 **Goal (for contributors and agents):** Improve the quality of those suggestions over time. The system is designed to (1) monitor every prediction vs outcome and store accuracy historically, (2) use that history as a feature for the model so it can self-improve, and (3) later scan the options chain and surface the most promising ideas—and eventually rank by opportunity size so suggestions stay relevant to your portfolio. All of this is local and non-custodial; no order execution.
 
-The app has **two tabs**: **Predictions** (manual add, ticker autocomplete, prediction cards with Advanced/Archive/Remove, Refresh, View Archived, Analytics) and **Best Trade** (symbol watchlist, Get Best → 3 suggestions per timeframe, Track to add to Predictions, performance dashboard). See [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md) and [docs/PLAN.md](docs/PLAN.md).
+The app has **two tabs**: **Predictions** (manual add, ticker autocomplete, prediction cards with Entry, Initial/Updated, Advanced/Archive/Remove, Refresh, View Archived, Analytics) and **Best Trade** (watchlist, Get Best → 3 per timeframe, Track, performance dashboard). **Strike price** is in place (entry, predicted strike, strike-aware resolution). **Next focus:** Phase D and D+ (accuracy as model input so the system self-improves). See [docs/PLAN.md](docs/PLAN.md) and [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md).
 
-- **Scope and roadmap:** [docs/PLAN.md](docs/PLAN.md)
+- **Scope, roadmap, doc guide:** [docs/PLAN.md](docs/PLAN.md) — §6 lists which doc to use when
 - **Tabs + Best Trade:** [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md) — Predictions | Best Trade, watchlist, top 3
 - **UI:** [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md) — layout, cards/table, key files
 - **Codebase maintenance:** [docs/CODEBASE-MAINTENANCE.md](docs/CODEBASE-MAINTENANCE.md) — centralized patterns (API, horizons, error handling, toast)
 - **Style guide:** [docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md) — design tokens (typography, color, spacing), CSS conventions
 - **ML / prediction:** [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md) — model, features, tuning
 - **Strike price:** [docs/HANDOFF-STRIKE.md](docs/HANDOFF-STRIKE.md) — strike decisions, display, backfill, model (confidence = P(hit strike))
-- **Self-improving:** [docs/HANDOFF-SELF-IMPROVING.md](docs/HANDOFF-SELF-IMPROVING.md) — archive/log, resolve, accuracy-as-feature
+- **Self-improving:** [docs/HANDOFF-SELF-IMPROVING.md](docs/HANDOFF-SELF-IMPROVING.md) — archive/log, resolve, accuracy-as-feature. **Next:** Phase D (accuracy as model input) and Phase D+ (point-in-time, learn from each outcome).
 
 **For agents:** Before changing UI, model, or self-improving behavior, open the matching handoff and docs/PLAN.md for current scope and remaining work. For centralized patterns and styling, see CODEBASE-MAINTENANCE.md and STYLE-GUIDE.md.
 
@@ -71,11 +71,11 @@ The app has **two tabs**: **Predictions** (manual add, ticker autocomplete, pred
 | `ai_trader/` | Main package (data, model, db, app logic, UI helpers) |
 | `ai_trader/data/` | Fetch (yfinance) and store (SQLite cache) |
 | `ai_trader/model/` | Per-symbol prediction (features, labels, train, predict). See [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md). |
-| `ai_trader/db.py` | Local SQLite (price_cache, tracked_predictions, prediction_snapshots); add/list/delete predictions, snapshots |
+| `ai_trader/db.py` | Local SQLite (price_cache, tracked_predictions, prediction_snapshots); add/list/delete predictions, snapshots; strike in snapshots; start_close/end_close at resolution |
 | `ai_trader/app_logic.py` | Business logic: refresh_watchlist_cache, create_prediction, refresh_data_for_symbols |
 | `ai_trader/ui/` | Display helpers: formatting (date range, bubble CSS), build_prediction_display_rows for table |
 | `ai_trader/symbols.py` | Ticker autocomplete (suggestions after 1 character in Create Prediction) |
-| `docs/` | PLAN.md, TABS-BEST-TRADE-PLAN.md, HANDOFF-UI.md, HANDOFF-CARD-DISPLAY.md, HANDOFF-ML.md, HANDOFF-STRIKE.md, HANDOFF-SELF-IMPROVING.md, PHASE-C-PLAN.md, REACT-MIGRATION-PLAN.md |
+| `docs/` | PLAN.md (scope, roadmap, doc guide §6), HANDOFF-UI.md, HANDOFF-CARD-DISPLAY.md, HANDOFF-STRIKE.md, HANDOFF-SELF-IMPROVING.md, HANDOFF-ML.md, TABS-BEST-TRADE-PLAN.md, REACT-MIGRATION-PLAN.md (reference), PHASE-C-PLAN.md (reference), CODEBASE-MAINTENANCE.md, STYLE-GUIDE.md |
 | `tests/` | Unit tests (data, DB, model) |
 
 **Local DB:** `ai_trader_local.db` is created next to the project when you first fetch data. It’s **gitignored** so you can keep it locally without committing.

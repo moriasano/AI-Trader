@@ -8,7 +8,7 @@
 
 ## Checkpoint
 
-**Current model:** Per-symbol, per-horizon RandomForest; horizons 1w, 2w, 1mo, 2mo, 3mo. Features at creation and refresh stored for display. **Phase C done:** resolve past-due, ✓/✗, accuracy stats in Analytics. **Phase D (accuracy as model features)** not yet implemented. Next: see Remaining work.
+**Current model:** Per-symbol, per-horizon RandomForest; horizons 1w, 2w, 1mo, 2mo, 3mo. Features at creation and refresh stored for display. **Strike (chunks 1–8) done:** Stored/display strike = predicted price at expiry (entry + direction + vol); Updated = today’s prediction, display strike entry-relative. **Phase C done:** resolve past-due, ✓/✗, accuracy in Analytics. **Next:** Phase D and D+ (accuracy as model features, point-in-time, learn from each outcome). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) and Remaining work below.
 
 ---
 

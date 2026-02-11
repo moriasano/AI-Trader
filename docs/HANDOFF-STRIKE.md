@@ -9,7 +9,7 @@
 | Topic | Decision |
 |-------|----------|
 | **Target price** | Focus on **end price** for now. End ≤ peak by definition (safer bet). **Peak** is coming soon — add DB columns for peak (e.g. period_high, period_low) now so we can support peak-based metrics without schema churn later. |
-| **Backfill** | A **Backfill** (or equivalent) action recalculates **strike** (not "end price" of the prediction window) for predictions that need it. Show **"-"** when there is an error or missing data. **Critical:** Do not backfill using future data — only use data on or before the prediction’s creation date (and within the prediction window) so backfill is point-in-time safe. |
+| **Backfill** | Backfill fills only the fields needed for display and future model use: **starting_price** (entry) and **suggested_strike** per prediction (point-in-time: only data on or before creation date). Snapshot backfill adds missing calendar days using **point-in-time** prediction for each day (data on or before that day). Show **"-"** when there is an error or missing data. **Critical:** No future data in backfill. |
 | **Card display** | **Strike on its own line** on cards. Because we update predicted price each day, show **Initial** and **Updated** on the **Predictions** page. Format: `Initial: $600 PUT 75%` and `Updated: $600 PUT 75%`. On the **Best Trade** tab, show **Initial** only (same format: e.g. `$600 PUT 75%`). |
 | **Strike source v1** | **Predicted price at expiry** (not ATM at creation). App logic derives strike from entry + direction + vol-based expected move; rounded to standard increments. Model still returns ATM for compatibility; caller (app_logic) uses `compute_predicted_strike()`. **Options chain** (e.g. yfinance) later; document as follow-up. |
 | **Expiry** | **Defer** storing/displaying a separate expiry field. Document. For now, the selectable **horizon** (1w, 2w, 1mo, 2mo, 3mo) is the de facto "expiry"; we can swap in real options expiry later. |
@@ -22,7 +22,8 @@
 | **Strike format** | **Standard increments** (e.g. $0.50 or $1 by symbol/price tier) for storage and display. |
 | **Starting price + strike** | **Entry** = price at creation (last close on or before created_at). **Strike** = predicted price at end of horizon (where we think price will be). Both stored and displayed; strike derived from entry + direction + expected move (vol-based). |
 | **Confidence meaning** | **Single confidence = probability we hit the suggested strike** (Option B). So "Call @ $150, 75%" means 75% chance close ≥ $150. One score; direction + strike + confidence tell one story. Model (or later phase) should be trained/derived to predict "hit strike" (or we derive from current model and document). |
-| **Red/green bubble (Updated)** | Current logic is "more/less confident in *original* direction." With strike-based confidence, redefining red/green (e.g. green = more confident we hit strike, red = less) may be needed. **If this cannot be done super easily, make a note and defer** to a later change. |
+| **Updated prediction** | **Updated** = current model run with **today’s** data (new information). It is **not** as-of creation date. **Updated strike** is derived from **entry** (starting_price) and the model’s **direction** so it is always consistent: CALL → strike above entry, PUT → strike below entry. Implemented via `compute_predicted_strike(entry, direction, …)` in `table.py`; the model’s raw suggested_strike is not used for Updated display. |
+| **Red/green bubble (Updated)** | Current logic: green = more confident in *original* direction, red = less or flipped. Colors match expected behavior; not yet optimized for latest semantics (Updated = today’s prediction, strike relative to entry). Deferred; see Chunk 9. |
 
 ---
 
@@ -60,13 +61,17 @@
 - **Chunk 6 (Model) — Done:** get_prediction() and get_prediction_as_of() return **suggested_strike** (rule-based ATM at last close). Stored/display strike comes from app_logic's `compute_predicted_strike`, not the model. labels.py: **build_labels_hit_strike()** for future P(hit strike) training. Confidence remains P(direction); P(hit strike) training is future work. See HANDOFF-ML.
 - **Chunk 7 (Resolution) — Done:** resolve_past_due_predictions() is strike-aware (end only): when suggested_strike is present, outcome = correct if (call and end_close ≥ strike) or (put and end_close ≤ strike). When suggested_strike is missing, fall back to direction-only (return vs UP_THRESHOLD).
 - **Chunk 8 (Analytics) — Done:** get_accuracy_stats_strike() in db.py; API analytics includes accuracy_strike; ModalAnalytics shows "Strike hit %" (resolved predictions that had suggested_strike).
-- **Chunk 9 (Red/green bubble) — TODO (later):** Redefine Updated bubble so green = more confident we hit strike, red = less. If not trivial, keep current logic; see HANDOFF-UI § Bubbles.
+- **Strike in snapshots — Done:** `prediction_snapshots` has optional `suggested_strike` (migration in db.py). At refresh, `table.py` computes the **entry-relative** strike (via `compute_predicted_strike(entry, direction, …)`) for the Updated run and passes it to `add_prediction_snapshot(..., suggested_strike=...)`. `get_prediction_snapshots_by_day()` returns `suggested_strike` (first of day). Enables Strike-over-time chart in Advanced.
+- **Resolution prices — Done:** `tracked_predictions` has optional `start_close`, `end_close` (migrations). `resolve_prediction(..., start_close=..., end_close=...)` stores them at resolution; `resolve_past_due_predictions()` in app_logic passes the computed closes. Enables ML and Resolution detail in Advanced.
+- **Advanced: Strike tab — Done:** ModalAdvanced has a **Strike** tab: line chart of suggested_strike and confidence over time (from snapshots). Shown when snapshots have suggested_strike.
+- **Advanced: Resolution tab — Done:** For resolved predictions, a **Resolution** tab shows Strike, End close, Outcome (Hit/Miss). Uses stored suggested_strike, end_close, outcome from get_tracked_prediction.
+- **Chunk 9 (Red/green bubble) — Deferred:** Current colors (green = more confident in original direction, red = less or flipped) match expected behavior. Not yet optimized for latest semantics (Updated = today’s prediction, strike relative to entry); can be revisited later if we want strike-based green/red. See HANDOFF-UI § Bubbles.
 
 ---
 
 ## TODO (later)
 
-- **Red/green bubble (chunk 9):** Consider redefining the Updated prediction bubble: green = more confident we hit the suggested strike, red = less. Current behaviour (green = more confident in *original* direction) is kept until this is done. See HANDOFF-UI § Bubbles.
+- **Red/green bubble (chunk 9):** Deferred. Current behaviour is kept; optional later: redefine so green = more confident we hit strike, red = less, once optimized for Updated semantics.
 
 ---
 
@@ -74,11 +79,12 @@
 
 | Area | Files |
 |------|--------|
-| DB | `ai_trader/db.py` — migrations for suggested_strike, period_high, period_low, **starting_price** (done). |
-| App logic | `ai_trader/app_logic.py` — **compute_starting_price()** (entry), **compute_predicted_strike()** (predicted price at expiry). **create_prediction / track_best_trade_prediction / get_best_predictions_preview** use both. **backfill_strike_for_predictions** point-in-time backfill (done). |
-| Display rows | `ai_trader/ui/table.py` — **strike_display**, Initial/Updated format $X PUT/CALL N% (done). |
-| API | `api/main.py` — display row shape includes strike_display (done). |
-| React cards | `frontend/src/PredictionCard.tsx` — Predictions: strike line (Strike: $X / —), Initial/Updated. Best Trade: title = ticker + strike + CALL/PUT, Entry line, Accuracy bubble (% only) (done). |
+| DB | `ai_trader/db.py` — migrations for suggested_strike, period_high, period_low, **starting_price**, **start_close**, **end_close** (tracked_predictions), **suggested_strike** (prediction_snapshots). resolve_prediction(..., start_close, end_close). |
+| App logic | `ai_trader/app_logic.py` — **compute_starting_price()** (entry), **compute_predicted_strike()** (predicted price at expiry). **create_prediction / track_best_trade_prediction / get_best_predictions_preview** use both. **backfill_strike_for_predictions** point-in-time backfill. **resolve_past_due_predictions** passes start_close, end_close to resolve_prediction (done). |
+| Display rows | `ai_trader/ui/table.py` — **strike_display**, Initial/Updated format $X PUT/CALL N%; **add_prediction_snapshot(..., suggested_strike=...)** when building rows (done). |
+| API | `api/main.py` — display row shape includes strike_display; GET prediction/:id returns start_close, end_close (done). |
+| React cards | `frontend/src/PredictionCard.tsx` — Predictions: Entry line, Initial/Updated. Best Trade: title = ticker + strike + CALL/PUT, Entry line, Accuracy bubble (% only) (done). |
+| Advanced modal | `frontend/src/ModalAdvanced.tsx` — **Strike** tab (strike + confidence over time); **Resolution** tab (Strike, End close, Outcome) when resolved (done). |
 | Analytics | `frontend/src/ModalAnalytics.tsx` — **Strike hit %** metric (done). db: get_accuracy_stats_strike(). |
 | ML | `ai_trader/model/` — **predict**: suggested_strike in return (rule-based). **labels**: build_labels_hit_strike for future P(hit strike). See HANDOFF-ML. |
 

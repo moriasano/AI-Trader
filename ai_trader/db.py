@@ -38,10 +38,11 @@ HORIZON_DAYS = {
 # SELECT column list for tracked_predictions (shared by list_tracked, list_archived, get_tracked).
 # source: 'manual' | 'best_trade' (set at insert; used for Best Trade dashboard and Analytics filter).
 # starting_price: price at creation (for display and ATM/strike rule). suggested_strike: rule-based v1; period_high/period_low for future peak metrics.
+# start_close, end_close: stored at resolution for ML and Resolution detail in Advanced.
 _TRACKED_PREDICTIONS_SELECT = (
     "id, symbol, recommendation, confidence, created_at, end_date, horizon, "
     "resolved_at, outcome, features_json, feature_set_version, archived, archived_at, source, "
-    "starting_price, suggested_strike, period_high, period_low"
+    "starting_price, suggested_strike, period_high, period_low, start_close, end_close"
 )
 
 
@@ -108,6 +109,9 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         "ALTER TABLE tracked_predictions ADD COLUMN suggested_strike REAL",
         "ALTER TABLE tracked_predictions ADD COLUMN period_high REAL",
         "ALTER TABLE tracked_predictions ADD COLUMN period_low REAL",
+        "ALTER TABLE prediction_snapshots ADD COLUMN suggested_strike REAL",
+        "ALTER TABLE tracked_predictions ADD COLUMN start_close REAL",
+        "ALTER TABLE tracked_predictions ADD COLUMN end_close REAL",
     ]:
         try:
             conn.execute(col_def)
@@ -299,12 +303,13 @@ def add_prediction_snapshot(
     features_dict: Optional[dict] = None,
     feature_set_version: Optional[str] = None,
     timestamp: Optional[datetime] = None,
+    suggested_strike: Optional[float] = None,
 ) -> None:
     """
-    Record one recalculation: timestamp, confidence, direction, and optional features.
-    Used for confidence-over-time graph; features_json at refresh for logging/display.
-    For backfilling past days, pass timestamp (e.g. noon UTC on that day) so the snapshot
-    groups to the correct calendar day.
+    Record one recalculation: timestamp, confidence, direction, optional features, optional strike.
+    Used for confidence-over-time graph; features_json and suggested_strike at refresh for
+    logging/display and strike-over-time in Advanced. For backfilling past days, pass timestamp
+    (e.g. noon UTC on that day) so the snapshot groups to the correct calendar day.
     """
     features_json = json.dumps(features_dict) if features_dict is not None else None
     if timestamp is not None:
@@ -316,8 +321,8 @@ def add_prediction_snapshot(
         conn.execute(
             """
             INSERT INTO prediction_snapshots
-            (prediction_id, timestamp, confidence, direction, features_json, feature_set_version)
-            VALUES (?, ?, ?, ?, ?, ?)
+            (prediction_id, timestamp, confidence, direction, features_json, feature_set_version, suggested_strike)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 prediction_id,
@@ -326,6 +331,7 @@ def add_prediction_snapshot(
                 (direction or "").lower(),
                 features_json,
                 feature_set_version,
+                suggested_strike,
             ),
         )
         conn.commit()
@@ -353,16 +359,23 @@ def update_prediction_strike(
         conn.close()
 
 
-def resolve_prediction(prediction_id: int, outcome: int, resolved_at: str) -> None:
+def resolve_prediction(
+    prediction_id: int,
+    outcome: int,
+    resolved_at: str,
+    start_close: Optional[float] = None,
+    end_close: Optional[float] = None,
+) -> None:
     """
     Set outcome (1=correct, 0=wrong) and resolved_at for a prediction.
+    Optionally store start_close and end_close for ML and Resolution detail in Advanced.
     Idempotent: only call when resolved_at IS NULL.
     """
     conn = get_connection()
     try:
         conn.execute(
-            "UPDATE tracked_predictions SET outcome = ?, resolved_at = ? WHERE id = ?",
-            (outcome, resolved_at, prediction_id),
+            "UPDATE tracked_predictions SET outcome = ?, resolved_at = ?, start_close = ?, end_close = ? WHERE id = ?",
+            (outcome, resolved_at, start_close, end_close, prediction_id),
         )
         conn.commit()
     finally:
@@ -580,18 +593,18 @@ def count_best_trade_predictions() -> int:
 
 def get_prediction_snapshots_by_day(prediction_id: int) -> List[dict]:
     """
-    Return daily aggregates: one row per *local* calendar day with avg confidence
-    and (when present) features from the first snapshot of that day.
+    Return daily aggregates: one row per *local* calendar day with avg confidence,
+    (when present) features and suggested_strike from the first snapshot of that day.
     Timestamps are stored in UTC; we group by the user's local date so the graph
     doesn't show an extra "tomorrow" point when it's still today locally.
-    Each row: day (YYYY-MM-DD), avg_confidence, features_json?, feature_set_version?.
+    Each row: day (YYYY-MM-DD), avg_confidence, features_json?, feature_set_version?, suggested_strike?.
     Ordered by day ascending.
     """
     conn = get_connection()
     try:
         cur = conn.execute(
             """
-            SELECT timestamp, confidence, features_json, feature_set_version
+            SELECT timestamp, confidence, features_json, feature_set_version, suggested_strike
             FROM prediction_snapshots
             WHERE prediction_id = ?
             ORDER BY timestamp ASC
@@ -602,21 +615,26 @@ def get_prediction_snapshots_by_day(prediction_id: int) -> List[dict]:
     finally:
         conn.close()
 
-    # Group by local calendar day; keep first snapshot's features per day
-    by_day: dict[str, dict] = {}  # day -> { confidences: [...], features_json, feature_set_version }
+    # Group by local calendar day; keep first snapshot's features and suggested_strike per day
+    by_day: dict[str, dict] = {}
     for row in rows:
         ts_str, confidence = row[0], row[1]
         features_json = row[2] if len(row) > 2 else None
         feature_set_version = row[3] if len(row) > 3 else None
+        suggested_strike = row[4] if len(row) > 4 else None
         try:
             dt = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
             if dt.tzinfo is None:
                 dt = dt.replace(tzinfo=timezone.utc)
             local_date = dt.astimezone().date().isoformat()
             if local_date not in by_day:
-                by_day[local_date] = {"confidences": [], "features_json": features_json, "feature_set_version": feature_set_version}
+                by_day[local_date] = {
+                    "confidences": [],
+                    "features_json": features_json,
+                    "feature_set_version": feature_set_version,
+                    "suggested_strike": suggested_strike,
+                }
             by_day[local_date]["confidences"].append(confidence)
-            # Keep first snapshot's features (already set above)
         except (ValueError, TypeError):
             continue
     return [
@@ -625,6 +643,7 @@ def get_prediction_snapshots_by_day(prediction_id: int) -> List[dict]:
             "avg_confidence": sum(data["confidences"]) / len(data["confidences"]),
             "features_json": data.get("features_json"),
             "feature_set_version": data.get("feature_set_version"),
+            "suggested_strike": data.get("suggested_strike"),
         }
         for day in sorted(by_day.keys())
         for data in [by_day[day]]

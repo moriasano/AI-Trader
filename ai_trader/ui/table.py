@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from ai_trader.db import HORIZON_DAYS, HORIZON_DISPLAY_SHORT, add_prediction_snapshot
 from ai_trader.model import get_prediction
+from ai_trader.strike import compute_predicted_strike
 from ai_trader.ui.formatting import format_date_range
 
 # Short labels from single source (ai_trader.db)
@@ -102,22 +103,42 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
         )
         starting_price_display = _format_starting_price_display(p.get("starting_price"))
 
+        # Updated = new prediction with current information (today's model run).
+        # Display strike relative to entry so CALL/PUT are consistent (CALL = above entry, PUT = below).
         updated_result = get_prediction(p["symbol"], horizon=horizon or "1mo")
         if updated_result:
-            updated_strike_display = _format_strike_display(updated_result.get("suggested_strike"))
+            updated_dir = (updated_result.get("direction") or "call").lower()
+            updated_conf = float(updated_result.get("confidence") or 0)
+            entry = p.get("starting_price")
+            updated_strike = None
+            if entry is not None:
+                try:
+                    entry_f = float(entry)
+                    if entry_f > 0:
+                        updated_strike = compute_predicted_strike(
+                            entry_f,
+                            updated_dir,
+                            horizon or "1mo",
+                            p["symbol"],
+                            prices_df=None,
+                        )
+                except (TypeError, ValueError):
+                    pass
+            if updated_strike is None:
+                updated_strike = updated_result.get("suggested_strike")
+            updated_strike_display = _format_strike_display(updated_strike)
             updated = _format_strike_direction_confidence(
                 updated_strike_display,
                 updated_result.get("direction") or "call",
-                float(updated_result.get("confidence") or 0),
+                updated_conf,
             )
-            updated_dir = (updated_result.get("direction") or "").lower()
-            updated_conf = float(updated_result.get("confidence") or 0)
             add_prediction_snapshot(
                 p["id"],
                 updated_conf,
                 updated_result.get("direction") or "",
                 features_dict=updated_result.get("features"),
                 feature_set_version=updated_result.get("feature_set_version"),
+                suggested_strike=updated_strike,
             )
         else:
             updated = "—"

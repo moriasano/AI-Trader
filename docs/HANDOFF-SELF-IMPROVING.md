@@ -7,9 +7,9 @@
 ## Checkpoint
 
 **Date:** 2025-02-09  
-**Next focus:** Phase D — hook resolved/accuracy data into the model (accuracy as features). See **Remaining work** below.
+**Next work:** **Phase D** (accuracy module + accuracy as model features) and **Phase D+** (point-in-time accuracy; learn from each outcome — resolved rows as training data). These are the designated next work items. See **Remaining work** below.
 
-**Current state:** App runs via **React** (`npm run dev`, open http://localhost:5173) or **Streamlit** (`streamlit run app.py`) for debugging. Create prediction, cards/table (📊 Advanced | 📦 Archive | 🗑️ Remove), Refresh, **View Archived**, **Analytics** (modal). Phases A + B + C done: features at creation/refresh, Archive/Log, **resolve past-due** (options-style), Result ✓/✗ in table and Log, Analytics modal (counts, distribution, accuracy). Predictions have **source** (`best_trade` | `manual`); **Best Trade** tab shows a performance dashboard (Best Trade–sourced only) and Analytics modal shows Best Trade–only summary + All. **TODO — Self-improvement:** Resolved outcomes and accuracy stats are computed and shown in Analytics but **not yet wired into training or prediction**. Phase D (accuracy module + accuracy as features in the model) must be implemented later to complete the feedback loop. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md) and [PLAN.md](PLAN.md) §2.
+**Current state:** React is primary UI; Streamlit legacy/debug. Phases A + B + C **done:** features at creation/refresh, Archive/Log, resolve past-due (strike-aware), ✓/✗ in table and Log, Analytics (Best Trade–only + All). **Strike:** Entry and predicted strike at creation; Updated = today’s prediction, strike relative to entry. **Next:** Phase D and D+ — accuracy module and accuracy as model features; point-in-time accuracy; learn from each outcome (resolved rows as training data). Resolved outcomes are not yet wired into training or prediction. See [PLAN.md](PLAN.md) §5 and Remaining work below.
 
 **Quick commands:**
 ```bash
@@ -27,7 +27,7 @@ python scripts/test_self_improving_backend.py
 **Store features and metadata with each prediction — visible in Advanced**
 
 - **At creation:** Feature vector (same columns as `FEATURE_NAMES`) on prediction row (`features_json`, `feature_set_version`). **Done.**
-- **At each refresh:** Feature vector with each snapshot. **Done** (`features_json`, `feature_set_version` on `prediction_snapshots`; persisted when adding snapshot).
+- **At each refresh:** Feature vector with each snapshot. **Done** (`features_json`, `feature_set_version` on `prediction_snapshots`; persisted when adding snapshot). Snapshots store the **Updated** run (today’s prediction) and entry-relative strike for display and charts; resolution and Phase D/D+ use stored features at creation and outcome.
 - **Advanced modal:** Shows "Features at prediction time" and feature set version; "Not recorded" for old rows. **Done.**
 - Stored features are for logging/display only; training always uses current feature set. Float serialization: 4 decimal places.
 
@@ -42,7 +42,7 @@ python scripts/test_self_improving_backend.py
 ### Self-improving: past accuracy as optional feature (goal)
 
 - **Goal:** When making a new prediction (e.g. AAPL, 1w), optionally use **aggregate accuracy** (per symbol, per symbol+horizon, or global) from resolved predictions so the model can self-improve.
-- **Resolve step (Phase C):** When `end_date` has passed, compute outcome (options-style: start close vs end close). Resolution is **strike-aware** when `suggested_strike` is set: correct if (call and end_close ≥ strike) or (put and end_close ≤ strike); otherwise fallback to direction vs threshold. Set `outcome` and `resolved_at`. If price data missing, leave unresolved. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md) and [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
+- **Resolve step (Phase C):** When `end_date` has passed, compute outcome (options-style: start close vs end close). Resolution is **strike-aware** when `suggested_strike` is set: correct if (call and end_close ≥ strike) or (put and end_close ≤ strike); otherwise fallback to direction vs threshold. Set `outcome` and `resolved_at`; **start_close** and **end_close** are now stored on the prediction row at resolution for ML and Resolution detail in Advanced. If price data missing, leave unresolved. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md) and [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 - **Accuracy module (Phase D):** `get_accuracy_for_symbol(symbol)`, `get_accuracy_for_symbol_horizon(symbol, horizon)`, `get_accuracy_global()` from DB (resolved rows). Add `accuracy_symbol`, `accuracy_symbol_horizon`, `accuracy_global` to feature set; wire into `build_features()` and predict/train. Default 0.5 when no history.
 - **Incorrect predictions:** Keep in the pool; accuracy = correct/total. Deleting wrong predictions is a user choice; we do not encourage it for model quality.
 
@@ -66,7 +66,7 @@ python scripts/test_self_improving_backend.py
 
 ## Remaining work
 
-Phases A, B, and C are **done**. Remaining is Phase D (accuracy module + wire into model) and D+ (point-in-time, learn from each outcome).
+Phases A, B, and C are **done**. **Next work to be done:** Phase D (accuracy module + wire into model) and Phase D+ (point-in-time accuracy, learn from each outcome).
 
 | # | Capability | Phase | Notes |
 |---|------------|--------|--------|
@@ -78,6 +78,25 @@ Phases A, B, and C are **done**. Remaining is Phase D (accuracy module + wire in
 | 10 | Point-in-time accuracy (backtest) | E | Optional later. |
 
 **Order:** Phase D (accuracy module + wire into model), then D+ (point-in-time, learn from each outcome). Phase E optional.
+
+---
+
+## Data semantics and training (no need to delete predictions)
+
+**What Phase D and D+ use for training**
+
+- **Phase D (accuracy as features):** Accuracy is computed from **resolved** rows only: `resolved_at`, `outcome`, `symbol`, `horizon` on `tracked_predictions`. No snapshot data is used.
+- **Phase D+ (learn from each outcome):** Training examples are **creation-time** data plus **outcome**: each resolved row’s `features_json` and `feature_set_version` (stored at creation) and `outcome` (set at resolution). Again, no data from `prediction_snapshots` is used for training.
+
+**What changed (display/snapshots only)**
+
+- We changed how **Updated** is computed (today’s prediction vs as-of creation) and how the **Updated strike** is derived (entry-relative). That affects only what is **displayed** and what gets written to **prediction_snapshots** on each Refresh. Snapshot rows added before the change may have different semantics (e.g. “as-of that day”) than rows added after (“today’s prediction”). That only affects the **Advanced** modal charts (confidence over time, strike over time), not resolution or creation-time fields.
+
+**Conclusion**
+
+- **tracked_predictions:** Creation-time fields (`recommendation`, `confidence`, `features_json`, `feature_set_version`, `starting_price`, `suggested_strike`) and resolution fields (`outcome`, `resolved_at`, `start_close`, `end_close`) have **not** changed in meaning. They are what training will use, and they are consistent.
+- **prediction_snapshots:** Have a one-time semantics shift (when we switched Updated to “today” and strike to entry-relative). That does **not** corrupt training, because training does not use snapshots.
+- **You do not need to remove predictions** to avoid “corrupt” training data. Deleting predictions would only throw away good creation and resolution data. If you want uniform snapshot semantics going forward, you could optionally clear only **snapshots** (e.g. delete from `prediction_snapshots`) and let Refresh repopulate; that is optional and for display/charts only.
 
 ---
 
@@ -106,8 +125,8 @@ With the new requirements (watchlist, performance dashboard, **source** on predi
 
 | Path | Purpose |
 |------|--------|
-| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions (features_json, feature_set_version, archived, archived_at, outcome, resolved_at); prediction_snapshots (features_json, feature_set_version); add_prediction_snapshot persists features at refresh; list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction. |
-| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | Returns features (4 dp) + feature_set_version; add_tracked_prediction persists at creation; table.py passes them to add_prediction_snapshot at refresh. |
+| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions (features_json, feature_set_version, archived, archived_at, outcome, resolved_at, **start_close**, **end_close**); prediction_snapshots (features_json, feature_set_version, **suggested_strike**); add_prediction_snapshot persists features and suggested_strike at refresh; resolve_prediction(..., start_close, end_close) stores closes at resolution; list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction. |
+| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | Returns features (4 dp) + feature_set_version; add_tracked_prediction persists at creation; table.py passes them and suggested_strike to add_prediction_snapshot at refresh. |
 | [scripts/test_self_improving_backend.py](../scripts/test_self_improving_backend.py) | Test backend without UI. See [scripts/README.md](../scripts/README.md). |
 
 ---
@@ -139,3 +158,4 @@ With the new requirements (watchlist, performance dashboard, **source** on predi
 | 2025-02-06 | Design principles added: (1) Use only past info — point-in-time accuracy, no future outcomes. (2) Actually learn from each outcome — resolved rows as extra training examples. Phase D+ and remaining work #8–9. |
 | 2025-02-09 | Phase C complete: resolve_past_due_predictions at start and Refresh; ✓/✗ in table, Log, and React cards; get_accuracy_stats in Analytics. Remaining work table updated: A and C marked done; only D, D+, E remain. |
 | 2025-02-09 | **Preemptive considerations** added (§ Best Trade / watchlist / metrics): source field, Phase D accuracy source (global vs Best Trade–only), accuracy API with source + by_horizon, as_of_date for point-in-time, optional run_id, Phase D+ weighting by source, watchlist future. Decisions table: accuracy source and training weight by source (open; recommendations given). |
+| 2025-02-11 | **Resolution prices and strike in snapshots:** tracked_predictions.start_close, end_close stored at resolution (resolve_prediction(..., start_close, end_close)); prediction_snapshots.suggested_strike (add_prediction_snapshot, get_prediction_snapshots_by_day returns it). Enables Phase D+ (stored end_close for training) and Advanced Strike + Resolution tabs. |

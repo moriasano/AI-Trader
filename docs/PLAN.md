@@ -24,12 +24,12 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Data** | Fetch historic prices (Yahoo Finance); store/cache locally; refresh on startup and via Refresh button. | **Done** |
 | **Predictions** | Per-symbol put/call + confidence (1-month horizon); Get prediction fetches if needed then adds to table. | **Done** |
 | **Confidence over time** | Recalculations stored in prediction_snapshots; daily avg as line chart in View modal. | **Done** |
-| **Updated vs initial** | Green = more confident in *original* prediction; red = less confident or direction flipped. Score [-1,1] (PUT negative, CALL positive); always relative to original. | **Done** |
+| **Updated vs initial** | **Updated** = today’s prediction (new information); strike shown relative to entry (CALL above, PUT below). Green = more confident in *original* direction; red = less or flipped. Score [-1,1] (PUT negative, CALL positive); always relative to original. | **Done** |
 | **Options guidance** | High-level: put vs call; maybe suggested expiry. Not super specific to start. | Planned |
 | **Prediction tracking** | At end date, compare outcome to prediction; show right/wrong (✓/✗) in table and Log. Phase C done. | **Done** |
 | **Dynamic ticker input** | Single field with autocomplete: suggestions appear after typing 1 character (React Create Prediction; GET /api/symbols/search). | **Done** |
 | **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
-| **Self-improving (Phases A+B+C)** | Features at creation/refresh, Advanced shows them; archive/log; **Phase C done:** resolve past-due, ✓/✗ in table and Log, accuracy in Analytics. Phase D (accuracy as model feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial (D pending) |
+| **Self-improving (Phases A+B+C)** | Features at creation/refresh, Advanced shows them; archive/log; **Phase C done:** resolve past-due, ✓/✗ in table and Log, accuracy in Analytics. **Next:** Phase D and D+ (accuracy as model feature, point-in-time, learn from each outcome). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | **Done (A+B+C); D/D+ next** |
 | **Tabs** | React app: **Predictions** (default), **Best Trade** (watchlist + Get Best + Track). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
 | **Symbol watchlist** | DB-backed list on Best Trade tab; add/remove via TickerInput. | Done |
 | **Best Trade** | Tab 2: watchlist (DB) + Get Best (single button; 3 suggestions per timeframe 1w–3mo, progressive load). User clicks **Track** on a card to add to Predictions (source=best_trade). Grid + tracked state in sessionStorage. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
@@ -63,8 +63,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 ### 3.4 Options display in UI — **DECIDED**
 
-- **v1:** Simple **text description** only (e.g. "Call, ~70% confidence, consider ~2–4 week expiry").
-- **Later:** Add **options chain** (strikes/expiries from Yahoo or similar) as a follow-up feature.
+- **v1:** Direction, confidence, and **suggested strike** (e.g. $X PUT/CALL N% on cards); horizon as de facto expiry. Done. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
+- **Later:** **Options chain** (real strikes/expiries from Yahoo or similar) as a follow-up feature.
 
 ### 3.5 UI flow & requirements — **DECIDED**
 
@@ -75,17 +75,17 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 ---
 
-## 4. Proposed high-level architecture (draft)
+## 4. High-level architecture
 
 ```
 [Data layer]        ← Yahoo Finance (yfinance) → local cache/DB (price_cache)
-[ML / prediction]   ← Features from history → model(s) → put/call + confidence
-[Tracking]         ← tracked_predictions (watchlist; source=best_trade|manual) + prediction_snapshots (confidence over time)
-[UI]               ← React (frontend/) + API (api/main.py) primary; two tabs (Predictions | Best Trade); Best Trade uses watchlist + preview (3 per timeframe) + Track to add. Streamlit (app.py) legacy/debug; tabs/Best Trade planned as follow-up.
+[ML / prediction]   ← Features from history → model(s) → put/call + confidence; strike = predicted price at expiry (entry + direction + vol)
+[Tracking]         ← tracked_predictions (watchlist; source=best_trade|manual) + prediction_snapshots (confidence/strike over time)
+[UI]               ← React (frontend/) + API (api/main.py) primary; two tabs (Predictions | Best Trade). Streamlit (app.py) legacy/debug.
 ```
 
-- All components run **locally**.
-- No auth required for v1. Primary run path: `npm run dev` (API + React).
+- All components run **locally**. No auth for v1. Primary run path: `npm run dev` (API + React).
+- **Strike:** Entry = price at creation; stored strike = predicted price at expiry (vol-based). **Updated** = today’s prediction; display strike is entry-relative (CALL above, PUT below). See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 
 ---
 
@@ -109,17 +109,23 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Notification / messaging** — React: toast system (`notify()`); all success/error via toasts. See HANDOFF-UI.md § Notifications.
 - **Symbol validation** — Before Get prediction, validate symbol via quick yfinance check (`validate_symbol()` in ai_trader/symbols.py); invalid symbols return clear error (toast). Reuse for Best Trade watchlist when adding symbols.
 
-**Completed (Tabs + Best Trade):** React has two tabs **Predictions** | **Best Trade** (default = Predictions). Best Trade: Performance (tracked only) → Get Best → Suggestions by timeframe (5 rows × 3 cards, Track) → Watchlist. `source` (`best_trade` | `manual`) on tracked_predictions; Analytics modal: Best Trade–only + All. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit equivalent planned as follow-up.
+**Completed (Tabs + Best Trade):** React has two tabs **Predictions** | **Best Trade** (default = Predictions). Best Trade: Performance (tracked only) → Get Best → Suggestions by timeframe (5 rows × 3 cards, Track) → Watchlist. `source` (`best_trade` | `manual`) on tracked_predictions; Analytics modal: Best Trade–only + All. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit: legacy/debug; Best Trade tab is an optional follow-up.
 
 **Strike price (chunks 1–8 done)** — Implemented per [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md): schema, creation/backfill, display, cards, model suggested_strike, resolution strike-aware, Analytics Strike hit %. Remaining: see TODOs below.
 
+**Next work (priority)**  
+- **Phase D and D+ (self-improving):** Accuracy module + accuracy as model features; point-in-time accuracy; learn from each outcome (resolved rows as training data). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
+
 **TODOs (remaining work)**
-- **Strike chunk 9 (later):** Red/green bubble — redefine Updated so green = more confident we hit strike; see [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) § TODO (later).
+- **Strike chunk 9 (deferred):** Red/green bubble — current colors match expected behavior; not yet optimized for latest Updated semantics. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) § TODO (later).
 - **Options guidance:** High-level text (+ maybe suggested expiry); no options chain yet.
 - **UI layout cleanup:** Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
 - **Non-blocking refresh with per-row progress:** Spinner or progress per row when refreshing many predictions.
 - **Model optimization:** Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)).
-- **Phase D (self-improving):** Accuracy as model features; see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
+- **Advanced tab (TODO):** Update Advanced modal to show relevant data based on recent data/semantic changes. Decide what is "relevant" (e.g. features at creation, snapshots, strike/confidence over time, resolution detail; align with Updated = today’s prediction and entry-relative strike).
+- **Analytics tab (TODO):** Update Analytics modal to show useful data based on recent data/semantic changes. Decide what is "useful" (e.g. accuracy by symbol/horizon, strike hit %, Best Trade vs All; consider time-based or breakdowns that help judge system quality).
+- **Performance widget (TODO):** Finish the Performance widget so there is a clear way to measure accuracy of the system over time (e.g. trend, rolling accuracy, or time-bucketed metrics).
+- **Deleted/archived and future predictions:** When a prediction is **deleted** (from active or permanently removed from archive), the row is removed from the DB, so it already does **not** influence accuracy or future training. No TODO needed.
 - **Export watchlist (TODO):** Export predictions table to CSV or copy to clipboard.
 - **View modal: date range on chart (TODO):** Draw prediction date range (created_at → end_date) on the price chart.
 
@@ -127,13 +133,16 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 ### 5.1 Future / later (notes only)
 
-- **Best Trade tab:** **Done.** Symbol watchlist (DB); Get Best loads 3 suggestions per timeframe (no DB write); user clicks Track to add to Predictions. Performance dashboard = tracked only. Grid in sessionStorage. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent flow planned as follow-up.
-- **Self-improving (preemptive):** With watchlist, dashboard, and **source** on predictions, see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) § **Preemptive considerations** for design choices that make Phase D/D+ easier: accuracy API (source filter + by_horizon for Best Trade), optional as_of_date for point-in-time, optional run_id, and open decisions (accuracy source for model, training weight by source).
-- **Train model with live news (TODO):** Use live news to train the prediction model. Even a single number (e.g. good press / bad press as a percent) as an extra feature would help. Way later; keep in mind.
-- **Use predictions-over-time to improve accuracy (TODO):** See [docs/HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md): resolve past-due, then accuracy module + optional accuracy features in model. We want two principles: (1) **use only past info** — when feeding accuracy into the model, use only resolutions that have already happened by that date (point-in-time; no future outcomes). (2) **actually learn from each outcome** — use each resolved prediction (stored features + actual outcome) as extra training examples so the model learns from individual right/wrong results, not just aggregate accuracy.
-- **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a "good/bad publicity" score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
-- **Options chain (later):** Real strikes/expiries from Yahoo or similar as follow-up to rule-based strike. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) (v1 = rule-based; options chain later).
-- **Starting price on cards:** Done (with strike chunks 1–8). See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) and [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
+- **Best Trade tab:** **Done.** See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit Best Trade tab is an optional follow-up.
+- **Strike price:** **Done (chunks 1–8).** Entry and predicted strike at creation; backfill; resolution strike-aware; Analytics Strike hit %. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) and [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
+- **Self-improving (Phase D/D+):** See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) for accuracy module, point-in-time accuracy, and using resolved rows as training data. Preemptive considerations (source filter, as_of_date, run_id) documented there.
+- **Train model with live news (later):** Single “good/bad press” style feature as extra input. Way later.
+- **News / sentiment (later):** Optional model input from text; no commitment to when or how.
+- **Options chain (later):** Real strikes/expiries from Yahoo or similar as follow-up to rule-based strike. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
+
+**Stretch goals**
+- **Live prices on cards (stretch):** Show live or latest price on prediction cards. Purely aesthetic; would not change predictions.
+- **Sort prediction cards (stretch):** Currently by ticker. Add sort options: days left, start date, end date, and confidence (e.g. in groups of 10%) for ordering within or across groups.
 
 ---
 
@@ -141,10 +150,27 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 **Requirement:** Every component, feature, and non-trivial module must be **well documented**. This helps future agents (and you) understand what is happening and how pieces connect.
 
-- **Code:** Docstrings for modules, classes, and public functions (what they do, main args, return value). Inline comments for non-obvious logic.
-- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-CARD-DISPLAY.md (card layout for predictions), docs/HANDOFF-ML.md (ML), docs/HANDOFF-STRIKE.md (strike price: decisions, display, backfill, model), docs/HANDOFF-SELF-IMPROVING.md (archive/log, resolve, accuracy-as-feature), docs/TABS-BEST-TRADE-PLAN.md (tabs, symbol watchlist, Get Best Prediction), docs/CODEBASE-MAINTENANCE.md (centralized patterns), docs/STYLE-GUIDE.md (design tokens, CSS conventions); use them to avoid duplicating detail in README or PLAN.
-- **Features:** When adding a feature, document it briefly (e.g. in README or a `docs/` file): what it does, how it fits in, and how to use it from the UI.
-- **Living plan:** When scope or decisions change, update docs/PLAN.md and the changelog (§7).
+**Doc guide (which to use when)**
+
+| When you need… | Use |
+|----------------|-----|
+| Scope, roadmap, next work | **PLAN.md** (this file) |
+| UI layout, modals, tokens, key files | **HANDOFF-UI.md** |
+| Card layout (Predictions / Best Trade) | **HANDOFF-CARD-DISPLAY.md** |
+| Strike price, backfill, Updated semantics | **HANDOFF-STRIKE.md** |
+| Archive, resolve, Phase D/D+ | **HANDOFF-SELF-IMPROVING.md** |
+| Tabs, watchlist, Get Best, Track | **TABS-BEST-TRADE-PLAN.md** |
+| Model, features, labels | **HANDOFF-ML.md** |
+| API surface, React structure | **REACT-MIGRATION-PLAN.md** (reference; migration complete) |
+| Resolution logic (how Phase C works) | **PHASE-C-PLAN.md** (reference; Phase C done) |
+| Centralized patterns, toast, API | **CODEBASE-MAINTENANCE.md** |
+| Design tokens, CSS | **STYLE-GUIDE.md** |
+
+We keep handoffs separate by concern (UI, strike, self-improving, etc.) so each stays focused. No need to merge them.
+
+- **Code:** Docstrings for modules, classes, and public functions; inline comments for non-obvious logic.
+- **Features:** When adding a feature, document it briefly (README or docs/): what it does, how it fits in, how to use it from the UI.
+- **Living plan:** When scope or decisions change, update PLAN.md and the changelog (§7).
 
 Agents starting development should follow this from Phase 1 so the codebase stays understandable as it grows.
 
@@ -213,6 +239,9 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-11 | **Strike = predicted price at expiry.** Entry = price at creation; strike = where we think price will be at end of horizon (not ATM). app_logic: `compute_starting_price()`, `compute_predicted_strike(entry, direction, horizon, symbol)` (vol-based expected move; fallback 2%). create_prediction, track_best_trade_prediction, get_best_predictions_preview, backfill_strike_for_predictions all use predicted strike. |
 | 2025-02-11 | **Best Trade card UI polish.** Card title = ticker + strike + CALL/PUT (no "Strike:"); Accuracy line (bubble shows % only); Entry line (price at creation, 2 decimals). starting_price_display in synthetic row; DisplayRow optional recommendation, starting_price_display. HANDOFF-STRIKE, HANDOFF-CARD-DISPLAY, HANDOFF-ML updated. |
 | 2025-02-11 | **Prediction card layout polish.** Predictions tab: Strike line removed, Entry line only; Initial = single centered bubble (no label, larger font .bubble-initial--lg); Entry + date range centered; Updated moved to last line. Best Trade: Suggested bubble centered (no label), Confidence/Entry grid. Default tab = Best Trade. HANDOFF-CARD-DISPLAY updated. |
+| 2025-02-11 | **Data spot-check implementation.** Strike in snapshots: prediction_snapshots.suggested_strike (migration), add_prediction_snapshot persists it, table.py passes it, get_prediction_snapshots_by_day returns it. Resolution prices: tracked_predictions.start_close, end_close (migrations), resolve_prediction(..., start_close, end_close), resolve_past_due_predictions passes closes. Advanced: **Strike** tab (strike + confidence over time), **Resolution** tab (Strike, End close, Outcome) for resolved predictions. HANDOFF-STRIKE, HANDOFF-UI, HANDOFF-SELF-IMPROVING updated. |
+| 2025-02-11 | **TODOs added.** Advanced tab: update to show relevant data (decide what is relevant). Analytics tab: update to show useful data (decide what is useful). Performance widget: finish so we can measure accuracy over time. Note: deleted predictions (and those permanently removed from archive) already do not influence future predictions (row removed from DB). Stretch goals: live prices on cards (aesthetic only); sort cards by days left, start/end date, confidence (e.g. in 10% groups). |
+| 2025-02-11 | **Doc cleanup.** PLAN: §2 Self-improving = Done (A+B+C); D/D+ next. §4 architecture: removed (draft); added strike/Updated one-liner. §5: removed duplicate Phase D from TODOs. §5.1: shortened Future/later; strike and Best Trade marked done. §6: added Doc guide table (which doc when); no merge of handoffs. HANDOFF-UI: checkpoint and What's built aligned with current card layout and strike semantics; Remaining work consolidated. REACT-MIGRATION-PLAN: title "React app (reference)"; migration complete, doc reference only. PHASE-C-PLAN: "Later work" → Tabs/Best Trade done. TABS-BEST-TRADE-PLAN: Today's Predictions card description aligned with HANDOFF-CARD-DISPLAY. HANDOFF-ML, HANDOFF-SELF-IMPROVING: checkpoint/current state mention strike and Phase D/D+ next. README: direction (strike, next Phase D/D+); docs list and pointer to PLAN §6. |
 
 ---
 
@@ -227,4 +256,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-11 (Prediction card layout: Initial bubble, Entry/date centered, Updated last; Best Trade default; docs updated).*
+*Last updated: 2025-02-11 (Doc cleanup: completed status, architecture, §5.1, doc guide §6; handoffs aligned with strike and Phase D/D+ next).*

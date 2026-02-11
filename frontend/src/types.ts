@@ -51,6 +51,14 @@ export interface Prediction {
   archived_at?: string | null
   /** "manual" | "best_trade" — how this prediction was added (Manual Prediction vs Best Trade Track). */
   source?: string
+  /** Price at creation (for Entry display). */
+  starting_price?: number | null
+  /** Predicted strike at creation. */
+  suggested_strike?: number | null
+  /** Close at creation (stored at resolution for ML / Resolution detail). */
+  start_close?: number | null
+  /** Close at end_date (stored at resolution for ML / Resolution detail). */
+  end_close?: number | null
 }
 
 export interface SnapshotDay {
@@ -58,6 +66,8 @@ export interface SnapshotDay {
   avg_confidence: number
   features_json?: string | null
   feature_set_version?: string | null
+  /** Strike from first snapshot of the day (for Strike over time chart in Advanced). */
+  suggested_strike?: number | null
 }
 
 export interface PriceRow {

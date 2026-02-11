@@ -118,18 +118,12 @@ export function PredictionCard({
       )}
       {!isBestTradeCard && (
         <>
-          <div className="card-prediction-meta">
-            <div className="card-initial-wrap">
-              <span className="bubble bubble-initial bubble-initial--lg">{initialBubbleText}</span>
-            </div>
+          <div className="card-entry-row">
+            Entry: {entryDisplay}
           </div>
-          <div className="card-entry-date-wrap">
-            <div className="card-entry">
-              Entry: {entryDisplay}
-            </div>
-            {showDateRange && row.date_range_short && (
-              <div className="card-date-range card-date-range--footer">{row.date_range_short}</div>
-            )}
+          <div className="card-initial-row">
+            <span className="card-bubble-label">{initialLabel}</span>
+            <span className="bubble bubble-initial bubble-sm">{initialBubbleText}</span>
           </div>
           {showUpdated && (
             <div className="card-updated-row">
@@ -138,6 +132,9 @@ export function PredictionCard({
                 {row["Updated prediction"]}
               </span>
             </div>
+          )}
+          {showDateRange && row.date_range_short && (
+            <div className="card-date-range card-date-range--footer">{row.date_range_short}</div>
           )}
         </>
       )}

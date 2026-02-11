@@ -25,8 +25,9 @@ from ai_trader.db import (
     update_prediction_strike,
 )
 from ai_trader.model import get_prediction, get_prediction_as_of
-from ai_trader.ui.table import build_prediction_display_rows, build_synthetic_display_row
 from ai_trader.model.labels import UP_THRESHOLD, HORIZON_TO_FORWARD_DAYS
+from ai_trader.strike import compute_predicted_strike, round_strike_to_increment
+from ai_trader.ui.table import build_prediction_display_rows, build_synthetic_display_row
 
 # Minimum cached rows to avoid refetch before prediction (≈1 year of trading days)
 MIN_CACHED_DAYS = 252
@@ -380,16 +381,7 @@ def refresh_data_for_symbols(symbols: List[str]) -> None:
             cache_prices(sym, df)
 
 
-def _round_strike_to_increment(price: float) -> float:
-    """
-    Round to standard strike increment (v1 rule-based). Under $200 use $0.50; $200+ use $1.
-    See HANDOFF-STRIKE.md (standard increments by symbol/price tier).
-    """
-    if price <= 0:
-        return price
-    if price < 200:
-        return round(price * 2) / 2.0
-    return round(price)
+_round_strike_to_increment = round_strike_to_increment
 
 
 def compute_starting_price(  # noqa: D401 (internal helper)
@@ -425,41 +417,6 @@ def compute_starting_price_and_strike(
     # This legacy helper still returns ATM for backfill/callers that don't pass direction; see compute_predicted_strike.
     strike = _round_strike_to_increment(entry)
     return (entry, strike)
-
-
-def compute_predicted_strike(
-    entry_price: float,
-    direction: str,
-    horizon: str,
-    symbol: str,
-    prices_df: Optional[pd.DataFrame] = None,
-) -> Optional[float]:
-    """
-    Predicted price at expiry (strike): entry + expected move in direction of the bet.
-    Uses historical volatility scaled to horizon; fallback 2% move if vol unavailable.
-    direction: "call" | "put". Returns value rounded to strike increments, or None.
-    """
-    if entry_price <= 0:
-        return None
-    forward_days = HORIZON_TO_FORWARD_DAYS.get(horizon, 21)
-    df = prices_df if prices_df is not None else get_cached_prices((symbol or "").strip().upper())
-    move = 0.02  # fallback 2% so strike differs from entry
-    if df is not None and not df.empty and len(df) >= 22:
-        close_col = "close" if "close" in df.columns else "Close"
-        if close_col in df.columns:
-            close = df[close_col].astype(float)
-            returns = close.pct_change().dropna()
-            if len(returns) >= 20:
-                vol_annual = returns.tail(252).std() * (252 ** 0.5)
-                if pd.notna(vol_annual) and vol_annual > 0:
-                    vol_period = vol_annual * ((forward_days / 252) ** 0.5)
-                    move = min(float(vol_period), 0.25)
-    if (direction or "").lower() == "put":
-        predicted_end = entry_price * (1.0 - move)
-        predicted_end = max(predicted_end, 0.01)
-    else:
-        predicted_end = entry_price * (1.0 + move)
-    return _round_strike_to_increment(predicted_end)
 
 
 def _get_close_at(df: pd.DataFrame, date_str: str, on_or_after: bool) -> Optional[float]:
@@ -539,7 +496,13 @@ def resolve_past_due_predictions() -> Dict[str, Any]:
             outcome = 1 if actual_direction == predicted_direction else 0
 
         resolved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        resolve_prediction(pid, outcome, resolved_at)
+        resolve_prediction(
+            pid,
+            outcome,
+            resolved_at,
+            start_close=float(start_close),
+            end_close=float(end_close),
+        )
         resolved_count += 1
 
     return {"resolved": resolved_count, "unresolvable": unresolvable}

@@ -45,7 +45,7 @@ function FeaturesTable({ featuresJson }: { featuresJson: string }) {
   )
 }
 
-type AdvancedTabId = "price" | "ohlc" | "confidence" | "features"
+type AdvancedTabId = "price" | "ohlc" | "confidence" | "strike" | "features" | "resolution"
 
 interface ModalAdvancedProps {
   predictionId: number
@@ -54,9 +54,10 @@ interface ModalAdvancedProps {
   onNotify: (type: ToastType, text: string) => void
 }
 
-const TABS: { id: AdvancedTabId; label: string }[] = [
+const BASE_TABS: { id: AdvancedTabId; label: string }[] = [
   { id: "price", label: "Price" },
   { id: "confidence", label: "Confidence" },
+  { id: "strike", label: "Strike" },
   { id: "ohlc", label: "OHLC" },
   { id: "features", label: "Features" },
 ]
@@ -144,6 +145,20 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
     confidence: s.avg_confidence,
   }))
 
+  // Strike over time: days that have suggested_strike from snapshots
+  const strikeChartData = snapshots
+    .filter((s) => s.suggested_strike != null)
+    .map((s) => ({
+      day: s.day,
+      strike: Number(s.suggested_strike),
+      confidence: s.avg_confidence,
+    }))
+
+  const tabs =
+    pred?.resolved_at != null
+      ? [...BASE_TABS, { id: "resolution" as AdvancedTabId, label: "Resolution" }]
+      : BASE_TABS
+
   // Features tab: pages = at prediction + snapshot days that have features (date as key)
   const featurePages =
     pred != null
@@ -201,7 +216,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
         {!loading && !error && (
           <>
             <div className="modal-tabs" role="tablist">
-              {TABS.map(({ id, label }) => (
+              {tabs.map(({ id, label }) => (
                 <button
                   key={id}
                   type="button"
@@ -342,6 +357,42 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                   )}
                 </>
               )}
+              {activeTab === "strike" && (
+                <>
+                  {strikeChartData.length > 0 ? (
+                    <>
+                      <h3 style={{ marginTop: 0 }}>Strike over time</h3>
+                      <p className="modal-section-desc">Suggested strike and confidence per day as the model recalculates.</p>
+                      <div className="chart-placeholder" style={{ minHeight: 220 }}>
+                        <ResponsiveContainer width="100%" height={220}>
+                          <RechartsLineChart data={strikeChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
+                            <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")} />
+                            <YAxis
+                              yAxisId="strike"
+                              domain={["auto", "auto"]}
+                              tick={{ fontSize: 11 }}
+                              tickFormatter={(v) => (typeof v === "number" ? `$${v.toFixed(1)}` : String(v))}
+                            />
+                            <YAxis yAxisId="confidence" orientation="right" domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
+                            <Tooltip
+                              contentStyle={{ fontSize: "12px" }}
+                              labelFormatter={(label) => `Day: ${label}`}
+                              formatter={(value: number, name: string) =>
+                                name === "Strike" ? [`$${value.toFixed(2)}`, "Strike"] : [`${value.toFixed(1)}%`, "Confidence"]
+                              }
+                            />
+                            <Line yAxisId="strike" type="monotone" dataKey="strike" stroke="#1e3a5f" strokeWidth={2} dot={false} name="Strike" />
+                            <Line yAxisId="confidence" type="monotone" dataKey="confidence" stroke="#2d7a3e" strokeWidth={2} dot={false} name="Confidence" />
+                          </RechartsLineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-muted">No strike history yet. Refresh or load the page to record strike over time.</p>
+                  )}
+                </>
+              )}
               {activeTab === "features" && pred && (
                 <>
                   <h3 style={{ marginTop: 0 }}>Features by date</h3>
@@ -395,6 +446,30 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                 </>
               )}
               {activeTab === "features" && !pred && <p className="text-muted">No prediction data.</p>}
+              {activeTab === "resolution" && pred && pred.resolved_at != null && (
+                <>
+                  <h3 style={{ marginTop: 0 }}>Resolution detail</h3>
+                  <p className="modal-section-desc">Strike, end close, and outcome for this prediction.</p>
+                  <div className="modal-features-wrap">
+                    <table className="modal-features-table">
+                      <tbody>
+                        <tr>
+                          <td>Strike</td>
+                          <td>{pred.suggested_strike != null ? `$${Number(pred.suggested_strike).toFixed(2)}` : "—"}</td>
+                        </tr>
+                        <tr>
+                          <td>End close</td>
+                          <td>{pred.end_close != null ? `$${Number(pred.end_close).toFixed(2)}` : "—"}</td>
+                        </tr>
+                        <tr>
+                          <td>Outcome</td>
+                          <td>{pred.outcome === 1 ? "Hit" : "Miss"}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </div>
           </>
         )}

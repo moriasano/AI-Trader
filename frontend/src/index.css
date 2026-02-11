@@ -444,13 +444,14 @@ input, select {
   align-items: center;
   margin-bottom: 0.2rem;
 }
-.prediction-card .card-entry-date-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
+.prediction-card .card-entry-row {
+  font-size: var(--font-size-md);
+  color: var(--color-muted);
   margin-top: 0.2rem;
+  margin-bottom: 0.15rem;
+  text-align: center;
 }
+.prediction-card .card-initial-row,
 .prediction-card .card-updated-row {
   display: flex;
   flex-direction: row;
@@ -458,9 +459,17 @@ input, select {
   gap: var(--space-sm);
   margin-top: 0.2rem;
 }
+.prediction-card .card-initial-row .card-bubble-label,
 .prediction-card .card-updated-row .card-bubble-label {
   min-width: 4.5em;
   padding-top: 2px;
+}
+.prediction-card .card-entry-date-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 0.2rem;
 }
 .prediction-card .card-entry {
   font-size: var(--font-size-md);
@@ -482,6 +491,8 @@ input, select {
   font-size: var(--font-size-caption);
   margin-top: 0.25rem;
   margin-bottom: 0;
+  text-align: center;
+  width: 100%;
 }
 .prediction-card .card-strike {
   font-size: var(--font-size-md);

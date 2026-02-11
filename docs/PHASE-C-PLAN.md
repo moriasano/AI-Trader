@@ -6,7 +6,7 @@
 
 **Reference:** [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) §2, §7 items 2–5.
 
-**Later work:** Tabs and Best Trade (symbol watchlist in DB, Get Best Prediction → top 3, 3 cards on Best Trade tab) are planned separately. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Phase C remains done.
+**Reference:** Tabs and Best Trade are **done**; see [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). This doc describes how Phase C (resolution) was specified and implemented; use it when working on resolve logic or outcome semantics.
 
 ---
 
@@ -27,7 +27,7 @@
 
 1. **DB**  
    - Confirm `resolved_at` (TEXT) and `outcome` (INTEGER, 0/1) exist on `tracked_predictions` (already in handoff).  
-   - Add `resolve_prediction(prediction_id: int, outcome: int, resolved_at: str) -> None`.  
+   - Add `resolve_prediction(prediction_id: int, outcome: int, resolved_at: str) -> None`. (Implemented; now also accepts optional `start_close`, `end_close` and stores them on the row — see [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) and [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).)  
    - Optional: `list_predictions_past_due_unresolved() -> List[dict]` to find rows with `end_date < today` and `resolved_at IS NULL`.
 
 2. **Resolution engine (options-style: by end date)**  
