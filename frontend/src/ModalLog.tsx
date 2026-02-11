@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { getArchived, restoreArchived, deletePrediction } from "./api"
 import type { ArchivedPage, Prediction } from "./types"
 import type { ToastType } from "./Toast"
+import { getErrorMessage } from "./utils"
 
 const PAGE_SIZE = 20
 
@@ -37,7 +38,7 @@ export function ModalLog({ onClose, onRestored, onNotify }: ModalLogProps) {
     getArchived(page, PAGE_SIZE)
       .then(setData)
       .catch((e) => {
-        const msg = e instanceof Error ? e.message : "Failed to load archived"
+        const msg = getErrorMessage(e, "Failed to load archived")
         setError(msg)
         onNotify("error", msg)
       })
@@ -54,7 +55,7 @@ export function ModalLog({ onClose, onRestored, onNotify }: ModalLogProps) {
       onRestored()
       load()
     } catch (e) {
-      onNotify("error", e instanceof Error ? e.message : "Restore failed")
+      onNotify("error", getErrorMessage(e, "Restore failed"))
     }
   }
 
@@ -66,7 +67,7 @@ export function ModalLog({ onClose, onRestored, onNotify }: ModalLogProps) {
       load()
       onNotify("success", "Prediction deleted.")
     } catch (e) {
-      onNotify("error", e instanceof Error ? e.message : "Delete failed")
+      onNotify("error", getErrorMessage(e, "Delete failed"))
     }
   }
 
@@ -82,7 +83,7 @@ export function ModalLog({ onClose, onRestored, onNotify }: ModalLogProps) {
         {loading && <p>Loading…</p>}
         {!loading && data && !error && (
           <>
-            <p style={{ fontSize: "0.9em", color: "#6c757d" }}>
+            <p className="text-muted">
               Showing {data.items.length ? page * PAGE_SIZE + 1 : 0}–{page * PAGE_SIZE + data.items.length} of {data.total} archived. Use Restore to move back to the watchlist.
             </p>
             {data.items.length === 0 ? (

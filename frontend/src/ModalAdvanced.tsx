@@ -12,30 +12,31 @@ import {
 import { getPrediction, getPredictionSnapshots, getPrices } from "./api"
 import type { Prediction, PriceRow, SnapshotDay } from "./types"
 import type { ToastType } from "./Toast"
+import { getErrorMessage } from "./utils"
 
 function FeaturesTable({ featuresJson }: { featuresJson: string }) {
   let features: Record<string, unknown> = {}
   try {
     features = JSON.parse(featuresJson) as Record<string, unknown>
   } catch {
-    return <p style={{ fontSize: "0.85em", color: "#6c757d" }}>Could not parse stored features.</p>
+    return <p className="text-caption">Could not parse stored features.</p>
   }
   const entries = Object.entries(features)
-  if (entries.length === 0) return <p style={{ fontSize: "0.85em", color: "#6c757d" }}>No features recorded.</p>
+  if (entries.length === 0) return <p className="text-caption">No features recorded.</p>
   return (
-    <div style={{ maxHeight: 320, overflow: "auto" }}>
-      <table style={{ width: "100%", fontSize: "0.85em", borderCollapse: "collapse" }}>
+    <div className="modal-features-wrap">
+      <table className="modal-features-table">
         <thead>
-          <tr style={{ borderBottom: "1px solid #dee2e6" }}>
-            <th style={{ textAlign: "left", padding: "4px 8px" }}>Feature</th>
-            <th style={{ textAlign: "right", padding: "4px 8px" }}>Value</th>
+          <tr>
+            <th>Feature</th>
+            <th>Value</th>
           </tr>
         </thead>
         <tbody>
           {entries.map(([name, value]) => (
-            <tr key={name} style={{ borderBottom: "1px solid #eee" }}>
-              <td style={{ padding: "4px 8px" }}>{name}</td>
-              <td style={{ padding: "4px 8px", textAlign: "right" }}>{String(value)}</td>
+            <tr key={name}>
+              <td>{name}</td>
+              <td>{String(value)}</td>
             </tr>
           ))}
         </tbody>
@@ -88,7 +89,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
       })
       .catch((e) => {
         if (!cancelled) {
-          const msg = e instanceof Error ? e.message : "Failed to load detail"
+          const msg = getErrorMessage(e, "Failed to load detail")
           setError(msg)
           onNotify("error", msg)
         }
@@ -215,7 +216,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                   {snapshots.length > 0 ? (
                     <>
                       <h3 style={{ marginTop: 0 }}>Updated prediction over time</h3>
-                      <p style={{ fontSize: "0.9em", color: "#6c757d" }}>Average confidence per day.</p>
+                      <p className="text-muted">Average confidence per day.</p>
                       <div className="chart-placeholder" style={{ minHeight: 220 }}>
                         <ResponsiveContainer width="100%" height={220}>
                           <RechartsLineChart data={confidenceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
@@ -237,7 +238,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                       </div>
                     </>
                   ) : (
-                    <p style={{ fontSize: "0.9em", color: "#6c757d" }}>No history yet. Refresh or load the page to record confidence over time.</p>
+                    <p className="text-muted">No history yet. Refresh or load the page to record confidence over time.</p>
                   )}
                 </>
               )}
@@ -246,16 +247,16 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                   <h3 style={{ marginTop: 0 }}>Features at prediction time</h3>
                   {pred.features_json ? (
                     <>
-                      <p style={{ fontSize: "0.85em", color: "#6c757d", marginBottom: "0.5rem" }}>Feature vector stored when this prediction was created (for logging and backtest).</p>
+                      <p className="text-caption" style={{ marginBottom: "var(--space-sm)" }}>Feature vector stored when this prediction was created (for logging and backtest).</p>
                       <FeaturesTable featuresJson={pred.features_json} />
                     </>
                   ) : (
-                    <p style={{ fontSize: "0.85em", color: "#6c757d" }}>Not recorded (prediction created before this was added).</p>
+                    <p className="text-caption">Not recorded (prediction created before this was added).</p>
                   )}
-                  {pred.feature_set_version && <p style={{ fontSize: "0.85em", color: "#6c757d", marginTop: "0.5rem" }}>Feature set version: {pred.feature_set_version}</p>}
+                  {pred.feature_set_version && <p className="text-caption" style={{ marginTop: "var(--space-sm)" }}>Feature set version: {pred.feature_set_version}</p>}
                 </>
               )}
-              {activeTab === "features" && !pred && <p style={{ fontSize: "0.9em", color: "#6c757d" }}>No prediction data.</p>}
+              {activeTab === "features" && !pred && <p className="text-muted">No prediction data.</p>}
             </div>
           </>
         )}

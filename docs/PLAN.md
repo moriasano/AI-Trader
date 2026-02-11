@@ -138,7 +138,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 **Requirement:** Every component, feature, and non-trivial module must be **well documented**. This helps future agents (and you) understand what is happening and how pieces connect.
 
 - **Code:** Docstrings for modules, classes, and public functions (what they do, main args, return value). Inline comments for non-obvious logic.
-- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-CARD-DISPLAY.md (card layout for predictions), docs/HANDOFF-ML.md (ML), docs/HANDOFF-SELF-IMPROVING.md (archive/log, resolve, accuracy-as-feature), docs/TABS-BEST-TRADE-PLAN.md (tabs, symbol watchlist, Get Best Prediction); use them to avoid duplicating detail in README or PLAN.
+- **Structure:** README describes layout and how to run. **Handoff docs:** docs/HANDOFF-UI.md (UI), docs/HANDOFF-CARD-DISPLAY.md (card layout for predictions), docs/HANDOFF-ML.md (ML), docs/HANDOFF-SELF-IMPROVING.md (archive/log, resolve, accuracy-as-feature), docs/TABS-BEST-TRADE-PLAN.md (tabs, symbol watchlist, Get Best Prediction), docs/CODEBASE-MAINTENANCE.md (centralized patterns), docs/STYLE-GUIDE.md (design tokens, CSS conventions); use them to avoid duplicating detail in README or PLAN.
 - **Features:** When adding a feature, document it briefly (e.g. in README or a `docs/` file): what it does, how it fits in, and how to use it from the UI.
 - **Living plan:** When scope or decisions change, update docs/PLAN.md and the changelog (§7).
 
@@ -193,6 +193,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-10 | **Best Trade backend done.** DB: `source` column (migration + backfill), `add_tracked_prediction(source=)` default `manual`, `get_accuracy_stats(source=...)`; symbol_watchlist table + list/add/remove, `has_best_trade_run_today()`, `get_last_best_trade_predictions()`, `count_best_trade_predictions()`. App logic: `create_prediction` sets `source='manual'`; `get_best_predictions(horizon)`. API: GET/POST/DELETE watchlist, POST best-prediction, GET best-prediction/latest (with dashboard), analytics returns `accuracy_best_trade` and `accuracy_all`. **Backward compatible:** Streamlit and existing callers unchanged; no Streamlit code changes required. |
 | 2025-02-10 | **Best Trade frontend (barebones).** React: tab bar Predictions \| Best Trade (default Predictions), BestTradeTab (dashboard, watchlist add/remove, Get Best Prediction + 3 cards via PredictionCard), ModalAnalytics shows Best Trade–only block when present then All. UI/UX fine-tuning left for follow-up. |
 | 2025-02-10 | **Best Trade Track UX.** Get Best = single button; no timeframe dropdown. Loads 3 suggestions per timeframe (1w, 2w, 1mo, 2mo, 3mo) progressively via POST /api/best-prediction/preview; nothing written to DB. Each card has **Track** button; POST /api/best-prediction/track adds one to Predictions (source=best_trade). Performance dashboard = tracked only. Grid + tracked state in sessionStorage. Removed 1 run/day limit. See TABS-BEST-TRADE-PLAN.md. |
+| 2025-02-10 | **Typography constants.** React: all font sizes and weights use CSS custom properties in `frontend/src/index.css` (:root). Scale (rem): xs–h1; weights 400–700; semantic aliases (--font-size-header, --font-size-title, etc.). Tabs and body text unified to --font-size-body. HANDOFF-UI § Typography and Key files updated. |
+| 2025-02-10 | **Design tokens and maintenance.** React: added **color tokens** (--color-text, --color-muted, --color-border, --color-primary, --color-success/error/warning, etc.) and **spacing scale** (--space-xs … --space-xl) in index.css :root. Replaced hex/spacing in CSS with vars; added utility classes (.text-muted, .text-caption, .empty-state--error). Replaced inline styles in TSX with CSS classes. **Centralized:** getErrorMessage(e, fallback) in frontend/src/utils.ts (all catch→toast use it); horizon options from getHorizons() + DEFAULT_HORIZONS in api.ts (single source); CENTRAL comments in api.ts, utils.ts, index.css, App.tsx. New docs: CODEBASE-MAINTENANCE.md (centralized patterns, for future agents), STYLE-GUIDE.md (tokens, conventions). HANDOFF-UI, PLAN §6, README updated. |
 
 ---
 
@@ -202,9 +204,9 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 - **When building tabs or Best Trade:** Use docs/TABS-BEST-TRADE-PLAN.md for TODOs (watchlist DB, API, top 3, 3 cards, Streamlit follow-up).
 - **When something is decided:** Update the relevant section and add a short line to §7 (changelog).
 - **When in doubt:** Prefer asking in chat and then updating the plan with the answer.
-- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI see docs/HANDOFF-UI.md; for card display see docs/HANDOFF-CARD-DISPLAY.md; for ML see docs/HANDOFF-ML.md; for self-improving (archive, resolve, accuracy) see docs/HANDOFF-SELF-IMPROVING.md; for tabs and Best Trade see docs/TABS-BEST-TRADE-PLAN.md.
+- **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI see docs/HANDOFF-UI.md; for centralized patterns see docs/CODEBASE-MAINTENANCE.md; for design tokens and CSS see docs/STYLE-GUIDE.md; for card display see docs/HANDOFF-CARD-DISPLAY.md; for ML see docs/HANDOFF-ML.md; for self-improving (archive, resolve, accuracy) see docs/HANDOFF-SELF-IMPROVING.md; for tabs and Best Trade see docs/TABS-BEST-TRADE-PLAN.md.
 - **Resuming work:** See docs/HANDOFF-SELF-IMPROVING.md § Checkpoint for current state and §7 Remaining work.
 
 ---
 
-*Last updated: 2025-02-10 (Best Trade Track UX: preview + Track, dashboard = tracked only)*
+*Last updated: 2025-02-10 (Design tokens, CODEBASE-MAINTENANCE.md, STYLE-GUIDE.md)*

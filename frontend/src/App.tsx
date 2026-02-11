@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { getPredictions, getStartupStatus, archivePrediction, deletePrediction, refresh, backfill } from "./api"
 import type { DisplayRow } from "./types"
+import { getErrorMessage } from "./utils"
 import { CreatePrediction } from "./CreatePrediction"
 import { PredictionCards } from "./PredictionCards"
 import { Footer } from "./Footer"
@@ -27,7 +28,7 @@ export default function App() {
   const toastIdRef = useRef(0)
   const [activeTab, setActiveTab] = useState<"predictions" | "best_trade">("predictions")
 
-  /** Toast notification (messaging standard): success = yellow, error = red; 3s auto-dismiss. Passed to CreatePrediction and modals. */
+  /** CENTRAL: Toast notification (messaging standard). Use notify() for all user feedback; no alert() or inline errors. See docs/CODEBASE-MAINTENANCE.md. */
   const notify = useCallback((type: ToastType, text: string) => {
     const id = ++toastIdRef.current
     setToasts((prev) => [...prev, { id, type, text }])
@@ -64,7 +65,7 @@ export default function App() {
       setRows(Array.isArray(list) ? list : [])
       setSymbolNames(typeof data?.symbol_names === "object" ? data.symbol_names : {})
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Could not load predictions"
+      const message = getErrorMessage(e, "Could not load predictions")
       setLoadError(message)
       setRows([])
       notify("error", message)
@@ -101,7 +102,7 @@ export default function App() {
         fetchPredictions()
         notify("success", "Prediction archived.")
       })
-      .catch((e) => notify("error", e instanceof Error ? e.message : "Archive failed"))
+      .catch((e) => notify("error", getErrorMessage(e, "Archive failed")))
   }
 
   function handleRemove(id: number): void | Promise<void> {
@@ -111,7 +112,7 @@ export default function App() {
         fetchPredictions()
         notify("success", "Prediction removed.")
       })
-      .catch((e) => notify("error", e instanceof Error ? e.message : "Remove failed"))
+      .catch((e) => notify("error", getErrorMessage(e, "Remove failed")))
   }
 
   function handleAdvanced(id: number) {
@@ -134,7 +135,7 @@ export default function App() {
           notify("warning", `${n} prediction(s) could not be resolved (insufficient price data).`)
         }
       })
-      .catch((e) => notify("error", e instanceof Error ? e.message : "Refresh failed"))
+      .catch((e) => notify("error", getErrorMessage(e, "Refresh failed")))
       .finally(() => setRefreshing(false))
   }
 
@@ -149,7 +150,7 @@ export default function App() {
           notify("success", r.backfilled > 0 ? `Backfilled ${r.backfilled} day(s).` : "Nothing to backfill.")
         }
       })
-      .catch((e) => notify("error", e instanceof Error ? e.message : "Backfill failed"))
+      .catch((e) => notify("error", getErrorMessage(e, "Backfill failed")))
       .finally(() => setBackfilling(false))
   }
 
@@ -181,39 +182,41 @@ export default function App() {
         <>
           <CreatePrediction onCreated={fetchPredictions} onNotify={notify} />
 
-          {loading && <p>Loading predictions…</p>}
-          {!loading && loadError && (
-            <div className="empty-state" style={{ borderColor: "#dc3545", background: "#f8d7da" }}>
-              <p><strong>Could not load predictions</strong></p>
-              <p>Check that the API is running at <a href="http://localhost:8000/api/predictions" target="_blank" rel="noreferrer">http://localhost:8000/api/predictions</a> and try again.</p>
-              <button type="button" className="primary" onClick={fetchPredictions} data-tooltip="Retry loading predictions">Retry</button>
-            </div>
-          )}
-          {!loading && !loadError && rows.length === 0 && (
-            <div className="empty-state">
-              No predictions yet. Enter a ticker above and click <strong>Get Prediction</strong> to add one.
-              <br />
-              <small style={{ marginTop: "0.5rem", display: "block" }}>If you added predictions in the Streamlit app, ensure the API is running from the same repo and click <strong>Refresh</strong> below.</small>
-            </div>
-          )}
-          {!loading && rows.length > 0 && (
-            <PredictionCards
-              rows={rows}
-              symbolNames={symbolNames}
-              expandedSymbols={expandedSymbols}
-              onToggleSymbol={(symbol) => {
-                setExpandedSymbols((prev) => {
-                  const next = new Set(prev)
-                  if (next.has(symbol)) next.delete(symbol)
-                  else next.add(symbol)
-                  return next
-                })
-              }}
-              onAdvanced={handleAdvanced}
-              onArchive={handleArchive}
-              onRemove={handleRemove}
-            />
-          )}
+          <div className="predictions-pane">
+            {loading && <p>Loading predictions…</p>}
+            {!loading && loadError && (
+              <div className="empty-state empty-state--error">
+                <p><strong>Could not load predictions</strong></p>
+                <p>Check that the API is running at <a href="http://localhost:8000/api/predictions" target="_blank" rel="noreferrer">http://localhost:8000/api/predictions</a> and try again.</p>
+                <button type="button" className="primary" onClick={fetchPredictions} data-tooltip="Retry loading predictions">Retry</button>
+              </div>
+            )}
+            {!loading && !loadError && rows.length === 0 && (
+              <div className="empty-state">
+                No predictions yet. Enter a ticker above and click <strong>Get Prediction</strong> to add one.
+                <br />
+                <small className="text-muted empty-state-hint">If you added predictions in the Streamlit app, ensure the API is running from the same repo and click <strong>Refresh</strong> below.</small>
+              </div>
+            )}
+            {!loading && rows.length > 0 && (
+              <PredictionCards
+                rows={rows}
+                symbolNames={symbolNames}
+                expandedSymbols={expandedSymbols}
+                onToggleSymbol={(symbol) => {
+                  setExpandedSymbols((prev) => {
+                    const next = new Set(prev)
+                    if (next.has(symbol)) next.delete(symbol)
+                    else next.add(symbol)
+                    return next
+                  })
+                }}
+                onAdvanced={handleAdvanced}
+                onArchive={handleArchive}
+                onRemove={handleRemove}
+              />
+            )}
+          </div>
 
           <Footer
             onViewArchived={() => setShowLog(true)}

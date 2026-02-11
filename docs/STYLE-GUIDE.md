@@ -1,0 +1,70 @@
+# AI Trader — UI style guide
+
+**For future agents and contributors:** This doc describes how to keep the React UI consistent. Use the design tokens and conventions below so the app stays scalable and readable.
+
+---
+
+## Design tokens (`frontend/src/index.css`)
+
+All typography, color, and spacing are defined in **`:root`** in `frontend/src/index.css`. Use the variables instead of hardcoded values.
+
+### Typography
+
+- **Scale:** `--font-size-xs` (0.65rem) through `--font-size-h1` (1.75rem). **Weights:** `--font-weight-normal` (400) through `--font-weight-bold` (700).
+- **Semantic aliases (prefer these in component CSS):**
+  - `--font-size-header` — page title
+  - `--font-size-title` — modal title, row header
+  - `--font-size-section-title` — card symbol, section heading
+  - `--font-size-caption` — secondary text, labels
+  - `--font-size-meta` — small labels, badges
+  - `--font-size-tooltip` — tooltip text
+- **Base:** `--font-family` (global: system stack), `--font-size-base` (16px), `--line-height-base`. **Card-only font:** `--font-family-card` — General Sans, used only for prediction-card ticker symbol, horizon (e.g. 1wk/2wk), and days left; loaded in `frontend/index.html` via Fontshare.
+
+### Color
+
+- **Text:** `--color-text`, `--color-muted`, `--color-muted-strong`
+- **Borders:** `--color-border`, `--color-border-light`
+- **Backgrounds:** `--color-bg`, `--color-surface`, `--color-surface-hover`, `--color-surface-hover-alt`
+- **Primary:** `--color-primary`, `--color-primary-hover`, `--color-primary-light`, `--color-primary-light-hover`
+- **Feedback:** `--color-success`, `--color-success-border`, `--color-success-bg`; `--color-error`, `--color-error-border`, `--color-error-bg`; `--color-warning*`, `--color-warning-alt*`
+- **Overlay / shadow:** `--color-overlay`, `--color-shadow`, `--color-tooltip-bg`
+
+Do not introduce new hex or rgb values in CSS or inline styles; add a token if needed.
+
+### Spacing
+
+- **Scale:** `--space-xs` (0.25rem), `--space-sm` (0.5rem), `--space-md` (1rem), `--space-lg` (1.5rem), `--space-xl` (2rem).
+- Use for `padding`, `margin`, `gap`. Prefer these over raw `0.5rem`, `1rem`, etc.
+
+---
+
+## Utility classes
+
+Use these instead of inline styles for common cases:
+
+| Class | Purpose |
+|-------|--------|
+| `.text-muted` | Muted body text (color + font-size) |
+| `.text-caption` | Caption/secondary text |
+| `.text-caption-sm` | Smaller caption |
+| `.empty-state--error` | Empty state variant for load/error (red border + background) |
+| `.empty-state-hint` | Hint text under empty state (margin + block) |
+
+Defined in `index.css` and `App.css`. Add new utilities there when a pattern repeats.
+
+---
+
+## Conventions
+
+1. **No new hardcoded typography or color** — Use `var(--...)` in CSS and the utility classes in JSX. Exception: Recharts or other libs that need a color string can use `var(--color-*)` in the style prop where the lib supports it.
+2. **Prefer CSS classes over inline styles** — For layout, spacing, colors, and font, use classes. Inline `style` is acceptable only for one-off layout (e.g. modal min-width) or when a component has no reusable pattern.
+3. **User feedback via toast** — Use `notify(type, text)` (passed as `onNotify`) for all success/error messages. No `alert()` or inline error copy. See [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md).
+4. **Error messages from catch** — Use `getErrorMessage(e, fallback)` from `frontend/src/utils.ts` in every catch that surfaces a message to the user. See [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md).
+
+---
+
+## Where to look
+
+- **Tokens and utilities:** `frontend/src/index.css` (top: `:root` block; bottom: `.text-muted`, etc.), `frontend/src/App.css` (component and utility classes).
+- **Centralized patterns:** [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md).
+- **UI layout and flows:** [HANDOFF-UI.md](HANDOFF-UI.md) (including § Typography).

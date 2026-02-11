@@ -9,10 +9,12 @@ The app will have **two tabs**: **Predictions** (current flow — manual add + a
 - **Scope and roadmap:** [docs/PLAN.md](docs/PLAN.md)
 - **Tabs + Best Trade:** [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md) — Predictions | Best Trade, watchlist, top 3
 - **UI:** [docs/HANDOFF-UI.md](docs/HANDOFF-UI.md) — layout, cards/table, key files
+- **Codebase maintenance:** [docs/CODEBASE-MAINTENANCE.md](docs/CODEBASE-MAINTENANCE.md) — centralized patterns (API, horizons, error handling, toast)
+- **Style guide:** [docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md) — design tokens (typography, color, spacing), CSS conventions
 - **ML / prediction:** [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md) — model, features, tuning
 - **Self-improving:** [docs/HANDOFF-SELF-IMPROVING.md](docs/HANDOFF-SELF-IMPROVING.md) — archive/log, resolve, accuracy-as-feature
 
-**For agents:** Before changing UI, model, or self-improving behavior, open the matching handoff and docs/PLAN.md for current scope and remaining work.
+**For agents:** Before changing UI, model, or self-improving behavior, open the matching handoff and docs/PLAN.md for current scope and remaining work. For centralized patterns and styling, see CODEBASE-MAINTENANCE.md and STYLE-GUIDE.md.
 
 ---
 

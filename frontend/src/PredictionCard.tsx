@@ -28,6 +28,12 @@ export interface PredictionCardProps {
   onTrack?: () => void
   /** Best Trade: true after tracking; show "Tracked" and disable button. */
   tracked?: boolean
+  /** Show "X days left" (default true). Set false for Best Trade row where it repeats. */
+  showDaysLeft?: boolean
+  /** Show date range under symbol (default true). Set false for Best Trade; date is shown at row level. */
+  showDateRange?: boolean
+  /** Show horizon (e.g. "1 wk") next to symbol (default true). Set false for Best Trade; row label has "1 week", etc. */
+  showHorizon?: boolean
 }
 
 export function PredictionCard({
@@ -42,6 +48,9 @@ export function PredictionCard({
   trackPayload,
   onTrack,
   tracked = false,
+  showDaysLeft = true,
+  showDateRange = true,
+  showHorizon = true,
 }: PredictionCardProps) {
   const daysRemaining = row["Days remaining"]
   const displayDays = typeof daysRemaining === "number" ? String(daysRemaining) : daysRemaining
@@ -63,12 +72,12 @@ export function PredictionCard({
       <div className={`card-status ${statusClass}`} title={statusTitle} aria-label={statusAriaLabel}>
         {statusContent}
       </div>
-      <div className="card-days-left">{displayDays} days left</div>
+      {showDaysLeft && <div className="card-days-left">{displayDays} days left</div>}
       <div className="card-symbol-horizon">
         <span className="card-symbol">{row.symbol}</span>
-        <span className="card-horizon">{row.horizon_label}</span>
+        {showHorizon && <span className="card-horizon">{row.horizon_label}</span>}
       </div>
-      {row.date_range_short && (
+      {showDateRange && row.date_range_short && (
         <div className="card-date-range">{row.date_range_short}</div>
       )}
       <div className="card-initial-wrap">

@@ -1,4 +1,17 @@
+/**
+ * CENTRAL: All API calls go through apiJson(); add new endpoints here.
+ * See docs/CODEBASE-MAINTENANCE.md.
+ */
 const API = "/api"
+
+/** Fallback when GET /horizons fails. Prefer getHorizons() from API. Single source for horizon option list. */
+export const DEFAULT_HORIZONS: { label: string; value: string }[] = [
+  { label: "1 week", value: "1w" },
+  { label: "2 weeks", value: "2w" },
+  { label: "1 month", value: "1mo" },
+  { label: "2 months", value: "2mo" },
+  { label: "3 months", value: "3mo" },
+]
 
 function formatErrorDetail(detail: unknown): string {
   if (typeof detail === "string") return detail
@@ -25,7 +38,7 @@ async function checkOk(res: Response) {
   return res
 }
 
-/** Fetch API path, throw on !ok, return parsed JSON. Single place for API calls. */
+/** Fetch API path, throw on !ok, return parsed JSON. */
 async function apiJson<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API}${path}`, options)
   await checkOk(res)

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { getAnalytics } from "./api"
 import type { Analytics } from "./types"
 import type { ToastType } from "./Toast"
+import { getErrorMessage } from "./utils"
 
 /** Bucket confidences (0–100) into deciles for display. Returns e.g. [["0–10%", 3], ["10–20%", 1], ...]. */
 function bucketConfidences(confidences: number[]): [string, number][] {
@@ -29,7 +30,7 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
     getAnalytics()
       .then(setData)
       .catch((e) => {
-        const msg = e instanceof Error ? e.message : "Failed to load analytics"
+        const msg = getErrorMessage(e, "Failed to load analytics")
         setError(msg)
         onNotify("error", msg)
       })
@@ -63,7 +64,7 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
                         : "—"}
                     </div>
                     <div className="label">Accuracy (Best Trade)</div>
-                    <div className="label" style={{ fontSize: "0.8em" }}>
+                    <div className="label text-caption-sm">
                       {data.accuracy_best_trade.total_resolved > 0
                         ? `${data.accuracy_best_trade.correct}/${data.accuracy_best_trade.total_resolved} resolved`
                         : "—"}
@@ -90,7 +91,7 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
                     : "—"}
                 </div>
                 <div className="label">Accuracy (resolved)</div>
-                <div className="label" style={{ fontSize: "0.8em" }}>
+                <div className="label text-caption-sm">
                   {data.accuracy.total_resolved > 0
                     ? `${data.accuracy.correct}/${data.accuracy.total_resolved}`
                     : "Resolve past-due to see"}
@@ -99,7 +100,7 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
             </div>
 
             {!hasPredictions && (
-              <p style={{ color: "#6c757d", marginTop: "1rem" }}>No predictions yet. Create some to see analytics.</p>
+              <p className="text-muted" style={{ marginTop: "var(--space-md)" }}>No predictions yet. Create some to see analytics.</p>
             )}
 
             {hasPredictions && (
@@ -231,7 +232,7 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
                     )}
                   </>
                 ) : (
-                  <p style={{ color: "#6c757d", fontSize: "0.9em" }}>
+                  <p className="text-muted">
                     Predictions past their end date are resolved automatically on load or Refresh. Accuracy will appear here once you have resolved predictions.
                   </p>
                 )}

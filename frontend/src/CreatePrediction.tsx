@@ -1,9 +1,10 @@
 /** Manual Prediction form (narrow floating section): ticker, timeframe, Predict. Success/error via onNotify (toast). */
 import { useState, useEffect } from "react"
 import type { HorizonOption } from "./types"
-import { createPrediction, getHorizons } from "./api"
+import { createPrediction, getHorizons, DEFAULT_HORIZONS } from "./api"
 import type { ToastType } from "./Toast"
 import { TickerInput } from "./TickerInput"
+import { getErrorMessage } from "./utils"
 
 interface CreatePredictionProps {
   onCreated: () => void
@@ -17,13 +18,7 @@ export function CreatePrediction({ onCreated, onNotify }: CreatePredictionProps)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    getHorizons().then(setHorizons).catch(() => setHorizons([
-      { label: "1 week", value: "1w" },
-      { label: "2 weeks", value: "2w" },
-      { label: "1 month", value: "1mo" },
-      { label: "2 months", value: "2mo" },
-      { label: "3 months", value: "3mo" },
-    ]))
+    getHorizons().then(setHorizons).catch(() => setHorizons(DEFAULT_HORIZONS))
   }, [])
 
   function validate(): string | null {
@@ -48,7 +43,7 @@ export function CreatePrediction({ onCreated, onNotify }: CreatePredictionProps)
       onCreated()
       onNotify("success", result.message)
     } catch (e) {
-      onNotify("error", e instanceof Error ? e.message : "Failed to create prediction.")
+      onNotify("error", getErrorMessage(e, "Failed to create prediction."))
     } finally {
       setLoading(false)
     }
@@ -56,7 +51,7 @@ export function CreatePrediction({ onCreated, onNotify }: CreatePredictionProps)
 
   return (
     <section className="create-section">
-      <h2 style={{ width: "100%", textAlign: "center", margin: "0 0 0.5rem 0", fontSize: "1.1em" }}>Manual Prediction</h2>
+      <h2 className="create-section-title">Manual Prediction</h2>
       <form onSubmit={handleSubmit} className="create-inner">
         <TickerInput
           value={ticker}

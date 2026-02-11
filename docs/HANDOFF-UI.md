@@ -1,6 +1,6 @@
 # AI Trader — UI handoff
 
-**When to use this doc:** UI work or onboarding. For full scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md). For ML see [HANDOFF-ML.md](HANDOFF-ML.md). For archive/log and self-improving pipeline see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). For the card-based predictions layout see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). For tabs and Best Trade see [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md).
+**When to use this doc:** UI work or onboarding. For full scope see [PLAN.md](PLAN.md); for run instructions see [README.md](../README.md). For **centralized patterns and maintenance** see [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md); for **design tokens and CSS conventions** see [STYLE-GUIDE.md](STYLE-GUIDE.md). For ML see [HANDOFF-ML.md](HANDOFF-ML.md). For archive/log and self-improving pipeline see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). For the card-based predictions layout see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). For tabs and Best Trade see [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md).
 
 ---
 
@@ -60,6 +60,20 @@ See [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md) and README for run instru
 
 ---
 
+## Typography, color, and spacing (React)
+
+All typography, color, and spacing use **CSS custom properties** in `frontend/src/index.css` (`:root`). Use the **semantic aliases** and **utility classes** so intent is clear. **Future agents:** see [STYLE-GUIDE.md](STYLE-GUIDE.md) for the full token list and conventions; use `var(--...)` and the shared classes instead of hardcoded values.
+
+**Typography:** Scale `--font-size-xs` … `--font-size-h1`; weights `--font-weight-normal` … `--font-weight-bold`. Semantic: `--font-size-header`, `--font-size-title`, `--font-size-section-title`, `--font-size-caption`, `--font-size-meta`, `--font-size-tooltip`. Base: `--font-family` (global), `--font-size-base`, `--line-height-base`. Cards: `--font-family-card` (General Sans) for ticker, horizon, days left only; font loaded in `frontend/index.html`.
+
+**Color:** `--color-text`, `--color-muted`, `--color-border`, `--color-bg`, `--color-surface`, `--color-primary`, `--color-success*`, `--color-error*`, `--color-warning*`, etc. See [STYLE-GUIDE.md](STYLE-GUIDE.md).
+
+**Spacing:** `--space-xs` (0.25rem) through `--space-xl` (2rem). Use for padding, margin, gap.
+
+**Utility classes:** `.text-muted`, `.text-caption`, `.text-caption-sm`, `.empty-state--error`, `.empty-state-hint`. Prefer these over inline styles for muted/caption text.
+
+---
+
 ## Backend / API (for both UIs)
 
 When doing UI or backend work:
@@ -83,7 +97,7 @@ When doing UI or backend work:
 
 | Path | Purpose |
 |------|--------|
-| [frontend/](../frontend/) | **Primary UI** — React app (Vite + TS): tabs (Predictions \| Best Trade), card layout, BestTradeTab, modals, live refresh; see [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md) and [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). |
+| [frontend/](../frontend/) | **Primary UI** — React app (Vite + TS): tabs (Predictions \| Best Trade), card layout, BestTradeTab, modals, live refresh; design tokens (typography, color, spacing) in `index.css` (:root); centralized API in `api.ts`, error helper in `utils.ts`. See [STYLE-GUIDE.md](STYLE-GUIDE.md), [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md), [REACT-MIGRATION-PLAN.md](REACT-MIGRATION-PLAN.md), [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). |
 | [api/main.py](../api/main.py) | REST API for the React app; same business logic as Streamlit. Watchlist: GET/POST/DELETE /api/watchlist. Best Trade: POST /api/best-prediction/preview, POST /api/best-prediction/track, GET /api/best-prediction/latest (dashboard only). Analytics includes accuracy_best_trade and accuracy_all. |
 | [app.py](../app.py) | **Legacy UI** — Streamlit: 4 sections, table-in-expanders; business logic in ai_trader. |
 | [ai_trader/app_logic.py](../ai_trader/app_logic.py) | refresh_watchlist_cache, create_prediction, get_best_predictions_preview, refresh_data_for_symbols. |

@@ -78,15 +78,17 @@ function SymbolRow({
   return (
     <div className="symbol-row">
       <div className="symbol-row-header">
-        <button
-          type="button"
+        <span
+          role="button"
+          tabIndex={0}
           className="symbol-row-toggle"
           onClick={onToggle}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle() } }}
           aria-expanded={expanded}
-          data-tooltip={expanded ? "Collapse row" : "Expand row"}
+          aria-label={expanded ? "Collapse row" : "Expand row"}
         >
           <span className="symbol-row-arrow" aria-hidden>{expanded ? "▼" : "▶"}</span>
-        </button>
+        </span>
         <span className="symbol-name">{displayName}</span>
         <span className="symbol-ticker">({symbol})</span>
       </div>

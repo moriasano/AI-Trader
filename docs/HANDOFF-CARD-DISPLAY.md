@@ -33,6 +33,7 @@
 - **Scroll container:** `overflow-x: auto`; scrollbar hidden by default, shown on `.symbol-row:hover`. Cards fixed width; multiple cards in a horizontal flex row.
 - **Card size:** Fixed width **240px** in React (`.prediction-card` in `frontend/src/index.css`); overflow triggers the row scroll.
 - **Bubbles:** Smaller (`.bubble-sm`: reduced padding, 0.8em font). Initial and Updated rows are **centered** in the card (`justify-content: center` on the wrap).
+- **Card font:** Ticker symbol, horizon (e.g. 1wk/2wk), and days left use `--font-family-card` (General Sans); rest of app uses `--font-family` (system). See [STYLE-GUIDE.md](STYLE-GUIDE.md) § Typography.
 - **Spacing:** Gap between cards in a row; margin between symbol rows.
 
 ---
@@ -53,7 +54,7 @@
 |------|--------|
 | [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | React: single card — days left, symbol+horizon, date range, Initial/Updated (label left, bubble centered), result, actions. |
 | [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | React: grouping by symbol, expand-all, scrollable row of cards per symbol. |
-| [frontend/src/index.css](../frontend/src/index.css) | Card and bubble styles; `.card-status` / `.card-status--pending` / `--correct` / `--wrong`; `.card-status--rank` / `--rank-1` (gold) / `--rank-2` (silver) / `--rank-3` (bronze); `.card-row-scroll` (scrollbar on `.symbol-row:hover`); `[data-tooltip]` for tooltips. |
+| [frontend/src/index.css](../frontend/src/index.css) | Typography scale and semantic vars in `:root` (see HANDOFF-UI.md § Typography). `--font-family-card` for card symbol, horizon, days left. Card and bubble styles; `.card-status` / `.card-status--pending` / `--correct` / `--wrong`; `.card-status--rank` / `--rank-1` (gold) / `--rank-2` (silver) / `--rank-3` (bronze); `.card-row-scroll` (scrollbar on `.symbol-row:hover`); `[data-tooltip]` for tooltips. |
 | [frontend/src/Toast.tsx](../frontend/src/Toast.tsx) | Toast notification bar and bubbles; success (yellow) / error (red), 3s auto-dismiss. See HANDOFF-UI.md § Notifications. |
 | [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (outline/border), `.toast-container` / `.toast-bubble--success` / `.toast-bubble--error`; Best Trade: `.card-track-btn` / `.card-tracked` (Track button styling), `.best-trade-get-best-footer`, `.best-trade-watchlist` (narrow, centered). |
 | [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React. |
