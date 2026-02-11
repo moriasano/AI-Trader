@@ -23,7 +23,7 @@ export function Footer({ onViewArchived, onAnalytics, onRefresh, onBackfill, ref
       <button type="button" onClick={onRefresh} disabled={refreshing} aria-label="Refresh data and recalculate" data-tooltip="Refresh data and resolve past-due predictions">
         {refreshing ? "Refreshing…" : "Refresh"}
       </button>
-      <button type="button" onClick={onBackfill} disabled={backfilling} data-tooltip="Backfill missing snapshot days for all predictions">
+      <button type="button" onClick={onBackfill} disabled={backfilling} data-tooltip="Backfill strike (point-in-time) and missing snapshot days for all predictions">
         {backfilling ? "Backfilling…" : "Backfill"}
       </button>
     </footer>

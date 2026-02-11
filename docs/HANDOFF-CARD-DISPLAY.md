@@ -44,7 +44,7 @@
 
 ## Data and behavior (unchanged)
 
-- Data still comes from `list_tracked_predictions()` and `build_prediction_display_rows()` in [ai_trader/ui/table.py](../ai_trader/ui/table.py). Row dicts already include: id, symbol, end_date, Days remaining, Prediction (HTML), Initial prediction, Updated prediction, Result, bubble_type, bubble_intensity.
+- Data still comes from `list_tracked_predictions()` and `build_prediction_display_rows()` in [ai_trader/ui/table.py](../ai_trader/ui/table.py). Row dicts include: id, symbol, end_date, Days remaining, Prediction (HTML), **strike_display** ($X or —), Initial prediction, Updated prediction (format $X PUT/CALL N%), Result, bubble_type, bubble_intensity. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 - Grouping by symbol: same as current `df_display.groupby("symbol")`, but instead of an expander with a table, render one scrollable row of cards per symbol.
 - **Modals (Detail, Analytics, Log) and footer buttons:** Unchanged. Analytics and Log are opened the same way from the card actions; only the way predictions are listed (cards vs table) changes. Create-prediction section unchanged.
 
@@ -56,9 +56,9 @@
 
 | Path | Purpose |
 |------|--------|
-| [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | React: single card — days left, symbol+horizon, date range, Initial/Updated (label left, bubble centered), result, actions. |
+| [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | React: single card — days left, symbol+horizon, date range, **strike line** (Strike: $X / —), Initial/Updated (label left, bubble centered), result, actions. |
 | [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | React: grouping by symbol, expand-all, scrollable row of cards per symbol. |
-| [frontend/src/index.css](../frontend/src/index.css) | Typography scale and semantic vars in `:root` (see HANDOFF-UI.md § Typography). `--font-family-card` for card symbol, horizon, days left. Card and bubble styles; divider above `.card-actions` (inset); `.card-status` / `.card-status--pending` / `--correct` / `--wrong`; `.card-status--rank` / `--rank-1` (gold) / `--rank-2` (silver) / `--rank-3` (bronze); `.card-row-scroll` (scrollbar on `.symbol-row:hover`); `[data-tooltip]` for tooltips. |
+| [frontend/src/index.css](../frontend/src/index.css) | Typography scale and semantic vars in `:root` (see HANDOFF-UI.md § Typography). `--font-family-card` for card symbol, horizon, days left. Card and bubble styles; **.card-strike** (strike line); divider above `.card-actions` (inset); `.card-status` / `.card-status--pending` / `--correct` / `--wrong`; `.card-status--rank` / `--rank-1` (gold) / `--rank-2` (silver) / `--rank-3` (bronze); `.card-row-scroll` (scrollbar on `.symbol-row:hover`); `[data-tooltip]` for tooltips. |
 | [frontend/src/Toast.tsx](../frontend/src/Toast.tsx) | Toast notification bar and bubbles; success (yellow) / error (red), 3s auto-dismiss. See HANDOFF-UI.md § Notifications. |
 | [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (outline/border), `.toast-container` / `.toast-bubble--success` / `.toast-bubble--error`; Best Trade: `.card-track-btn` / `.card-tracked` (Track button styling), `.best-trade-get-best-footer`, `.best-trade-watchlist` (narrow, centered). |
 | [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React. |

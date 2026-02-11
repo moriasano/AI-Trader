@@ -30,6 +30,7 @@ from ai_trader.app_logic import (
     refresh_data_for_symbols,
     resolve_past_due_predictions,
     backfill_predictions_for_missing_days,
+    backfill_strike_for_predictions,
 )
 from ai_trader.ui import bubble_style, build_prediction_display_rows, format_date_range
 
@@ -532,16 +533,17 @@ with col_foot_center:
             _clear_modals()
             st.rerun()
     with _backfill_col:
-        if st.button("Backfill", key="backfill_predictions", help="Fill in missing snapshot days (no future data)"):
-            with st.status("Backfilling missing days…", expanded=True) as status:
+        if st.button("Backfill", key="backfill_predictions", help="Backfill strike (point-in-time) and missing snapshot days"):
+            with st.status("Backfilling…", expanded=True) as status:
                 step = st.empty()
                 def report(msg: str) -> None:
                     step.write(msg)
+                strike_result = backfill_strike_for_predictions(status_callback=report)
                 result = backfill_predictions_for_missing_days(status_callback=report)
                 status.update(label="Backfill complete", state="complete")
-                step.write(f"Added **{result['backfilled']}** snapshot(s).")
-                if result.get("errors"):
-                    step.caption(f"{len(result['errors'])} day(s) skipped (insufficient data).")
+                step.write(f"Strike: **{strike_result['updated']}** updated. Snapshots: **{result['backfilled']}** added.")
+                if strike_result.get("errors") or result.get("errors"):
+                    step.caption(f"Strike errors: {len(strike_result.get('errors', []))}. Snapshot errors: {len(result.get('errors', []))}.")
             _clear_modals()
             st.rerun()
 

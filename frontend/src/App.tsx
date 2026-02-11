@@ -144,10 +144,13 @@ export default function App() {
     backfill()
       .then((r) => {
         fetchPredictions()
-        if (r.errors.length > 0) {
-          notify("success", `Backfilled ${r.backfilled}. ${r.errors.length} error(s).`)
+        const strikePart = r.strike_updated > 0 ? `${r.strike_updated} strike(s), ` : ""
+        const snapPart = `${r.backfilled} snapshot(s)`
+        const errCount = (r.strike_errors?.length ?? 0) + (r.errors?.length ?? 0)
+        if (errCount > 0) {
+          notify("success", `Backfill: ${strikePart}${snapPart}. ${errCount} error(s).`)
         } else {
-          notify("success", r.backfilled > 0 ? `Backfilled ${r.backfilled} day(s).` : "Nothing to backfill.")
+          notify("success", r.strike_updated > 0 || r.backfilled > 0 ? `Backfill: ${strikePart}${snapPart}.` : "Nothing to backfill.")
         }
       })
       .catch((e) => notify("error", getErrorMessage(e, "Backfill failed")))

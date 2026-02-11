@@ -16,7 +16,6 @@ from ai_trader.db import (
     DB_PATH,
     HORIZON_DAYS,
     HORIZON_OPTIONS,
-    add_tracked_prediction,
     add_watchlist_symbol,
     archive_prediction,
     count_best_trade_predictions,
@@ -39,6 +38,8 @@ from ai_trader.app_logic import (
     refresh_watchlist_cache,
     resolve_past_due_predictions,
     backfill_predictions_for_missing_days,
+    backfill_strike_for_predictions,
+    track_best_trade_prediction,
 )
 from ai_trader.symbols import search_symbols, validate_symbol, get_symbol_names
 from ai_trader.ui.table import build_prediction_display_rows
@@ -327,14 +328,13 @@ def post_best_prediction_track(body: BestPredictionTrackRequest):
     if body.horizon not in ALLOWED_HORIZONS:
         raise HTTPException(status_code=400, detail=f"horizon must be one of: {sorted(ALLOWED_HORIZONS)}.")
     try:
-        pid = add_tracked_prediction(
+        pid = track_best_trade_prediction(
             symbol,
             rec,
             body.confidence,
             horizon=body.horizon,
             features_dict=body.features,
             feature_set_version=body.feature_set_version,
-            source="best_trade",
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -404,10 +404,13 @@ def post_refresh():
 
 @app.post("/api/backfill")
 def post_backfill():
-    """Backfill missing snapshot days for all tracked predictions."""
+    """Backfill strike (point-in-time) then missing snapshot days for all tracked predictions."""
+    strike_result = backfill_strike_for_predictions(status_callback=None)
     result = backfill_predictions_for_missing_days(status_callback=None)
     return {
         "ok": True,
+        "strike_updated": strike_result["updated"],
+        "strike_errors": strike_result["errors"],
         "backfilled": result["backfilled"],
         "errors": result["errors"],
     }

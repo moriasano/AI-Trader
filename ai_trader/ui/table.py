@@ -14,6 +14,22 @@ from ai_trader.ui.formatting import format_date_range
 HORIZON_DISPLAY = HORIZON_DISPLAY_SHORT
 
 
+def _format_strike_display(suggested_strike: Optional[float]) -> str:
+    """Format suggested_strike for display: '$150' or '$150.5'; '—' when missing. See HANDOFF-STRIKE."""
+    if suggested_strike is None:
+        return "—"
+    s = float(suggested_strike)
+    if s != s:  # NaN
+        return "—"
+    return f"${int(s)}" if s == int(s) else f"${s:.2f}"
+
+
+def _format_strike_direction_confidence(strike_display: str, direction: str, confidence: float) -> str:
+    """Format as '$X PUT/CALL N%' for Initial/Updated line. strike_display is from _format_strike_display."""
+    dir_upper = (direction or "call").upper()
+    return f"{strike_display} {dir_upper} {confidence}%"
+
+
 def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     Build a list of row dicts for the predictions table (Streamlit) or card list (API/React).
@@ -28,7 +44,8 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
 
     Returns:
         List of dicts with keys: id, symbol, Prediction (HTML), Days remaining,
-        Initial prediction, Updated prediction, Result (✓/✗/—/""), bubble_type, bubble_intensity.
+        strike_display ($X or —), Initial prediction, Updated prediction (format $X PUT/CALL N%),
+        Result (✓/✗/—/""), bubble_type, bubble_intensity.
     """
     rows = []
     today = datetime.utcnow().strftime("%Y-%m-%d")
@@ -69,11 +86,18 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
         )
         initial_dir = (p.get("recommendation") or "").lower()
         initial_conf = float(p.get("confidence") or 0)
-        initial = f"{p['recommendation'].upper()} {p['confidence']}%"
+        strike_display = _format_strike_display(p.get("suggested_strike"))
+        initial = _format_strike_direction_confidence(
+            strike_display, p.get("recommendation") or "call", initial_conf
+        )
 
         updated_result = get_prediction(p["symbol"], horizon=horizon or "1mo")
         if updated_result:
-            updated = f"{updated_result['direction'].upper()} {updated_result['confidence']}%"
+            updated = _format_strike_direction_confidence(
+                strike_display,
+                updated_result.get("direction") or "call",
+                float(updated_result.get("confidence") or 0),
+            )
             updated_dir = (updated_result.get("direction") or "").lower()
             updated_conf = float(updated_result.get("confidence") or 0)
             add_prediction_snapshot(
@@ -125,6 +149,7 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             "horizon_label": horizon_label,
             "date_range_short": date_range_str,
             "Prediction": prediction_label,
+            "strike_display": strike_display,
             "Initial prediction": initial,
             "Updated prediction": updated,
             "Result": result_display,
@@ -142,6 +167,7 @@ def build_synthetic_display_row(
     horizon: str,
     features: Optional[Dict[str, Any]] = None,
     feature_set_version: Optional[str] = None,
+    suggested_strike: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
     Build a single display row for a Best Trade preview (no DB row, no updated prediction).
@@ -149,6 +175,8 @@ def build_synthetic_display_row(
     Used when returning top-3 suggestions per horizon without adding to tracked_predictions.
     Caller can attach the same recommendation/horizon/confidence/features/feature_set_version
     for the Track API. Returns display shape compatible with PredictionCard plus those fields.
+    When suggested_strike is provided (e.g. from compute_starting_price_and_strike at preview time),
+    strike line and Initial use that value; otherwise "—" / "$— PUT/CALL N%".
 
     Args:
         symbol: Ticker symbol.
@@ -157,10 +185,11 @@ def build_synthetic_display_row(
         horizon: e.g. "1w", "1mo".
         features: Optional feature dict for Track.
         feature_set_version: Optional version for Track.
+        suggested_strike: Optional strike for display (e.g. computed at preview with today's price).
 
     Returns:
-        Dict with id=0, display fields (end_date, Days remaining, horizon_label, date_range_short,
-        Initial prediction, Updated prediction "—", Result "", bubble white), and
+        Dict with id=0, display fields (strike_display, end_date, Days remaining, horizon_label,
+        date_range_short, Initial prediction, Updated prediction "—", Result "", bubble white), and
         recommendation, horizon, confidence, features, feature_set_version for Track.
     """
     today = datetime.utcnow().strftime("%Y-%m-%d")
@@ -177,7 +206,10 @@ def build_synthetic_display_row(
         days_remaining = "—"
     date_range_str = format_date_range(created, end_date)
     horizon_label = HORIZON_DISPLAY.get(horizon, horizon)
-    initial = f"{(recommendation or 'call').upper()} {confidence}%"
+    strike_display = _format_strike_display(suggested_strike)
+    initial = _format_strike_direction_confidence(
+        strike_display, recommendation or "call", float(confidence)
+    )
     return {
         "id": 0,
         "symbol": symbol,
@@ -185,6 +217,7 @@ def build_synthetic_display_row(
         "Days remaining": days_remaining,
         "horizon_label": horizon_label,
         "date_range_short": date_range_str,
+        "strike_display": strike_display,
         "Initial prediction": initial,
         "Updated prediction": "—",
         "Result": "",

@@ -9,7 +9,7 @@ export interface PredictionsResponse {
   symbol_names: Record<string, string>
 }
 
-/** Display row for one prediction (from GET /api/predictions) */
+/** Display row for one prediction (from GET /api/predictions). Initial/Updated format: $X PUT/CALL N%. */
 export interface DisplayRow {
   id: number
   symbol: string
@@ -17,6 +17,8 @@ export interface DisplayRow {
   "Days remaining": number | string
   horizon_label: string
   date_range_short: string
+  /** Strike for own line on card: "$150" or "—" when missing. See HANDOFF-STRIKE. */
+  strike_display: string
   "Initial prediction": string
   "Updated prediction": string
   Result: string

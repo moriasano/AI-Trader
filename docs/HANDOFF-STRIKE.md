@@ -48,15 +48,26 @@
 
 ---
 
+## Implementation status
+
+- **Chunk 1 (Schema) — Done:** `tracked_predictions` has optional `starting_price`, `suggested_strike`, `period_high`, `period_low`. Migrations in `ai_trader/db.py`; `add_tracked_prediction` accepts and persists them.
+- **Chunk 2 (Strike at creation) — Done:** Rule-based strike: ATM at creation, standard increments ($0.50 under $200, $1 at $200+). `compute_starting_price_and_strike(symbol, created_at)` in `app_logic.py` uses cached data (last close on or before created_at). `create_prediction` and `track_best_trade_prediction` (Best Trade Track) both compute and store starting_price + suggested_strike. API Track endpoint uses `track_best_trade_prediction`.
+- **Chunk 3 (Backfill) — Done:** `backfill_strike_for_predictions()` recalculates starting_price and suggested_strike for all tracked predictions using only data on or before each prediction's creation date (point-in-time safe). `update_prediction_strike()` in db.py; `compute_starting_price_and_strike(..., prices_df=...)` accepts optional pre-filtered df for backfill. POST /api/backfill runs strike backfill then snapshot backfill; response includes `strike_updated`, `strike_errors`.
+- **Chunk 4 (Display pipeline) — Done:** `build_prediction_display_rows()` and `build_synthetic_display_row()` in `table.py` add `strike_display` ($X or —) and format Initial/Updated as `$X PUT/CALL N%`. API returns same shape; frontend `DisplayRow` type includes `strike_display`.
+- **Chunk 5 (React cards strike line) — Done:** `PredictionCard.tsx` renders strike on its own line ("Strike: $X" or "Strike: —"); `.card-strike` in index.css. Best Trade preview cards now show suggested strike: `get_best_predictions_preview` computes strike at preview time via `compute_starting_price_and_strike(symbol, today)` and passes it into `build_synthetic_display_row(suggested_strike=...)`.
+- **Remaining:** model (6), resolution (7), Analytics (8), red/green (9).
+
+---
+
 ## Key files (to update when implementing)
 
 | Area | Files |
 |------|--------|
-| DB | `ai_trader/db.py` — migrations for suggested_strike, period_high, period_low (or equivalent) |
-| App logic | `ai_trader/app_logic.py` — create_prediction / track: compute and store strike; backfill with no future data |
-| Display rows | `ai_trader/ui/table.py` — include strike, initial/updated in format $X PUT/CALL N% |
-| API | `api/main.py` — display row shape includes strike and new format |
-| React cards | `frontend/src/PredictionCard.tsx`, types — strike line; Initial/Updated format; Best Trade initial only |
+| DB | `ai_trader/db.py` — migrations for suggested_strike, period_high, period_low, **starting_price** (done). |
+| App logic | `ai_trader/app_logic.py` — **create_prediction / track_best_trade_prediction** compute and store strike (done). **backfill_strike_for_predictions** point-in-time strike backfill (done). |
+| Display rows | `ai_trader/ui/table.py` — **strike_display**, Initial/Updated format $X PUT/CALL N% (done). |
+| API | `api/main.py` — display row shape includes strike_display (done). |
+| React cards | `frontend/src/PredictionCard.tsx` — **strike line** (Strike: $X / —), Initial/Updated from API (done). |
 | Analytics | `frontend/src/ModalAnalytics.tsx` (or equivalent) — visual strike metrics |
 | ML | `ai_trader/model/` — labels/train/predict: strike output, confidence = hit strike; see HANDOFF-ML |
 

@@ -37,9 +37,11 @@ HORIZON_DAYS = {
 
 # SELECT column list for tracked_predictions (shared by list_tracked, list_archived, get_tracked).
 # source: 'manual' | 'best_trade' (set at insert; used for Best Trade dashboard and Analytics filter).
+# starting_price: price at creation (for display and ATM/strike rule). suggested_strike: rule-based v1; period_high/period_low for future peak metrics.
 _TRACKED_PREDICTIONS_SELECT = (
     "id, symbol, recommendation, confidence, created_at, end_date, horizon, "
-    "resolved_at, outcome, features_json, feature_set_version, archived, archived_at, source"
+    "resolved_at, outcome, features_json, feature_set_version, archived, archived_at, source, "
+    "starting_price, suggested_strike, period_high, period_low"
 )
 
 
@@ -102,6 +104,10 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         "ALTER TABLE prediction_snapshots ADD COLUMN features_json TEXT",
         "ALTER TABLE prediction_snapshots ADD COLUMN feature_set_version TEXT",
         "ALTER TABLE tracked_predictions ADD COLUMN source TEXT DEFAULT 'manual'",
+        "ALTER TABLE tracked_predictions ADD COLUMN starting_price REAL",
+        "ALTER TABLE tracked_predictions ADD COLUMN suggested_strike REAL",
+        "ALTER TABLE tracked_predictions ADD COLUMN period_high REAL",
+        "ALTER TABLE tracked_predictions ADD COLUMN period_low REAL",
     ]:
         try:
             conn.execute(col_def)
@@ -145,6 +151,8 @@ def add_tracked_prediction(
     features_dict: Optional[dict] = None,
     feature_set_version: Optional[str] = None,
     source: str = "manual",
+    starting_price: Optional[float] = None,
+    suggested_strike: Optional[float] = None,
 ) -> int:
     """
     Insert a prediction into the watchlist. Returns the new row id.
@@ -154,6 +162,8 @@ def add_tracked_prediction(
     features_dict: optional feature vector at creation (stored as JSON for logging/display).
     feature_set_version: optional version string for backtest/reproducibility.
     source: "manual" (Create Prediction) or "best_trade" (Get Best Prediction). Default "manual" for backward compatibility.
+    starting_price: optional price at creation (for display and strike/ATM logic).
+    suggested_strike: optional rule-based strike (v1); see HANDOFF-STRIKE.md.
     """
     if source not in ("manual", "best_trade"):
         source = "manual"
@@ -170,8 +180,8 @@ def add_tracked_prediction(
         cur = conn.execute(
             """
             INSERT INTO tracked_predictions
-            (symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived, source)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+            (symbol, recommendation, confidence, created_at, end_date, horizon, features_json, feature_set_version, archived, source, starting_price, suggested_strike, period_high, period_low)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, NULL, NULL)
             """,
             (
                 symbol.strip().upper(),
@@ -183,6 +193,8 @@ def add_tracked_prediction(
                 features_json,
                 feature_set_version or None,
                 source,
+                starting_price,
+                suggested_strike,
             ),
         )
         conn.commit()
@@ -315,6 +327,26 @@ def add_prediction_snapshot(
                 features_json,
                 feature_set_version,
             ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def update_prediction_strike(
+    prediction_id: int,
+    starting_price: Optional[float],
+    suggested_strike: Optional[float],
+) -> None:
+    """
+    Update starting_price and suggested_strike for a prediction (e.g. after backfill).
+    Pass None to clear. Does not touch period_high/period_low.
+    """
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE tracked_predictions SET starting_price = ?, suggested_strike = ? WHERE id = ?",
+            (starting_price, suggested_strike, prediction_id),
         )
         conn.commit()
     finally:

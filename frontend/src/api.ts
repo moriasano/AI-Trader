@@ -108,7 +108,13 @@ export async function refresh(): Promise<{ ok: boolean; resolved: number; unreso
   return apiJson("/refresh", { method: "POST" })
 }
 
-export async function backfill(): Promise<{ ok: boolean; backfilled: number; errors: [number, string, string][] }> {
+export async function backfill(): Promise<{
+  ok: boolean
+  strike_updated: number
+  strike_errors: [number, string, string][]
+  backfilled: number
+  errors: [number, string, string][]
+}> {
   return apiJson("/backfill", { method: "POST" })
 }
 

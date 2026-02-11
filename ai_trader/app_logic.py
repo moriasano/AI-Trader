@@ -22,6 +22,7 @@ from ai_trader.db import (
     list_predictions_past_due_unresolved,
     list_watchlist_symbols,
     resolve_prediction,
+    update_prediction_strike,
 )
 from ai_trader.model import get_prediction, get_prediction_as_of
 from ai_trader.ui.table import build_prediction_display_rows, build_synthetic_display_row
@@ -89,6 +90,8 @@ def create_prediction(
 
     result = get_prediction(symbol, horizon=horizon, status_callback=report)
     if result:
+        created_at = datetime.utcnow().strftime("%Y-%m-%d")
+        starting_price, suggested_strike = compute_starting_price_and_strike(symbol, created_at)
         add_tracked_prediction(
             symbol,
             result["direction"],
@@ -97,6 +100,8 @@ def create_prediction(
             features_dict=result.get("features"),
             feature_set_version=result.get("feature_set_version"),
             source="manual",
+            starting_price=starting_price,
+            suggested_strike=suggested_strike,
         )
         return {
             "success": True,
@@ -179,8 +184,10 @@ def get_best_predictions(
     top = results[:top_n]
 
     # Add each to DB with source='best_trade' and collect ids
+    created_at = datetime.utcnow().strftime("%Y-%m-%d")
     ids_added: List[int] = []
     for r in top:
+        starting_price, suggested_strike = compute_starting_price_and_strike(r["symbol"], created_at)
         pid = add_tracked_prediction(
             r["symbol"],
             r["direction"],
@@ -189,6 +196,8 @@ def get_best_predictions(
             features_dict=r.get("features"),
             feature_set_version=r.get("feature_set_version"),
             source="best_trade",
+            starting_price=starting_price,
+            suggested_strike=suggested_strike,
         )
         ids_added.append(pid)
 
@@ -202,6 +211,34 @@ def get_best_predictions(
         "message": f"Added top {len(rows)} predictions to your watchlist.",
         "rows": rows,
     }
+
+
+def track_best_trade_prediction(
+    symbol: str,
+    recommendation: str,
+    confidence: float,
+    horizon: str,
+    features_dict: Optional[Dict[str, Any]] = None,
+    feature_set_version: Optional[str] = None,
+) -> int:
+    """
+    Add one Best Trade suggestion to the watchlist (Track button).
+    Computes starting_price and suggested_strike from cached data at creation; returns new prediction id.
+    """
+    symbol = (symbol or "").strip().upper()
+    created_at = datetime.utcnow().strftime("%Y-%m-%d")
+    starting_price, suggested_strike = compute_starting_price_and_strike(symbol, created_at)
+    return add_tracked_prediction(
+        symbol,
+        recommendation,
+        confidence,
+        horizon=horizon,
+        features_dict=features_dict,
+        feature_set_version=feature_set_version,
+        source="best_trade",
+        starting_price=starting_price,
+        suggested_strike=suggested_strike,
+    )
 
 
 def get_best_predictions_preview(
@@ -264,8 +301,10 @@ def get_best_predictions_preview(
     results.sort(key=lambda x: float(x["confidence"]), reverse=True)
     top = results[:top_n]
 
+    created_at = datetime.utcnow().strftime("%Y-%m-%d")
     rows = []
     for r in top:
+        starting_price, suggested_strike = compute_starting_price_and_strike(r["symbol"], created_at)
         row = build_synthetic_display_row(
             symbol=r["symbol"],
             recommendation=r["direction"],
@@ -273,6 +312,7 @@ def get_best_predictions_preview(
             horizon=horizon,
             features=r.get("features"),
             feature_set_version=r.get("feature_set_version"),
+            suggested_strike=suggested_strike,
         )
         rows.append(row)
 
@@ -309,6 +349,42 @@ def refresh_data_for_symbols(symbols: List[str]) -> None:
         df = fetch_historic_prices(sym, period="2y")
         if df is not None and not df.empty:
             cache_prices(sym, df)
+
+
+def _round_strike_to_increment(price: float) -> float:
+    """
+    Round to standard strike increment (v1 rule-based). Under $200 use $0.50; $200+ use $1.
+    See HANDOFF-STRIKE.md (standard increments by symbol/price tier).
+    """
+    if price <= 0:
+        return price
+    if price < 200:
+        return round(price * 2) / 2.0
+    return round(price)
+
+
+def compute_starting_price_and_strike(
+    symbol: str,
+    created_at: str,
+    prices_df: Optional[pd.DataFrame] = None,
+) -> tuple[Optional[float], Optional[float]]:
+    """
+    Compute price at creation and rule-based suggested strike (ATM at creation, standard increments).
+    created_at is date string (YYYY-MM-DD).
+    If prices_df is provided, use it (caller must filter to dates <= created_at for point-in-time backfill).
+    Otherwise uses get_cached_prices(symbol). No fetch in either case.
+    Returns (starting_price, suggested_strike) or (None, None) if no data.
+    """
+    if not created_at:
+        return (None, None)
+    df = prices_df if prices_df is not None else get_cached_prices((symbol or "").strip().upper())
+    if df is None or df.empty:
+        return (None, None)
+    start_close = _get_close_at(df, created_at[:10], on_or_after=False)
+    if start_close is None or start_close <= 0:
+        return (None, None)
+    strike = _round_strike_to_increment(start_close)
+    return (start_close, strike)
 
 
 def _get_close_at(df: pd.DataFrame, date_str: str, on_or_after: bool) -> Optional[float]:
@@ -378,6 +454,59 @@ def resolve_past_due_predictions() -> Dict[str, Any]:
         resolved_count += 1
 
     return {"resolved": resolved_count, "unresolvable": unresolvable}
+
+
+def backfill_strike_for_predictions(
+    status_callback: Optional[Callable[[str], None]] = None,
+) -> Dict[str, Any]:
+    """
+    Recalculate starting_price and suggested_strike for all tracked predictions using
+    only data on or before each prediction's creation date (point-in-time safe).
+    Predictions that cannot be backfilled (no data, or no data on or before created_at)
+    are left unchanged (display will show "-"). See HANDOFF-STRIKE.md.
+
+    Returns:
+        {"updated": count_updated, "errors": [(prediction_id, symbol, msg), ...]}
+    """
+    def report(msg: str) -> None:
+        if status_callback:
+            status_callback(msg)
+
+    predictions = list_tracked_predictions()
+    updated = 0
+    errors: List[tuple] = []
+
+    for p in predictions:
+        pid = p["id"]
+        symbol = (p.get("symbol") or "").strip().upper()
+        created_at = (p.get("created_at") or "")[:10]
+        if not created_at:
+            errors.append((pid, symbol, "Missing created_at"))
+            continue
+        df = get_cached_prices(symbol)
+        if df is None or df.empty:
+            errors.append((pid, symbol, "No cached price data"))
+            continue
+        try:
+            ts = pd.Timestamp(created_at)
+            df_safe = df[df.index <= ts]
+        except (TypeError, ValueError):
+            errors.append((pid, symbol, "Invalid created_at"))
+            continue
+        if df_safe.empty:
+            errors.append((pid, symbol, "No data on or before creation date"))
+            continue
+        starting_price, suggested_strike = compute_starting_price_and_strike(
+            symbol, created_at, prices_df=df_safe
+        )
+        if starting_price is None or suggested_strike is None:
+            errors.append((pid, symbol, "Could not compute strike"))
+            continue
+        report(f"Backfilling strike for {symbol}…")
+        update_prediction_strike(pid, starting_price, suggested_strike)
+        updated += 1
+
+    return {"updated": updated, "errors": errors}
 
 
 def backfill_predictions_for_missing_days(

@@ -80,6 +80,9 @@ export function PredictionCard({
       {showDateRange && row.date_range_short && (
         <div className="card-date-range">{row.date_range_short}</div>
       )}
+      <div className="card-strike">
+        Strike: {row.strike_display ?? "—"}
+      </div>
       <div className="card-initial-wrap">
         <span className="card-bubble-label">{initialLabel}</span>
         <span className="bubble bubble-initial bubble-sm">{row["Initial prediction"]}</span>

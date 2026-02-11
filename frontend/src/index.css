@@ -398,6 +398,11 @@ input, select {
   margin-top: -0.1rem;
   margin-bottom: 0.2rem;
 }
+.prediction-card .card-strike {
+  font-size: var(--font-size-md);
+  color: var(--color-muted);
+  margin-bottom: 0.2rem;
+}
 .prediction-card .card-initial-wrap,
 .prediction-card .card-updated-wrap {
   display: flex;
