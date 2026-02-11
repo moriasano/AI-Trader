@@ -54,7 +54,7 @@ All handlers call into existing `ai_trader` modules; no business logic in the AP
 | `POST /api/archived/:id/restore` | Restore from log | `restore_prediction(id)` |
 | `GET /api/analytics` | Metrics + distribution + accuracy | `list_tracked_predictions()`, `list_archived_predictions()`, `get_accuracy_stats()` — return structured JSON |
 | `POST /api/refresh` | Re-fetch data + resolve past-due | `refresh_data_for_symbols(symbols)` then `resolve_past_due_predictions()`; symbols from active predictions |
-| `POST /api/backfill` | Backfill snapshots | `backfill_predictions_for_missing_days()`; optional status in response |
+| `POST /api/backfill` | Backfill strike (point-in-time) then snapshots | `backfill_strike_for_predictions()` then `backfill_predictions_for_missing_days()`; response includes strike_updated, strike_errors, backfilled, errors |
 
 **Display rows for cards:**  
 `build_prediction_display_rows()` currently returns a "Prediction" field with HTML. For the API and card UI, add **structured fields** so the front-end doesn’t parse HTML:

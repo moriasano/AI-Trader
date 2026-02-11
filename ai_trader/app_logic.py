@@ -415,8 +415,8 @@ def _get_close_at(df: pd.DataFrame, date_str: str, on_or_after: bool) -> Optiona
 def resolve_past_due_predictions() -> Dict[str, Any]:
     """
     Resolve all past-due predictions (end_date < today, resolved_at IS NULL).
-    Options-style: return = (close_end - close_start) / close_start; same UP_THRESHOLD as labels.
-    Start = first trading day on or after created_at; end = last trading day on or before end_date.
+    End-only: when suggested_strike is present, correct = (call and end_close >= strike) or (put and end_close <= strike).
+    When suggested_strike is missing, fall back to direction-only (return vs UP_THRESHOLD). See HANDOFF-STRIKE.
 
     Returns:
         {"resolved": n, "unresolvable": [(id, symbol), ...]} for UI message.
@@ -431,6 +431,12 @@ def resolve_past_due_predictions() -> Dict[str, Any]:
         created_at = (p.get("created_at") or "")[:10]
         end_date = (p.get("end_date") or "")[:10]
         recommendation = (p.get("recommendation") or "").lower()
+        suggested_strike = p.get("suggested_strike")
+        if suggested_strike is not None:
+            try:
+                suggested_strike = float(suggested_strike)
+            except (TypeError, ValueError):
+                suggested_strike = None
 
         if not created_at or not end_date:
             unresolvable.append((pid, symbol))
@@ -444,10 +450,18 @@ def resolve_past_due_predictions() -> Dict[str, Any]:
             unresolvable.append((pid, symbol))
             continue
 
-        actual_return = (end_close - start_close) / start_close
-        actual_direction = 1 if actual_return > UP_THRESHOLD else 0  # 1 = call, 0 = put
-        predicted_direction = 1 if recommendation == "call" else 0
-        outcome = 1 if actual_direction == predicted_direction else 0
+        if suggested_strike is not None and suggested_strike > 0:
+            # Strike-aware (end only): call → end >= strike, put → end <= strike
+            if recommendation == "call":
+                outcome = 1 if end_close >= suggested_strike else 0
+            else:
+                outcome = 1 if end_close <= suggested_strike else 0
+        else:
+            # Fallback: direction-only (return vs threshold) for rows without strike
+            actual_return = (end_close - start_close) / start_close
+            actual_direction = 1 if actual_return > UP_THRESHOLD else 0  # 1 = call, 0 = put
+            predicted_direction = 1 if recommendation == "call" else 0
+            outcome = 1 if actual_direction == predicted_direction else 0
 
         resolved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         resolve_prediction(pid, outcome, resolved_at)

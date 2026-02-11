@@ -28,13 +28,15 @@
 
 ## Scope for implementation
 
-- **DB:** Add optional columns to `tracked_predictions`: e.g. `suggested_strike` (REAL), and columns for **peak** (e.g. `period_high`, `period_low` or equivalent) for future use. No backfill of strike with inferred values that use future data; backfill action only recalculates strike using point-in-time-safe data, shows "-" on error/missing.
-- **Starting price:** Store and display **price at creation** (starting price) on cards; use it for ATM/strike rule where needed. Same source for "Initial" strike and display.
-- **Model:** Model outputs suggested strike (price at expiry for now) and single confidence = P(hit strike). Training/labels may need to change to "hit strike" (e.g. close ≥ strike for call, close ≤ for put) or a derived layer; document in HANDOFF-ML.
-- **Display:** Predictions page cards: own line for strike; Initial line `$X PUT/CALL N%`, Updated line same format. Best Trade cards: Initial only, same format. React only for strike UI.
-- **Resolution:** Keep end-only: correct if close at end_date is at or better than predicted (vs suggested strike / direction). No peak in resolution yet.
-- **Analytics:** Add visual metrics (e.g. strike hit % or equivalent) in v1.
-- **Red/green:** Defer redefinition if not trivial; document in HANDOFF-UI or here.
+*(Chunks 1–8 implemented; see Implementation status. Remaining: TODO (later) below.)*
+
+- **DB:** Optional columns `suggested_strike`, `period_high`, `period_low`, `starting_price` on `tracked_predictions`; backfill point-in-time safe. **Done.**
+- **Starting price / strike at creation:** Stored and used for display and ATM rule. **Done.**
+- **Model:** get_prediction returns suggested_strike (rule-based); build_labels_hit_strike for future P(hit strike). **Done.** Confidence remains P(direction) until hit-strike training.
+- **Display:** Strike on own line; Initial/Updated as `$X PUT/CALL N%`; Best Trade Initial only. **Done.**
+- **Resolution:** End-only; strike-aware when suggested_strike set; fallback direction-only. **Done.**
+- **Analytics:** Strike hit % in modal. **Done.**
+- **Red/green:** Deferred; see TODO (later).
 
 ---
 
@@ -55,7 +57,16 @@
 - **Chunk 3 (Backfill) — Done:** `backfill_strike_for_predictions()` recalculates starting_price and suggested_strike for all tracked predictions using only data on or before each prediction's creation date (point-in-time safe). `update_prediction_strike()` in db.py; `compute_starting_price_and_strike(..., prices_df=...)` accepts optional pre-filtered df for backfill. POST /api/backfill runs strike backfill then snapshot backfill; response includes `strike_updated`, `strike_errors`.
 - **Chunk 4 (Display pipeline) — Done:** `build_prediction_display_rows()` and `build_synthetic_display_row()` in `table.py` add `strike_display` ($X or —) and format Initial/Updated as `$X PUT/CALL N%`. API returns same shape; frontend `DisplayRow` type includes `strike_display`.
 - **Chunk 5 (React cards strike line) — Done:** `PredictionCard.tsx` renders strike on its own line ("Strike: $X" or "Strike: —"); `.card-strike` in index.css. Best Trade preview cards now show suggested strike: `get_best_predictions_preview` computes strike at preview time via `compute_starting_price_and_strike(symbol, today)` and passes it into `build_synthetic_display_row(suggested_strike=...)`.
-- **Remaining:** model (6), resolution (7), Analytics (8), red/green (9).
+- **Chunk 6 (Model) — Done:** get_prediction() and get_prediction_as_of() return **suggested_strike** (rule-based, ATM at last close). labels.py: **build_labels_hit_strike()** for future P(hit strike) training (call: end_close ≥ strike, put: end_close ≤ strike). Confidence remains P(direction); P(hit strike) training is future work. See HANDOFF-ML.
+- **Chunk 7 (Resolution) — Done:** resolve_past_due_predictions() is strike-aware (end only): when suggested_strike is present, outcome = correct if (call and end_close ≥ strike) or (put and end_close ≤ strike). When suggested_strike is missing, fall back to direction-only (return vs UP_THRESHOLD).
+- **Chunk 8 (Analytics) — Done:** get_accuracy_stats_strike() in db.py; API analytics includes accuracy_strike; ModalAnalytics shows "Strike hit %" (resolved predictions that had suggested_strike).
+- **Chunk 9 (Red/green bubble) — TODO (later):** Redefine Updated bubble so green = more confident we hit strike, red = less. If not trivial, keep current logic; see HANDOFF-UI § Bubbles.
+
+---
+
+## TODO (later)
+
+- **Red/green bubble (chunk 9):** Consider redefining the Updated prediction bubble: green = more confident we hit the suggested strike, red = less. Current behaviour (green = more confident in *original* direction) is kept until this is done. See HANDOFF-UI § Bubbles.
 
 ---
 
@@ -68,14 +79,14 @@
 | Display rows | `ai_trader/ui/table.py` — **strike_display**, Initial/Updated format $X PUT/CALL N% (done). |
 | API | `api/main.py` — display row shape includes strike_display (done). |
 | React cards | `frontend/src/PredictionCard.tsx` — **strike line** (Strike: $X / —), Initial/Updated from API (done). |
-| Analytics | `frontend/src/ModalAnalytics.tsx` (or equivalent) — visual strike metrics |
-| ML | `ai_trader/model/` — labels/train/predict: strike output, confidence = hit strike; see HANDOFF-ML |
+| Analytics | `frontend/src/ModalAnalytics.tsx` — **Strike hit %** metric (done). db: get_accuracy_stats_strike(). |
+| ML | `ai_trader/model/` — **predict**: suggested_strike in return (rule-based). **labels**: build_labels_hit_strike for future P(hit strike). See HANDOFF-ML. |
 
 ---
 
 ## References
 
-- [PLAN.md](PLAN.md) §5 Next — Strike price functionality
+- [PLAN.md](PLAN.md) §5 — Strike (chunks 1–8 done; TODOs)
 - [HANDOFF-ML.md](HANDOFF-ML.md) — Model, labels, strike/options chain
 - [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) — Card layout, Initial/Updated, strike line
 - [HANDOFF-UI.md](HANDOFF-UI.md) — Bubbles (red/green defer note)

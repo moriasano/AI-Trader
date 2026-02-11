@@ -58,3 +58,32 @@ def build_labels(
     # Drop last forward_days rows (no future data)
     labels = labels.iloc[:-forward_days]
     return labels
+
+
+def build_labels_hit_strike(
+    df: pd.DataFrame,
+    forward_days: int = TRADING_DAYS_1MO,
+    up_threshold: float = UP_THRESHOLD,
+) -> Optional[pd.Series]:
+    """
+    Build binary "hit strike" labels for future P(hit strike) training.
+    For each date t: strike = close at t; end_close = close at t+forward_days.
+    Call (forward return > threshold): hit = 1 if end_close >= strike else 0.
+    Put (forward return <= threshold): hit = 1 if end_close <= strike else 0.
+    See HANDOFF-STRIKE.md and HANDOFF-ML.md. End price only (no peak).
+
+    Returns:
+        Series with same index as df where computable, values 0 or 1. None if insufficient data.
+    """
+    if df is None or df.empty or len(df) < forward_days + 1:
+        return None
+
+    close = df["close"] if "close" in df.columns else df["Close"]
+    strike = close
+    forward_close = close.shift(-forward_days)
+    forward_return = forward_close / close - 1.0
+    direction = (forward_return > up_threshold).astype(np.int64)  # 1=call, 0=put
+
+    hit = ((direction == 1) & (forward_close >= strike)) | ((direction == 0) & (forward_close <= strike))
+    hit = hit.astype(np.int64).iloc[:-forward_days]
+    return hit

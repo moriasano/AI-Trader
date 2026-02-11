@@ -14,15 +14,15 @@
 
 ## What's built
 
-**Entry point:** The app calls `get_prediction(symbol, horizon="1mo", status_callback)` from [ai_trader/model/predict.py](../ai_trader/model/predict.py). It returns `{"direction": "call"|"put", "confidence": float}` or `None`.
+**Entry point:** The app calls `get_prediction(symbol, horizon="1mo", status_callback)` from [ai_trader/model/predict.py](../ai_trader/model/predict.py). It returns `{"direction": "call"|"put", "confidence": float, "suggested_strike": float|None, "features": dict, "feature_set_version": str}` or `None`.
 
 **Data flow**
 
 1. **Input:** OHLCV from cache (or fetch). Requires at least `MIN_TRAINING_DAYS` rows (252 ≈ 1 year).
 2. **Features** ([features.py](../ai_trader/model/features.py)): `build_features(df, lookback_days=20, market_close=..., vix_close=...)` → return_5d, return_10d, return_20d, volatility_20d, volume_ratio, volume_trend, ma_crossover, dist_ma20, rsi_14d, hl_range_20d, **spy_return_20d**, **vix_level**, **relative_strength_20d**. The last three use SPY and VIX (Yahoo: SPY, ^VIX); predict.py fetches/caches them and passes into build_features and train_model. If missing, they are 0.
-3. **Labels** ([labels.py](../ai_trader/model/labels.py)): `build_labels(df, forward_days=21, up_threshold=0.01)` → binary: 1 (call) if forward 1‑month return > 1%, else 0 (put). Last 21 rows dropped (no future).
-4. **Train** ([train.py](../ai_trader/model/train.py)): `RandomForestClassifier(n_estimators=100, max_depth=7, class_weight='balanced', random_state=42)`. Per-symbol, per-horizon. Saved under `.model_cache/` with metadata (last_data_date) so we retrain when new data exists.
-5. **Predict:** Latest feature row → `predict_proba` → direction and confidence (0–100%).
+3. **Labels** ([labels.py](../ai_trader/model/labels.py)): `build_labels(df, forward_days=21, up_threshold=0.01)` → binary: 1 (call) if forward 1‑month return > 1%, else 0 (put). Last 21 rows dropped (no future). **build_labels_hit_strike(df, forward_days, up_threshold)** → binary hit (1 if end close ≥ strike for call or ≤ strike for put); for future P(hit strike) training (see HANDOFF-STRIKE).
+4. **Train** ([train.py](../ai_trader/model/train.py)): `RandomForestClassifier(n_estimators=100, max_depth=7, class_weight='balanced', random_state=42)`. Per-symbol, per-horizon. Saved under `.model_cache/` with metadata (last_data_date) so we retrain when new data exists. Still trained on direction; hit-strike training is future work.
+5. **Predict:** Latest feature row → `predict_proba` → direction and confidence (0–100%). **suggested_strike** added to return (rule-based: ATM at last close, same increments as app_logic). Confidence is still P(direction); P(hit strike) would require training on build_labels_hit_strike.
 
 **Constants (change these for tuning)**
 
@@ -48,7 +48,7 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 5. **Use predictions-over-time for accuracy** — Phase C done (resolve, ✓/✗, accuracy in UI). Next: accuracy module and optional accuracy features in the model (Phase D). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 6. **Live news / sentiment (later)** — Add a single "good/bad press" style feature (e.g. percent) as extra model input; no commitment to source yet.
 
-**Strike price (next priority)** — Full spec in [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md). Summary: Model suggests strike (price at expiry); single confidence = P(hit strike); v1 rule-based strike, options chain later; store suggested_strike, add peak columns; expiry deferred.
+**Strike price (chunk 6 done)** — get_prediction() and get_prediction_as_of() now return **suggested_strike** (rule-based: ATM at last close, same increments as app_logic). **Confidence** remains P(direction correct) until we train on hit-strike labels. **build_labels_hit_strike()** in labels.py builds binary "hit strike" labels (call: end_close ≥ strike, put: end_close ≤ strike) for future P(hit strike) training or evaluation. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 
 ---
 
@@ -56,10 +56,10 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 
 | Path | Purpose |
 |------|--------|
-| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | `get_prediction()`: load/fetch data, load or train model; returns direction, confidence, features (4 dp), feature_set_version. |
+| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | `get_prediction()`: load/fetch data, load or train model; returns direction, confidence, **suggested_strike** (rule-based), features (4 dp), feature_set_version. |
 | [ai_trader/model/train.py](../ai_trader/model/train.py) | `train_model()`, `load_cached_model()`; MIN_TRAINING_DAYS, LOOKBACK_DAYS; cache under `.model_cache/`. |
 | [ai_trader/model/features.py](../ai_trader/model/features.py) | `build_features()`: 10 OHLCV-derived + spy_return_20d, vix_level, relative_strength_20d (SPY/VIX from Yahoo). |
-| [ai_trader/model/labels.py](../ai_trader/model/labels.py) | `build_labels()`; TRADING_DAYS_1MO, UP_THRESHOLD. |
+| [ai_trader/model/labels.py](../ai_trader/model/labels.py) | `build_labels()`; `build_labels_hit_strike()` for hit-strike labels; TRADING_DAYS_1MO, UP_THRESHOLD. |
 | [ai_trader/data/](../ai_trader/data/) | `get_cached_prices`, `fetch_historic_prices`, `cache_prices` — predict.py uses these. |
 | [tests/test_model.py](../tests/test_model.py) | Tests for features, labels, get_prediction (mocked data/cache). |
 

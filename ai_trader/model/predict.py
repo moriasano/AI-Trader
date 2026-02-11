@@ -22,6 +22,15 @@ MARKET_TICKER = "SPY"
 VIX_TICKER = "^VIX"
 
 
+def _round_strike_to_increment(price: float) -> float:
+    """Rule-based strike increment: under $200 use $0.50; $200+ use $1. See HANDOFF-STRIKE."""
+    if price <= 0:
+        return price
+    if price < 200:
+        return round(price * 2) / 2.0
+    return round(price)
+
+
 def _ensure_market_and_vix(
     min_rows: int = 1,
     status_callback: Optional[Callable[[str], None]] = None,
@@ -71,7 +80,8 @@ def get_prediction(
         status_callback: Optional callback for status messages (e.g. "Loading data…").
 
     Returns:
-        {"direction": "call"|"put", "confidence": float} or None if insufficient data/error.
+        {"direction": "call"|"put", "confidence": float, "suggested_strike": float|None, "features": dict, "feature_set_version": str} or None if insufficient data/error.
+        suggested_strike is rule-based (ATM at last close) for v1; see HANDOFF-STRIKE.
     """
     def report(msg: str) -> None:
         if status_callback:
@@ -149,11 +159,17 @@ def get_prediction(
     features_row = X_latest.iloc[0]
     features = {k: round(float(v), 4) for k, v in features_row.items()}
 
+    # Suggested strike: rule-based (ATM at last close) for v1. See HANDOFF-STRIKE.
+    close_col = "close" if "close" in df.columns else "Close"
+    last_close = float(df.iloc[-1][close_col])
+    suggested_strike = _round_strike_to_increment(last_close) if last_close > 0 else None
+
     return {
         "direction": direction,
         "confidence": round(confidence, 1),
         "features": features,
         "feature_set_version": FEATURE_SET_VERSION,
+        "suggested_strike": suggested_strike,
     }
 
 
@@ -175,7 +191,7 @@ def get_prediction_as_of(
         status_callback: Optional callback for status messages.
 
     Returns:
-        {"direction": "call"|"put", "confidence": float, "features": dict, ...} or None.
+        {"direction": "call"|"put", "confidence": float, "suggested_strike": float|None, "features": dict, ...} or None.
     """
     def report(msg: str) -> None:
         if status_callback:
@@ -256,9 +272,14 @@ def get_prediction_as_of(
     features_row = X_latest.iloc[0]
     features = {k: round(float(v), 4) for k, v in features_row.items()}
 
+    close_col = "close" if "close" in df.columns else "Close"
+    last_close = float(df.iloc[-1][close_col])
+    suggested_strike = _round_strike_to_increment(last_close) if last_close > 0 else None
+
     return {
         "direction": direction,
         "confidence": round(confidence, 1),
         "features": features,
         "feature_set_version": FEATURE_SET_VERSION,
+        "suggested_strike": suggested_strike,
     }

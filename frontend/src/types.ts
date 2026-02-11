@@ -89,6 +89,14 @@ export interface Analytics {
     by_symbol: Record<string, { total: number; correct: number; pct: number }>
     by_horizon: Record<string, { total: number; correct: number; pct: number }>
   }
+  /** Strike hit %: resolved predictions that had suggested_strike set. See HANDOFF-STRIKE. */
+  accuracy_strike?: {
+    total_resolved: number
+    correct: number
+    accuracy_pct: number
+    by_symbol: Record<string, { total: number; correct: number; pct: number }>
+    by_horizon: Record<string, { total: number; correct: number; pct: number }>
+  }
   by_symbol: Record<string, number>
   by_horizon: Record<string, number>
   confidences: number[]

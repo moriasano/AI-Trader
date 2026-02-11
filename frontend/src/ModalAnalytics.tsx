@@ -97,6 +97,21 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
                     : "Resolve past-due to see"}
                 </div>
               </div>
+              {data.accuracy_strike && (
+                <div className="analytics-metric">
+                  <div className="value">
+                    {data.accuracy_strike.total_resolved > 0
+                      ? `${data.accuracy_strike.accuracy_pct}%`
+                      : "—"}
+                  </div>
+                  <div className="label">Strike hit %</div>
+                  <div className="label text-caption-sm">
+                    {data.accuracy_strike.total_resolved > 0
+                      ? `${data.accuracy_strike.correct}/${data.accuracy_strike.total_resolved} with strike`
+                      : "Resolved predictions with strike"}
+                  </div>
+                </div>
+              )}
             </div>
 
             {!hasPredictions && (

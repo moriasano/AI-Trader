@@ -42,7 +42,7 @@ python scripts/test_self_improving_backend.py
 ### Self-improving: past accuracy as optional feature (goal)
 
 - **Goal:** When making a new prediction (e.g. AAPL, 1w), optionally use **aggregate accuracy** (per symbol, per symbol+horizon, or global) from resolved predictions so the model can self-improve.
-- **Resolve step (Phase C):** When `end_date` has passed, compute actual return **by end date** (options-style: start close vs end close, same threshold as labels). Set `outcome` (1=correct, 0=wrong) and `resolved_at`. If price data missing, notify user and leave unresolved. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md) for details.
+- **Resolve step (Phase C):** When `end_date` has passed, compute outcome (options-style: start close vs end close). Resolution is **strike-aware** when `suggested_strike` is set: correct if (call and end_close ≥ strike) or (put and end_close ≤ strike); otherwise fallback to direction vs threshold. Set `outcome` and `resolved_at`. If price data missing, leave unresolved. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md) and [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 - **Accuracy module (Phase D):** `get_accuracy_for_symbol(symbol)`, `get_accuracy_for_symbol_horizon(symbol, horizon)`, `get_accuracy_global()` from DB (resolved rows). Add `accuracy_symbol`, `accuracy_symbol_horizon`, `accuracy_global` to feature set; wire into `build_features()` and predict/train. Default 0.5 when no history.
 - **Incorrect predictions:** Keep in the pool; accuracy = correct/total. Deleting wrong predictions is a user choice; we do not encourage it for model quality.
 

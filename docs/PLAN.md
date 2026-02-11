@@ -111,12 +111,17 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 **Completed (Tabs + Best Trade):** React has two tabs **Predictions** | **Best Trade** (default = Predictions). Best Trade: Performance (tracked only) → Get Best → Suggestions by timeframe (5 rows × 3 cards, Track) → Watchlist. `source` (`best_trade` | `manual`) on tracked_predictions; Analytics modal: Best Trade–only + All. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit equivalent planned as follow-up.
 
-**Next**
-1. **Strike price functionality** — *Next priority.* Scope and decisions are in [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md): suggested strike (model = price at expiry), confidence = P(hit strike), Initial/Updated format on cards, strike on own line, backfill with no future data, visual metrics, React only. Implement per HANDOFF-STRIKE and [HANDOFF-ML.md](HANDOFF-ML.md).
-2. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
-3. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
-4. **Non-blocking refresh with per-row progress (TODO)** — Spinner or progress per row when refreshing many predictions so long runs don't freeze the UI.
-5. **Model optimization** — Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)).
+**Strike price (chunks 1–8 done)** — Implemented per [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md): schema, creation/backfill, display, cards, model suggested_strike, resolution strike-aware, Analytics Strike hit %. Remaining: see TODOs below.
+
+**TODOs (remaining work)**
+- **Strike chunk 9 (later):** Red/green bubble — redefine Updated so green = more confident we hit strike; see [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) § TODO (later).
+- **Options guidance:** High-level text (+ maybe suggested expiry); no options chain yet.
+- **UI layout cleanup:** Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
+- **Non-blocking refresh with per-row progress:** Spinner or progress per row when refreshing many predictions.
+- **Model optimization:** Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)).
+- **Phase D (self-improving):** Accuracy as model features; see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
+- **Export watchlist (TODO):** Export predictions table to CSV or copy to clipboard.
+- **View modal: date range on chart (TODO):** Draw prediction date range (created_at → end_date) on the price chart.
 
 ---
 
@@ -128,9 +133,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Use predictions-over-time to improve accuracy (TODO):** See [docs/HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md): resolve past-due, then accuracy module + optional accuracy features in model. We want two principles: (1) **use only past info** — when feeding accuracy into the model, use only resolutions that have already happened by that date (point-in-time; no future outcomes). (2) **actually learn from each outcome** — use each resolved prediction (stored features + actual outcome) as extra training examples so the model learns from individual right/wrong results, not just aggregate accuracy.
 - **News / sentiment as model input (TODO, way later):** Use news (or other text) to help the ML make predictions, not just past prices. E.g. generate a "good/bad publicity" score as a percent and feed it into the prediction model. No commitment to when or how; keep in mind for later.
 - **Options chain (later):** Real strikes/expiries from Yahoo or similar as follow-up to rule-based strike. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) (v1 = rule-based; options chain later).
-- **Starting price on cards:** Implemented together with strike; see [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) and [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
-- **Export watchlist (TODO):** Export predictions table to CSV (or copy to clipboard) for records.
-- **View modal: show date range on chart (TODO):** Draw the prediction's date range (created_at → end_date) on the price chart in the View modal.
+- **Starting price on cards:** Done (with strike chunks 1–8). See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) and [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
 
 ---
 
@@ -203,6 +206,10 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-11 | **Strike chunk 3 (Backfill) done.** `backfill_strike_for_predictions()` point-in-time recalc of starting_price/suggested_strike; `update_prediction_strike()` in db; `compute_starting_price_and_strike(..., prices_df=...)` for safe backfill. POST /api/backfill runs strike then snapshot backfill; React and Streamlit show both results. |
 | 2025-02-11 | **Strike chunk 4 (Display pipeline) done.** table.py: strike_display ($X or —), Initial/Updated as $X PUT/CALL N%; build_synthetic_display_row same; frontend DisplayRow type has strike_display. API returns new shape. |
 | 2025-02-11 | **Strike chunk 5 (React cards) done.** PredictionCard shows strike on own line (Strike: $X / —); .card-strike in index.css. Predictions and Best Trade tabs both show strike line. |
+| 2025-02-11 | **Strike chunk 6 (Model) done.** get_prediction/get_prediction_as_of return suggested_strike (rule-based). build_labels_hit_strike() in labels.py for future P(hit strike). HANDOFF-ML updated. |
+| 2025-02-11 | **Strike chunk 7 (Resolution) done.** resolve_past_due_predictions() strike-aware (end only): correct when end_close vs suggested_strike; fallback to direction-only when strike missing. |
+| 2025-02-11 | **Strike chunk 8 (Analytics) done.** get_accuracy_stats_strike() in db; API returns accuracy_strike; ModalAnalytics shows Strike hit %. Chunk 9 (red/green bubble) left as TODO. |
+| 2025-02-11 | **Doc audit.** §5 Next: strike (chunks 1–8) marked done; remaining work consolidated into TODOs (chunk 9, options, layout, refresh, model, Phase D, export, chart). HANDOFF-STRIKE scope note; HANDOFF-ML/HANDOFF-SELF-IMPROVING/PHASE-C cross-refs updated. HANDOFF-UI: strike item 4 → done (chunks 1–8), Key files (api/db/app_logic) updated for strike. HANDOFF-STRIKE References → §5. |
 
 ---
 
@@ -213,8 +220,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 - **When something is decided:** Update the relevant section and add a short line to §7 (changelog).
 - **When in doubt:** Prefer asking in chat and then updating the plan with the answer.
 - **Other agents:** Use this file as the canonical reference; keep it in sync with code and docs. For UI see docs/HANDOFF-UI.md; for centralized patterns see docs/CODEBASE-MAINTENANCE.md; for design tokens and CSS see docs/STYLE-GUIDE.md; for card display see docs/HANDOFF-CARD-DISPLAY.md; for ML see docs/HANDOFF-ML.md; for strike price see docs/HANDOFF-STRIKE.md; for self-improving (archive, resolve, accuracy) see docs/HANDOFF-SELF-IMPROVING.md; for tabs and Best Trade see docs/TABS-BEST-TRADE-PLAN.md.
-- **Resuming work:** See docs/HANDOFF-SELF-IMPROVING.md § Checkpoint for current state and §7 Remaining work.
+- **Resuming work:** See docs/HANDOFF-SELF-IMPROVING.md § Checkpoint and Remaining work; strike TODOs in docs/HANDOFF-STRIKE.md § TODO (later).
 
 ---
 
-*Last updated: 2025-02-10 (Design tokens, CODEBASE-MAINTENANCE.md, STYLE-GUIDE.md)*
+*Last updated: 2025-02-11 (Strike chunks 1–8 done; doc audit: TODOs consolidated, strike moved to done).*

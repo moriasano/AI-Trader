@@ -1,6 +1,6 @@
 # Phase C: Resolve past-due predictions + completed/accurate UI
 
-**Status:** **Done.** All deliverables (C1–C6) are implemented: resolution at app start and on Refresh, ✓/✗ in table and Log and React cards, inline message for unresolvable (missing price data), `get_accuracy_stats` in Analytics modal.
+**Status:** **Done.** All deliverables (C1–C6) are implemented: resolution at app start and on Refresh, ✓/✗ in table and Log and React cards, inline message for unresolvable (missing price data), `get_accuracy_stats` in Analytics modal. **Resolution is now strike-aware** when a prediction has `suggested_strike` set (end-only: call = end ≥ strike, put = end ≤ strike); see [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 
 **Purpose:** When a prediction’s `end_date` has passed, compute whether it was correct (actual return vs threshold), store `outcome` and `resolved_at`, and show completed/✓✗ in the table and Log. Enables Phase D (accuracy as features) and accuracy stats in the UI.
 

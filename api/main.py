@@ -21,6 +21,7 @@ from ai_trader.db import (
     count_best_trade_predictions,
     delete_tracked_prediction,
     get_accuracy_stats,
+    get_accuracy_stats_strike,
     get_last_best_trade_predictions,
     get_prediction_snapshots_by_day,
     get_tracked_prediction,
@@ -376,12 +377,14 @@ def get_analytics():
     agg = aggregate_predictions_for_analytics(all_preds)
     accuracy_all = get_accuracy_stats()
     accuracy_best_trade = get_accuracy_stats(source="best_trade")
+    accuracy_strike = get_accuracy_stats_strike()
     return {
         "active_count": len(active),
         "archived_count": len(archived),
         "accuracy": accuracy_all,
         "accuracy_all": accuracy_all,
         "accuracy_best_trade": accuracy_best_trade,
+        "accuracy_strike": accuracy_strike,
         "by_symbol": agg["by_symbol"],
         "by_horizon": agg["by_horizon"],
         "confidences": agg["confidences"],

@@ -438,6 +438,56 @@ def get_accuracy_stats(source: Optional[str] = None) -> dict:
     }
 
 
+def get_accuracy_stats_strike(source: Optional[str] = None) -> dict:
+    """
+    Return accuracy stats for resolved predictions that have suggested_strike set (strike hit %).
+    Same shape as get_accuracy_stats. Used for Analytics "Strike hit %" metric. See HANDOFF-STRIKE.
+
+    Args:
+        source: If "best_trade", only predictions with source='best_trade'. If "manual", only manual. If None, all.
+
+    Returns:
+        Dict with keys: total_resolved, correct, accuracy_pct, by_symbol, by_horizon.
+    """
+    conn = get_connection()
+    try:
+        sql = (
+            "SELECT symbol, horizon, outcome FROM tracked_predictions "
+            "WHERE resolved_at IS NOT NULL AND outcome IS NOT NULL AND suggested_strike IS NOT NULL AND suggested_strike > 0"
+        )
+        params: tuple = ()
+        if source is not None:
+            sql += " AND source = ?"
+            params = (source,)
+        cur = conn.execute(sql, params)
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+
+    total = len(rows)
+    correct = sum(1 for r in rows if r[2] == 1)
+    by_symbol: dict = {}
+    by_horizon: dict = {}
+    for symbol, horizon, outcome in rows:
+        by_symbol.setdefault(symbol, {"total": 0, "correct": 0})
+        by_symbol[symbol]["total"] += 1
+        by_symbol[symbol]["correct"] += 1 if outcome == 1 else 0
+        by_horizon.setdefault(horizon or "—", {"total": 0, "correct": 0})
+        by_horizon[horizon or "—"]["total"] += 1
+        by_horizon[horizon or "—"]["correct"] += 1 if outcome == 1 else 0
+
+    def pct(c, t):
+        return round(100.0 * c / t, 1) if t else 0
+
+    return {
+        "total_resolved": total,
+        "correct": correct,
+        "accuracy_pct": pct(correct, total),
+        "by_symbol": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_symbol.items()},
+        "by_horizon": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_horizon.items()},
+    }
+
+
 # ---------------------------------------------------------------------------
 # Symbol watchlist (Best Trade tab)
 # ---------------------------------------------------------------------------
