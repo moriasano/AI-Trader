@@ -50,8 +50,8 @@ export function CreatePrediction({ onCreated, onNotify }: CreatePredictionProps)
   }
 
   return (
-    <section className="create-section">
-      <h2 className="create-section-title">Manual Prediction</h2>
+    <section className="create-section" aria-labelledby="create-section-heading">
+      <h2 id="create-section-heading" className="create-section-title">Manual Prediction</h2>
       <form onSubmit={handleSubmit} className="create-inner">
         <TickerInput
           value={ticker}

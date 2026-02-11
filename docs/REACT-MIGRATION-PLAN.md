@@ -141,7 +141,7 @@ If running `uvicorn` from npm is awkward (e.g. Windows), alternatives: a small P
 
 - **Live updates:** All actions (Create Prediction, Archive, Remove, Refresh, Backfill, Restore) refetch predictions and update state only—no full page refresh.
 - **Notifications (toast) — messaging standard:** All errors and non-empty feedback use the toast system (top-right, 3s auto-dismiss): yellow for success, red for error. No inline error text or `window.alert` for feedback. See HANDOFF-UI.md § Notifications. New features must use `notify()` for success/error.
-- **Create Prediction section:** Outlined with border and padding (`.create-section` in App.css).
+- **Create Prediction section:** Single-row widget (label "Manual Prediction" left, ticker + timeframe + Predict right), outlined with border and padding (`.create-section` in App.css), extra margin above from cards.
 - **Row label / expand:** Full company name (SYMBOL) from API; per-row ▶/▼; Expand all / Collapse all in footer. Row scrollbar on hover. Buttons: `data-tooltip`.
 
 ---

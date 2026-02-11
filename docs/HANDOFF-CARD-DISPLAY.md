@@ -74,7 +74,7 @@
 | [frontend/src/predictionFilterUtils.ts](../frontend/src/predictionFilterUtils.ts) | PredictionsFilters type, applyPredictionsFilters(rows, filters) for Result/Source/Direction. |
 | [frontend/src/index.css](../frontend/src/index.css) | Typography and vars in `:root`. Card: **.card-title-header**, **.card-title-main**, **.card-title-horizon**; **.card-date-under-days**; **.card-meta-block**, **.card-meta-line** (grid for centered values); **.card-changes**, **.card-changes-pill-wrap**; **.prediction-card--best-trade**, **.prediction-card--rank-1/2/3**; `.card-status` / rank; divider above `.card-actions`; `[data-tooltip]`. |
 | [frontend/src/Toast.tsx](../frontend/src/Toast.tsx) | Toast notification bar and bubbles; success (yellow) / error (red), 3s auto-dismiss. See HANDOFF-UI.md § Notifications. |
-| [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (outline/border), `.toast-container` / `.toast-bubble--success` / `.toast-bubble--error`; Best Trade: `.card-track-btn` / `.card-tracked` (Track button styling), `.best-trade-get-best-footer`, `.best-trade-watchlist` (narrow, centered). |
+| [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (single-row widget, label left; outline/border; extra margin-top from cards), `.create-section-title` (inline with form); `.toast-container` / `.toast-bubble--*`; Best Trade: `.card-track-btn` / `.card-tracked`, `.best-trade-get-best-footer`, `.best-trade-watchlist`. |
 | [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React. |
 | [app.py](../app.py) | **Streamlit only:** Table-in-expanders; no cards in Streamlit. |
 
@@ -82,7 +82,7 @@
 
 ## Sort and filter
 
-**Layout:** Predictions tab order: **Sort & filter pane** (top) → **Cards** (grouped by chosen sort) → **Manual Prediction** (below cards) → **Footer**.
+**Layout:** Predictions tab order: **Sort & filter pane** (top) → **Cards** (grouped by chosen sort) → spacing → **Manual Prediction** (single-row widget: label left, ticker + timeframe + Predict; extra margin above) → **Footer**.
 
 **Sort (one active):** "Sort by" controls how cards are grouped. The chosen dimension becomes the **collapsible section headers**: **Ticker** (one section per symbol), **Days left** (buckets: 0–7, 8–14, 15–30, 31+ days), **Timeframe** (1 wk, 2 wk, 1 mo, 2 mo, 3 mo), **Confidence** (10% buckets high-first: 90–100%, 80–90%, …). Within each group: order by days left ↑ then confidence ↓. Default sort = Ticker.
 

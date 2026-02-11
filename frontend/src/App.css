@@ -40,9 +40,9 @@
   color: var(--color-surface);
 }
 
-/* Create Prediction: narrow floating box centered (Manual Prediction) */
+/* Create Prediction: single-row widget (label left, inputs right); extra space above from table */
 .create-section {
-  margin: 0 auto var(--space-md);
+  margin: var(--space-xl) auto var(--space-md);
   max-width: fit-content;
   padding: var(--space-md);
   border: 1px solid var(--color-border);
@@ -50,22 +50,20 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
   display: flex;
-  justify-content: center;
+  align-items: center;
   gap: var(--space-md);
   flex-wrap: wrap;
-  align-items: flex-end;
 }
 .create-section-title {
-  width: 100%;
-  text-align: center;
-  margin: 0 0 var(--space-sm) 0;
+  margin: 0;
   font-size: var(--font-size-section-title);
   font-weight: var(--font-weight-semibold);
+  flex-shrink: 0;
 }
 .create-section .create-inner {
   display: flex;
   gap: var(--space-sm);
-  align-items: flex-end;
+  align-items: center;
   flex-wrap: wrap;
 }
 
