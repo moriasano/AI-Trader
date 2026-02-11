@@ -26,7 +26,7 @@ export default function App() {
   const [expandedSymbols, setExpandedSymbols] = useState<Set<string>>(() => new Set())
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const toastIdRef = useRef(0)
-  const [activeTab, setActiveTab] = useState<"predictions" | "best_trade">("predictions")
+  const [activeTab, setActiveTab] = useState<"predictions" | "best_trade">("best_trade")
 
   /** CENTRAL: Toast notification (messaging standard). Use notify() for all user feedback; no alert() or inline errors. See docs/CODEBASE-MAINTENANCE.md. */
   const notify = useCallback((type: ToastType, text: string) => {

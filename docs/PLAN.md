@@ -210,6 +210,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-11 | **Strike chunk 7 (Resolution) done.** resolve_past_due_predictions() strike-aware (end only): correct when end_close vs suggested_strike; fallback to direction-only when strike missing. |
 | 2025-02-11 | **Strike chunk 8 (Analytics) done.** get_accuracy_stats_strike() in db; API returns accuracy_strike; ModalAnalytics shows Strike hit %. Chunk 9 (red/green bubble) left as TODO. |
 | 2025-02-11 | **Doc audit.** §5 Next: strike (chunks 1–8) marked done; remaining work consolidated into TODOs (chunk 9, options, layout, refresh, model, Phase D, export, chart). HANDOFF-STRIKE scope note; HANDOFF-ML/HANDOFF-SELF-IMPROVING/PHASE-C cross-refs updated. HANDOFF-UI: strike item 4 → done (chunks 1–8), Key files (api/db/app_logic) updated for strike. HANDOFF-STRIKE References → §5. |
+| 2025-02-11 | **Strike = predicted price at expiry.** Entry = price at creation; strike = where we think price will be at end of horizon (not ATM). app_logic: `compute_starting_price()`, `compute_predicted_strike(entry, direction, horizon, symbol)` (vol-based expected move; fallback 2%). create_prediction, track_best_trade_prediction, get_best_predictions_preview, backfill_strike_for_predictions all use predicted strike. |
+| 2025-02-11 | **Best Trade card UI polish.** Card title = ticker + strike + CALL/PUT (no "Strike:"); Accuracy line (bubble shows % only); Entry line (price at creation, 2 decimals). starting_price_display in synthetic row; DisplayRow optional recommendation, starting_price_display. HANDOFF-STRIKE, HANDOFF-CARD-DISPLAY, HANDOFF-ML updated. |
 
 ---
 
@@ -224,4 +226,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-11 (Strike chunks 1–8 done; doc audit: TODOs consolidated, strike moved to done).*
+*Last updated: 2025-02-11 (Strike = predicted end price; Best Trade card polish; docs updated).*

@@ -67,6 +67,20 @@ export function PredictionCard({
   const rankClass = rank != null ? `card-status--rank card-status--rank-${rank}` : ""
   const statusClass = rank != null ? rankClass : `card-status--${status}`
 
+  const isBestTradeCard = initialLabel === "Prediction" || initialLabel === "Accuracy"
+  const strikeInline = isBestTradeCard
+  const directionLabel = row.recommendation === "put" ? "PUT" : "CALL"
+  const confidencePct = isBestTradeCard
+    ? ((row["Initial prediction"] ?? "").match(/\d+\.?\d*%$/)?.[0] ?? "—")
+    : ""
+  const initialBubbleText = isBestTradeCard
+    ? confidencePct
+    : (row["Initial prediction"] ?? "")
+  const entryDisplay = (row.starting_price_display ?? row.strike_display ?? "—").trim() || "—"
+  const suggestedValue = isBestTradeCard
+    ? `${row.strike_display ?? "—"} ${directionLabel}`
+    : ""
+
   return (
     <div className="prediction-card">
       <div className={`card-status ${statusClass}`} title={statusTitle} aria-label={statusAriaLabel}>
@@ -74,25 +88,57 @@ export function PredictionCard({
       </div>
       {showDaysLeft && <div className="card-days-left">{displayDays} days left</div>}
       <div className="card-symbol-horizon">
+        {isBestTradeCard && (
+          <span className={`card-direction-arrow card-direction-arrow--${row.recommendation === "put" ? "down" : "up"}`} aria-hidden>
+            {row.recommendation === "put" ? "↓" : "↑"}
+          </span>
+        )}
         <span className="card-symbol">{row.symbol}</span>
+        {strikeInline && !isBestTradeCard && (
+          <>
+            <span className="card-strike-inline">{row.strike_display ?? "—"}</span>
+            <span className="card-direction-inline">{directionLabel}</span>
+          </>
+        )}
         {showHorizon && <span className="card-horizon">{row.horizon_label}</span>}
       </div>
       {showDateRange && row.date_range_short && (
         <div className="card-date-range">{row.date_range_short}</div>
       )}
-      <div className="card-strike">
-        Strike: {row.strike_display ?? "—"}
-      </div>
-      <div className="card-initial-wrap">
-        <span className="card-bubble-label">{initialLabel}</span>
-        <span className="bubble bubble-initial bubble-sm">{row["Initial prediction"]}</span>
-      </div>
-      {showUpdated && (
-        <div className="card-updated-wrap">
-          <span className="card-bubble-label">Updated</span>
-          <span className={`bubble bubble-sm ${row.bubble_type}`} style={row.bubble_type !== "gray" && row.bubble_type !== "white" ? { opacity: 0.35 + 0.65 * row.bubble_intensity } : undefined}>
-            {row["Updated prediction"]}
-          </span>
+      {!isBestTradeCard && (
+        <div className="card-entry">
+          Entry: {entryDisplay}
+        </div>
+      )}
+      {isBestTradeCard && (
+        <div className="card-best-trade-meta">
+          <div className="card-suggested-wrap">
+            <span className="bubble bubble-initial bubble-sm">{suggestedValue}</span>
+          </div>
+          <div className="card-meta-row">
+            <span className="card-bubble-label">Confidence</span>
+            <span className="card-meta-value">{confidencePct}</span>
+          </div>
+          <div className="card-meta-row">
+            <span className="card-bubble-label">Entry</span>
+            <span className="card-meta-value">{entryDisplay}</span>
+          </div>
+        </div>
+      )}
+      {!isBestTradeCard && (
+        <div className="card-prediction-meta">
+          <div className="card-meta-row">
+            <span className="card-bubble-label">{initialLabel}</span>
+            <span className="bubble bubble-initial bubble-sm">{initialBubbleText}</span>
+          </div>
+          {showUpdated && (
+            <div className="card-meta-row">
+              <span className="card-bubble-label">Updated</span>
+              <span className={`bubble bubble-sm ${row.bubble_type}`} style={row.bubble_type !== "gray" && row.bubble_type !== "white" ? { opacity: 0.35 + 0.65 * row.bubble_intensity } : undefined}>
+                {row["Updated prediction"]}
+              </span>
+            </div>
+          )}
         </div>
       )}
       {row.Result !== "" && <div className="card-result">{row.Result}</div>}

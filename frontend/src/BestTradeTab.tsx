@@ -248,7 +248,7 @@ export function BestTradeTab({
                         showDateRange={false}
                         showHorizon={false}
                         rank={rank}
-                        initialLabel="Prediction"
+                        initialLabel="Accuracy"
                         trackPayload={payload}
                         onTrack={() => handleTrack(payload, key)}
                         tracked={tracked}

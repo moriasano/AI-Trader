@@ -26,7 +26,7 @@ from ai_trader.db import (
 )
 from ai_trader.model import get_prediction, get_prediction_as_of
 from ai_trader.ui.table import build_prediction_display_rows, build_synthetic_display_row
-from ai_trader.model.labels import UP_THRESHOLD
+from ai_trader.model.labels import UP_THRESHOLD, HORIZON_TO_FORWARD_DAYS
 
 # Minimum cached rows to avoid refetch before prediction (≈1 year of trading days)
 MIN_CACHED_DAYS = 252
@@ -91,7 +91,14 @@ def create_prediction(
     result = get_prediction(symbol, horizon=horizon, status_callback=report)
     if result:
         created_at = datetime.utcnow().strftime("%Y-%m-%d")
-        starting_price, suggested_strike = compute_starting_price_and_strike(symbol, created_at)
+        starting_price = compute_starting_price(symbol, created_at)
+        suggested_strike = (
+            compute_predicted_strike(starting_price, result["direction"], horizon, symbol)
+            if starting_price
+            else None
+        )
+        if suggested_strike is None and starting_price:
+            suggested_strike = _round_strike_to_increment(starting_price)
         add_tracked_prediction(
             symbol,
             result["direction"],
@@ -187,7 +194,14 @@ def get_best_predictions(
     created_at = datetime.utcnow().strftime("%Y-%m-%d")
     ids_added: List[int] = []
     for r in top:
-        starting_price, suggested_strike = compute_starting_price_and_strike(r["symbol"], created_at)
+        starting_price = compute_starting_price(r["symbol"], created_at)
+        suggested_strike = (
+            compute_predicted_strike(starting_price, r["direction"], horizon, r["symbol"])
+            if starting_price
+            else None
+        )
+        if suggested_strike is None and starting_price:
+            suggested_strike = _round_strike_to_increment(starting_price)
         pid = add_tracked_prediction(
             r["symbol"],
             r["direction"],
@@ -227,7 +241,14 @@ def track_best_trade_prediction(
     """
     symbol = (symbol or "").strip().upper()
     created_at = datetime.utcnow().strftime("%Y-%m-%d")
-    starting_price, suggested_strike = compute_starting_price_and_strike(symbol, created_at)
+    starting_price = compute_starting_price(symbol, created_at)
+    suggested_strike = (
+        compute_predicted_strike(starting_price, recommendation, horizon, symbol)
+        if starting_price
+        else None
+    )
+    if suggested_strike is None and starting_price:
+        suggested_strike = _round_strike_to_increment(starting_price)
     return add_tracked_prediction(
         symbol,
         recommendation,
@@ -304,7 +325,14 @@ def get_best_predictions_preview(
     created_at = datetime.utcnow().strftime("%Y-%m-%d")
     rows = []
     for r in top:
-        starting_price, suggested_strike = compute_starting_price_and_strike(r["symbol"], created_at)
+        starting_price = compute_starting_price(r["symbol"], created_at)
+        suggested_strike = (
+            compute_predicted_strike(starting_price, r["direction"], horizon, r["symbol"])
+            if starting_price
+            else None
+        )
+        if suggested_strike is None and starting_price:
+            suggested_strike = _round_strike_to_increment(starting_price)
         row = build_synthetic_display_row(
             symbol=r["symbol"],
             recommendation=r["direction"],
@@ -313,6 +341,7 @@ def get_best_predictions_preview(
             features=r.get("features"),
             feature_set_version=r.get("feature_set_version"),
             suggested_strike=suggested_strike,
+            starting_price=starting_price,
         )
         rows.append(row)
 
@@ -363,28 +392,74 @@ def _round_strike_to_increment(price: float) -> float:
     return round(price)
 
 
+def compute_starting_price(  # noqa: D401 (internal helper)
+    symbol: str,
+    created_at: str,
+    prices_df: Optional[pd.DataFrame] = None,
+) -> Optional[float]:
+    """Price at creation (last close on or before created_at). For point-in-time backfill, pass prices_df filtered to <= created_at."""
+    if not created_at:
+        return None
+    df = prices_df if prices_df is not None else get_cached_prices((symbol or "").strip().upper())
+    if df is None or df.empty:
+        return None
+    return _get_close_at(df, created_at[:10], on_or_after=False)
+
+
 def compute_starting_price_and_strike(
     symbol: str,
     created_at: str,
     prices_df: Optional[pd.DataFrame] = None,
 ) -> tuple[Optional[float], Optional[float]]:
     """
-    Compute price at creation and rule-based suggested strike (ATM at creation, standard increments).
+    Compute price at creation (entry) and suggested strike (predicted price at expiry).
     created_at is date string (YYYY-MM-DD).
     If prices_df is provided, use it (caller must filter to dates <= created_at for point-in-time backfill).
-    Otherwise uses get_cached_prices(symbol). No fetch in either case.
     Returns (starting_price, suggested_strike) or (None, None) if no data.
+    suggested_strike is predicted end price (direction + vol-based move), not ATM at creation.
     """
-    if not created_at:
+    entry = compute_starting_price(symbol, created_at, prices_df)
+    if entry is None or entry <= 0:
         return (None, None)
+    # Strike = predicted price at expiry; we need direction and horizon from caller when used for preview/track.
+    # This legacy helper still returns ATM for backfill/callers that don't pass direction; see compute_predicted_strike.
+    strike = _round_strike_to_increment(entry)
+    return (entry, strike)
+
+
+def compute_predicted_strike(
+    entry_price: float,
+    direction: str,
+    horizon: str,
+    symbol: str,
+    prices_df: Optional[pd.DataFrame] = None,
+) -> Optional[float]:
+    """
+    Predicted price at expiry (strike): entry + expected move in direction of the bet.
+    Uses historical volatility scaled to horizon; fallback 2% move if vol unavailable.
+    direction: "call" | "put". Returns value rounded to strike increments, or None.
+    """
+    if entry_price <= 0:
+        return None
+    forward_days = HORIZON_TO_FORWARD_DAYS.get(horizon, 21)
     df = prices_df if prices_df is not None else get_cached_prices((symbol or "").strip().upper())
-    if df is None or df.empty:
-        return (None, None)
-    start_close = _get_close_at(df, created_at[:10], on_or_after=False)
-    if start_close is None or start_close <= 0:
-        return (None, None)
-    strike = _round_strike_to_increment(start_close)
-    return (start_close, strike)
+    move = 0.02  # fallback 2% so strike differs from entry
+    if df is not None and not df.empty and len(df) >= 22:
+        close_col = "close" if "close" in df.columns else "Close"
+        if close_col in df.columns:
+            close = df[close_col].astype(float)
+            returns = close.pct_change().dropna()
+            if len(returns) >= 20:
+                vol_annual = returns.tail(252).std() * (252 ** 0.5)
+                if pd.notna(vol_annual) and vol_annual > 0:
+                    vol_period = vol_annual * ((forward_days / 252) ** 0.5)
+                    move = min(float(vol_period), 0.25)
+    if (direction or "").lower() == "put":
+        predicted_end = entry_price * (1.0 - move)
+        predicted_end = max(predicted_end, 0.01)
+    else:
+        predicted_end = entry_price * (1.0 + move)
+    return _round_strike_to_increment(predicted_end)
 
 
 def _get_close_at(df: pd.DataFrame, date_str: str, on_or_after: bool) -> Optional[float]:
@@ -510,9 +585,18 @@ def backfill_strike_for_predictions(
         if df_safe.empty:
             errors.append((pid, symbol, "No data on or before creation date"))
             continue
-        starting_price, suggested_strike = compute_starting_price_and_strike(
-            symbol, created_at, prices_df=df_safe
+        starting_price = compute_starting_price(symbol, created_at, prices_df=df_safe)
+        recommendation = (p.get("recommendation") or "call").lower()
+        horizon = p.get("horizon") or "1mo"
+        suggested_strike = (
+            compute_predicted_strike(
+                starting_price, recommendation, horizon, symbol, prices_df=df_safe
+            )
+            if starting_price
+            else None
         )
+        if suggested_strike is None and starting_price:
+            suggested_strike = _round_strike_to_increment(starting_price)
         if starting_price is None or suggested_strike is None:
             errors.append((pid, symbol, "Could not compute strike"))
             continue

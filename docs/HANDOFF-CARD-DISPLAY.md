@@ -19,13 +19,13 @@
 2. **Days left** — Small grey text (e.g. "12 days left").
 3. **Symbol + horizon** — Symbol in bold; horizon (e.g. "1 wk") in smaller grey to the right.
 4. **Date range** — Start and end date of the prediction, smaller and grey (e.g. "2/6/26 to 3/7/26").
-5. **Strike** — Own line: e.g. "Strike: $600" when present; "-" when error or missing. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
-6. **Initial** — Label "Initial" to the left; bubble centered. Format: **$600 PUT 75%** (strike + direction + confidence). Bubble: white fill, blue outline and text.
+5. **Strike** — Own line: e.g. "Strike: $600" when present; "-" when error or missing. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md). **Best Trade cards:** strike is in the **title line** (ticker + strike + CALL/PUT), not a separate "Strike:" line.
+6. **Initial** — Label "Initial" to the left; bubble centered. Format: **$600 PUT 75%** (strike + direction + confidence). Bubble: white fill, blue outline and text. **Best Trade cards:** label is **"Accuracy"**; bubble shows **percentage only** (e.g. 72.8%). **Best Trade** also has an **Entry** line above Accuracy: "Entry: $422.56" (price at creation, 2 decimals).
 7. **Updated** — *(Predictions tab only.)* Label "Updated" to the left; bubble centered. Same format: **$600 PUT 75%**. Bubble: green/red/white/gray per [HANDOFF-UI.md](HANDOFF-UI.md) § Bubbles; smaller size (`.bubble-sm`). **Best Trade tab:** show **Initial** only (no Updated row).
 8. **Result** — Shown only when present (✓, ✗, or —). Not shown for active predictions with no result yet.
 9. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️); all have `data-tooltip`. Remove uses secondary style (not red). Same behavior and confirmations as table. **Best Trade variant:** No Advanced/Archive/Remove; instead a **Track** button (lighter blue) that becomes **Tracked** (green, disabled) after use; fixed min-width so the button doesn’t resize.
 
-**Starting price** — Implemented with strike: price at creation is stored and displayed; same source used for strike/ATM logic. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
+**Entry vs strike** — **Entry** = price at creation (displayed on Best Trade cards as "Entry: $X.XX"). **Strike** = predicted price at end of horizon (where we think price will be). See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 
 ---
 
@@ -56,9 +56,9 @@
 
 | Path | Purpose |
 |------|--------|
-| [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | React: single card — days left, symbol+horizon, date range, **strike line** (Strike: $X / —), Initial/Updated (label left, bubble centered), result, actions. |
+| [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | React: single card — days left, symbol+horizon, date range, strike (Predictions: "Strike: $X"; Best Trade: ticker + strike + CALL/PUT in title), **Best Trade:** Entry line, Accuracy bubble (% only); Initial/Updated (Predictions), result, actions. |
 | [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | React: grouping by symbol, expand-all, scrollable row of cards per symbol. |
-| [frontend/src/index.css](../frontend/src/index.css) | Typography scale and semantic vars in `:root` (see HANDOFF-UI.md § Typography). `--font-family-card` for card symbol, horizon, days left. Card and bubble styles; **.card-strike** (strike line); divider above `.card-actions` (inset); `.card-status` / `.card-status--pending` / `--correct` / `--wrong`; `.card-status--rank` / `--rank-1` (gold) / `--rank-2` (silver) / `--rank-3` (bronze); `.card-row-scroll` (scrollbar on `.symbol-row:hover`); `[data-tooltip]` for tooltips. |
+| [frontend/src/index.css](../frontend/src/index.css) | Typography scale and semantic vars in `:root` (see HANDOFF-UI.md § Typography). `--font-family-card` for card symbol, horizon, days left. Card and bubble styles; **.card-strike** (strike line); **.card-strike-inline**, **.card-direction-inline**, **.card-entry** (Best Trade title + Entry); divider above `.card-actions` (inset); `.card-status` / rank styling; `.card-row-scroll`; `[data-tooltip]` for tooltips. |
 | [frontend/src/Toast.tsx](../frontend/src/Toast.tsx) | Toast notification bar and bubbles; success (yellow) / error (red), 3s auto-dismiss. See HANDOFF-UI.md § Notifications. |
 | [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (outline/border), `.toast-container` / `.toast-bubble--success` / `.toast-bubble--error`; Best Trade: `.card-track-btn` / `.card-tracked` (Track button styling), `.best-trade-get-best-footer`, `.best-trade-watchlist` (narrow, centered). |
 | [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React. |

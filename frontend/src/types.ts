@@ -19,11 +19,15 @@ export interface DisplayRow {
   date_range_short: string
   /** Strike for own line on card: "$150" or "—" when missing. See HANDOFF-STRIKE. */
   strike_display: string
+  /** Price at time of prediction (Best Trade preview): "$150" or "—". Optional on regular display rows. */
+  starting_price_display?: string
   "Initial prediction": string
   "Updated prediction": string
   Result: string
   bubble_type: "white" | "green" | "red" | "gray"
   bubble_intensity: number
+  /** Present on Best Trade preview rows: "call" | "put" for title CALL/PUT. */
+  recommendation?: string
 }
 
 export interface HorizonOption {

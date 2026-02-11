@@ -24,6 +24,16 @@ def _format_strike_display(suggested_strike: Optional[float]) -> str:
     return f"${int(s)}" if s == int(s) else f"${s:.2f}"
 
 
+def _format_starting_price_display(price: Optional[float]) -> str:
+    """Format raw price at prediction time for Entry line: always 2 decimals (e.g. $203.73, $204.00)."""
+    if price is None:
+        return "—"
+    s = float(price)
+    if s != s or s <= 0:  # NaN or invalid
+        return "—"
+    return f"${s:.2f}"
+
+
 def _format_strike_direction_confidence(strike_display: str, direction: str, confidence: float) -> str:
     """Format as '$X PUT/CALL N%' for Initial/Updated line. strike_display is from _format_strike_display."""
     dir_upper = (direction or "call").upper()
@@ -90,11 +100,13 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
         initial = _format_strike_direction_confidence(
             strike_display, p.get("recommendation") or "call", initial_conf
         )
+        starting_price_display = _format_starting_price_display(p.get("starting_price"))
 
         updated_result = get_prediction(p["symbol"], horizon=horizon or "1mo")
         if updated_result:
+            updated_strike_display = _format_strike_display(updated_result.get("suggested_strike"))
             updated = _format_strike_direction_confidence(
-                strike_display,
+                updated_strike_display,
                 updated_result.get("direction") or "call",
                 float(updated_result.get("confidence") or 0),
             )
@@ -150,6 +162,7 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             "date_range_short": date_range_str,
             "Prediction": prediction_label,
             "strike_display": strike_display,
+            "starting_price_display": starting_price_display,
             "Initial prediction": initial,
             "Updated prediction": updated,
             "Result": result_display,
@@ -168,6 +181,7 @@ def build_synthetic_display_row(
     features: Optional[Dict[str, Any]] = None,
     feature_set_version: Optional[str] = None,
     suggested_strike: Optional[float] = None,
+    starting_price: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
     Build a single display row for a Best Trade preview (no DB row, no updated prediction).
@@ -207,6 +221,7 @@ def build_synthetic_display_row(
     date_range_str = format_date_range(created, end_date)
     horizon_label = HORIZON_DISPLAY.get(horizon, horizon)
     strike_display = _format_strike_display(suggested_strike)
+    starting_price_display = _format_starting_price_display(starting_price)
     initial = _format_strike_direction_confidence(
         strike_display, recommendation or "call", float(confidence)
     )
@@ -218,6 +233,7 @@ def build_synthetic_display_row(
         "horizon_label": horizon_label,
         "date_range_short": date_range_str,
         "strike_display": strike_display,
+        "starting_price_display": starting_price_display,
         "Initial prediction": initial,
         "Updated prediction": "—",
         "Result": "",

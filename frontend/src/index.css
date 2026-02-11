@@ -379,6 +379,20 @@ input, select {
 }
 .prediction-card .card-symbol-horizon {
   margin-bottom: 0.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.prediction-card .card-direction-arrow {
+  font-size: 1.25em;
+  line-height: 1;
+  font-weight: bold;
+}
+.prediction-card .card-direction-arrow--up {
+  color: var(--color-success, #0a0);
+}
+.prediction-card .card-direction-arrow--down {
+  color: var(--color-error, #c00);
 }
 .prediction-card .card-symbol {
   font-family: var(--font-family-card);
@@ -392,6 +406,54 @@ input, select {
   color: var(--color-muted);
   margin-left: 0.35em;
 }
+.prediction-card .card-strike-inline {
+  font-size: var(--font-size-md);
+  color: var(--color-muted);
+  margin-left: 0.5em;
+  font-weight: normal;
+}
+.prediction-card .card-direction-inline {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  margin-left: 0.35em;
+}
+.prediction-card .card-best-trade-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem var(--space-sm);
+  align-items: start;
+  justify-items: start;
+}
+.prediction-card .card-best-trade-meta .card-meta-row {
+  display: contents;
+}
+.prediction-card .card-best-trade-meta .card-bubble-label {
+  min-width: 4.5em;
+  padding-top: 2px;
+}
+.prediction-card .card-best-trade-meta .card-meta-value,
+.prediction-card .card-best-trade-meta .bubble {
+  justify-self: start;
+}
+.prediction-card .card-suggested-wrap {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 0.2rem;
+}
+.prediction-card .card-entry {
+  font-size: var(--font-size-md);
+  color: var(--color-muted);
+  margin-bottom: 0.2rem;
+}
+.prediction-card .card-meta-value {
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+  font-weight: 500;
+}
 .prediction-card .card-date-range {
   font-size: var(--font-size-md);
   color: var(--color-muted);
@@ -402,6 +464,23 @@ input, select {
   font-size: var(--font-size-md);
   color: var(--color-muted);
   margin-bottom: 0.2rem;
+}
+.prediction-card .card-prediction-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem var(--space-sm);
+  align-items: start;
+  justify-items: start;
+}
+.prediction-card .card-prediction-meta .card-meta-row {
+  display: contents;
+}
+.prediction-card .card-prediction-meta .card-bubble-label {
+  min-width: 4.5em;
+  padding-top: 2px;
+}
+.prediction-card .card-prediction-meta .bubble {
+  justify-self: start;
 }
 .prediction-card .card-initial-wrap,
 .prediction-card .card-updated-wrap {
