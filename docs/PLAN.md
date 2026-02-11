@@ -129,6 +129,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Deleted/archived and future predictions:** When a prediction is **deleted** (from active or permanently removed from archive), the row is removed from the DB, so it already does **not** influence accuracy or future training. No TODO needed.
 - **Export watchlist (TODO):** Export predictions table to CSV or copy to clipboard.
 - **View modal: date range on chart (TODO):** Draw prediction date range (created_at → end_date) on the price chart.
+- **Best Trade ranking (TODO):** Use price delta alongside confidence so "best" can mean more than "most likely to happen" — surface trades that combine high probability with meaningful profit potential (expected value: e.g. confidence × |price delta|). Price delta is already shown on Best Trade cards; ranking or scoring by it is future work.
 - **Predictions filters:** **Done.** Result (All / Pending / Correct / Wrong), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Optional date range filter can be added later.
 
 ---

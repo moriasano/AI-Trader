@@ -64,7 +64,7 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 
 ### Best Trade cards
 
-- **Layout:** 5 rows (one per timeframe), 3 cards per row. Card: rank badge 1st/2nd/3rd (gold/silver/bronze, fixed-size circle), symbol, horizon label, date range, Initial prediction, Track / Tracked button (fixed min-width).
+- **Layout:** 5 rows (one per timeframe), 3 cards per row. Card: rank badge 1st/2nd/3rd (gold/silver/bronze, fixed-size circle), symbol, horizon label, date range, meta block (Entry, Price Δ, Confidence — labels left, values right, edge-to-edge), Track / Tracked button (fixed min-width).
 - **Component:** `PredictionCard` with `showUpdated={false}`, `showActions={false}`, `rank`, `initialLabel="Prediction"`, `trackPayload`, `onTrack`, `tracked`.
 
 ---

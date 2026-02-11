@@ -274,4 +274,6 @@ def build_synthetic_display_row(
         "updated_confidence": float(confidence),
         "created_at": created,
         "source": "best_trade",
+        "starting_price": starting_price,
+        "suggested_strike": suggested_strike,
     }

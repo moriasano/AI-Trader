@@ -88,6 +88,17 @@ export function PredictionCard({
   const suggestedValue = isBestTradeCard
     ? `${row.strike_display ?? "—"} ${directionLabel}`
     : ""
+  // Best Trade: price delta % = (strike - entry) / entry (model's expected move to strike)
+  const entryNum = row.starting_price != null ? Number(row.starting_price) : NaN
+  const strikeNum = row.suggested_strike != null ? Number(row.suggested_strike) : NaN
+  const priceDeltaPct =
+    isBestTradeCard && Number.isFinite(entryNum) && entryNum > 0 && Number.isFinite(strikeNum)
+      ? ((strikeNum - entryNum) / entryNum) * 100
+      : null
+  const priceDeltaPctDisplay =
+    priceDeltaPct !== null
+      ? `${priceDeltaPct >= 0 ? "+" : ""}${priceDeltaPct.toFixed(1)}%`
+      : "—"
 
   // Parse Initial/Updated for regular cards: header + deltas
   const initialParsed = parsePrediction(row["Initial prediction"] ?? "")
@@ -137,10 +148,14 @@ export function PredictionCard({
           {showDateRange && row.date_range_short && (
             <div className="card-date-under-days">{row.date_range_short.replace(/\s+to\s+/i, " → ")}</div>
           )}
-          <div className="card-meta-block">
+          <div className="card-meta-block card-meta-block--edges">
             <div className="card-meta-line">
               <span className="card-meta-label">Entry</span>
               <span className="card-meta-value">{entryDisplay}</span>
+            </div>
+            <div className="card-meta-line">
+              <span className="card-meta-label">Price Δ</span>
+              <span className="card-meta-value">{priceDeltaPctDisplay}</span>
             </div>
             <div className="card-meta-line">
               <span className="card-meta-label">Confidence</span>

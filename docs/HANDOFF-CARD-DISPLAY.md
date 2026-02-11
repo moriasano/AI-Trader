@@ -32,7 +32,7 @@
 2. **Days left** — Same as Predictions.
 3. **Date range** — Under days left when available (same format as Predictions).
 4. **Card title** — **SYMBOL $strike DIRECTION** (e.g. **AMZN $214 CALL**); same style as Predictions title (`.card-title-header`, `.card-title-main`). No prediction pill below.
-5. **Meta block** — Same as Predictions: **Entry** and **Confidence** (labels left, values centered); small grey.
+5. **Meta block** — Three rows: **Entry**, **Price Δ**, **Confidence** (labels left, values right, edge-to-edge; `.card-meta-block--edges`). Small grey; tighter margin above the divider.
 6. **Track button** — Centered; becomes **Tracked** (green, disabled) after use. No Advanced/Archive/Remove.
 7. **Card styling** — Best Trade cards use `.prediction-card--best-trade` with a **3px left border** accent (default grey); when ranked, left border uses rank color (gold/silver/bronze via `.prediction-card--rank-1` etc.).
 

@@ -21,6 +21,10 @@ export interface DisplayRow {
   strike_display: string
   /** Price at time of prediction (Best Trade preview): "$150" or "—". Optional on regular display rows. */
   starting_price_display?: string
+  /** Numeric entry price (Best Trade preview) for price delta %; optional. */
+  starting_price?: number | null
+  /** Numeric suggested strike (Best Trade preview) for price delta %; optional. */
+  suggested_strike?: number | null
   "Initial prediction": string
   "Updated prediction": string
   Result: string
