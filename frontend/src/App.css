@@ -24,9 +24,12 @@
   padding: 0.4rem var(--space-sm);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: var(--font-size-body);
+  transition: background-color var(--duration-interaction) var(--ease-out),
+    border-color var(--duration-interaction) var(--ease-out),
+    color var(--duration-interaction) var(--ease-out);
 }
 .tab:hover {
   background: var(--color-bg);
@@ -43,8 +46,9 @@
   max-width: fit-content;
   padding: var(--space-md);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   display: flex;
   justify-content: center;
   gap: var(--space-md);
@@ -74,8 +78,9 @@
 .best-trade-section {
   padding: var(--space-md);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 /* Performance: fixed width (same as Watchlist), centered */
 .best-trade-dashboard {
@@ -203,6 +208,7 @@
   background: transparent;
   cursor: pointer;
   color: var(--color-text);
+  transition: color var(--duration-interaction) var(--ease-out);
 }
 .expandable-section-header:hover {
   color: var(--color-primary);
@@ -284,8 +290,8 @@
   list-style: none;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-dropdown);
   max-height: 240px;
   overflow-y: auto;
   z-index: 10001; /* above tooltips (z-index 10000) so suggestions aren't covered */
@@ -294,6 +300,7 @@
   padding: 0.4rem var(--space-sm);
   cursor: pointer;
   font-size: var(--font-size-body);
+  transition: background-color var(--duration-interaction) var(--ease-out);
 }
 .ticker-suggestion:hover {
   background: var(--color-surface-hover-alt);
@@ -323,8 +330,9 @@
   margin-top: var(--space-md);
   padding: var(--space-md);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 .predictions-section {
   margin-top: 0;
@@ -336,7 +344,7 @@
   color: var(--color-muted);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 /* Error variant for load-failure empty state */
 .empty-state--error {
@@ -388,10 +396,12 @@
   font-size: var(--font-size-2xl);
   line-height: 1;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-muted);
   cursor: pointer;
+  transition: color var(--duration-interaction) var(--ease-out),
+    background-color var(--duration-interaction) var(--ease-out);
 }
 .modal-close:hover {
   color: var(--color-text);
@@ -413,6 +423,8 @@
   background: transparent;
   color: var(--color-muted);
   cursor: pointer;
+  transition: color var(--duration-interaction) var(--ease-out),
+    border-bottom-color var(--duration-interaction) var(--ease-out);
 }
 .modal-tab:hover {
   color: var(--color-text);

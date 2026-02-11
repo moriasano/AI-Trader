@@ -22,19 +22,32 @@ All typography, color, and spacing are defined in **`:root`** in `frontend/src/i
 
 ### Color
 
+The palette is **elevated**: deeper primary (slate/navy), softer neutrals (cool grays), and slightly muted semantic colors so the UI feels refined rather than default.
+
 - **Text:** `--color-text`, `--color-muted`, `--color-muted-strong`
 - **Borders:** `--color-border`, `--color-border-light`
 - **Backgrounds:** `--color-bg`, `--color-surface`, `--color-surface-hover`, `--color-surface-hover-alt`
 - **Primary:** `--color-primary`, `--color-primary-hover`, `--color-primary-light`, `--color-primary-light-hover`
-- **Feedback:** `--color-success`, `--color-success-border`, `--color-success-bg`; `--color-error`, `--color-error-border`, `--color-error-bg`; `--color-warning*`, `--color-warning-alt*`
+- **Feedback:** `--color-success`, `--color-success-border`, `--color-success-bg`; `--color-error`, `--color-error-border`, `--color-error-hover`, `--color-error-bg`; `--color-warning*`, `--color-warning-alt*`
 - **Overlay / shadow:** `--color-overlay`, `--color-shadow`, `--color-tooltip-bg`
 
-Do not introduce new hex or rgb values in CSS or inline styles; add a token if needed.
+Do not introduce new hex or rgb values in CSS or inline styles; add a token if needed. Recharts and similar libs that need a color string: use the same hex as the token (see `index.css` :root) so charts match the palette.
 
 ### Spacing
 
 - **Scale:** `--space-xs` (0.25rem), `--space-sm` (0.5rem), `--space-md` (1rem), `--space-lg` (1.5rem), `--space-xl` (2rem).
 - Use for `padding`, `margin`, `gap`. Prefer these over raw `0.5rem`, `1rem`, etc.
+
+### Radius and shadows
+
+- **Radius:** `--radius-sm` (6px), `--radius-md` (10px), `--radius-lg` (16px). Use for `border-radius` on buttons, inputs, cards, modals.
+- **Shadows (layered, soft):** `--shadow-card` (cards and panes), `--shadow-card-hover` (card hover state), `--shadow-modal` (modals), `--shadow-dropdown` (dropdowns, e.g. ticker suggestions). Use these instead of hardcoded `box-shadow`.
+
+### Motion
+
+- **Interaction:** `--duration-interaction` (0.2s), `--ease-out`. Use for `transition` on interactive elements (buttons, tabs, cards, dropdown items, modal close). Keeps hover/active feedback consistent.
+- **Card hover:** Prediction cards use `--shadow-card-hover` and a slight `translateY(-2px)` on hover; the card row has padding so the shadow is not clipped.
+- **Modal entrance:** Overlay and modal use short fade/scale animations on open (see `overlay-in` and `modal-in` keyframes in `index.css`).
 
 ---
 

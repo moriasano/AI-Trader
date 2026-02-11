@@ -182,7 +182,7 @@ def _serialize_prediction(p: dict) -> dict:
 
 @app.get("/api/predictions/{prediction_id}/snapshots")
 def get_prediction_snapshots(prediction_id: int):
-    """Confidence-over-time by day (for Advanced modal chart)."""
+    """Confidence-over-time by day (Advanced chart) and features_json per day (Advanced Features tab)."""
     rows = get_prediction_snapshots_by_day(prediction_id)
     return rows
 

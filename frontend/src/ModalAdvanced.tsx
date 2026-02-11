@@ -1,4 +1,4 @@
-/** Advanced (detail) modal: Recharts line charts (price, confidence), OHLC, features at prediction time. Tabs per section. */
+/** Advanced (detail) modal: Price (prediction period + 120d), Confidence, OHLC, Features by date. Tabs: Price first; Features has Version dropdown and date as table title. */
 import { useEffect, useState } from "react"
 import {
   LineChart as RechartsLineChart,
@@ -224,7 +224,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                       <div className="chart-placeholder" style={{ minHeight: 220 }}>
                         <ResponsiveContainer width="100%" height={220}>
                           <RechartsLineChart data={priceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
                             <XAxis
                               dataKey="date"
                               tick={{ fontSize: 11 }}
@@ -240,7 +240,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                               labelFormatter={(label) => `Date: ${label}`}
                               formatter={(value: number) => [`Close: $${value.toFixed(2)}`, "Close"]}
                             />
-                            <Line type="monotone" dataKey="close" stroke="#0d6efd" strokeWidth={2} dot={false} name="Close" />
+                            <Line type="monotone" dataKey="close" stroke="#1e3a5f" strokeWidth={2} dot={false} name="Close" />
                           </RechartsLineChart>
                         </ResponsiveContainer>
                       </div>
@@ -249,7 +249,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                       <div className="chart-placeholder" style={{ minHeight: 220 }}>
                         <ResponsiveContainer width="100%" height={220}>
                           <RechartsLineChart data={priceChartData120} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
                             <XAxis
                               dataKey="date"
                               tick={{ fontSize: 11 }}
@@ -265,7 +265,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                               labelFormatter={(label) => `Date: ${label}`}
                               formatter={(value: number) => [`Close: $${value.toFixed(2)}`, "Close"]}
                             />
-                            <Line type="monotone" dataKey="close" stroke="#0d6efd" strokeWidth={2} dot={false} name="Close" />
+                            <Line type="monotone" dataKey="close" stroke="#1e3a5f" strokeWidth={2} dot={false} name="Close" />
                           </RechartsLineChart>
                         </ResponsiveContainer>
                       </div>
@@ -320,7 +320,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                       <div className="chart-placeholder" style={{ minHeight: 220 }}>
                         <ResponsiveContainer width="100%" height={220}>
                           <RechartsLineChart data={confidenceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
                             <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")} />
                             <YAxis
                               domain={[0, 100]}
@@ -332,7 +332,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                               labelFormatter={(label) => `Day: ${label}`}
                               formatter={(value: number) => [`${value.toFixed(1)}%`, "Confidence"]}
                             />
-                            <Line type="monotone" dataKey="confidence" stroke="#198754" strokeWidth={2} dot={false} name="Confidence" />
+                            <Line type="monotone" dataKey="confidence" stroke="#2d7a3e" strokeWidth={2} dot={false} name="Confidence" />
                           </RechartsLineChart>
                         </ResponsiveContainer>
                       </div>

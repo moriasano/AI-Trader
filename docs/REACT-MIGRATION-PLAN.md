@@ -46,7 +46,7 @@ All handlers call into existing `ai_trader` modules; no business logic in the AP
 | `GET /api/predictions` | List active predictions as **display rows** (for cards/table) | `list_tracked_predictions()` → `build_prediction_display_rows()` |
 | `POST /api/predictions` | Create prediction | `create_prediction(symbol, horizon)`; body `{ "symbol": "AAPL", "horizon": "1mo" }`; return when done (no streaming for now) |
 | `GET /api/predictions/:id` | Single prediction (for Advanced modal) | `get_tracked_prediction(id)` |
-| `GET /api/predictions/:id/snapshots` | Confidence-over-time (by day) | `get_prediction_snapshots_by_day(id)` |
+| `GET /api/predictions/:id/snapshots` | Confidence by day + features per day (Advanced chart & Features tab) | `get_prediction_snapshots_by_day(id)` |
 | `GET /api/prices/:symbol` | Cached OHLC for chart / Advanced | `get_cached_prices(symbol)` — return JSON (e.g. index as date, columns as OHLC) |
 | `POST /api/predictions/:id/archive` | Archive prediction | `archive_prediction(id)`; optional body `{ "confirm_not_expired": true }` if you want server-side check |
 | `DELETE /api/predictions/:id` | Remove prediction | `delete_tracked_prediction(id)` |
@@ -139,7 +139,7 @@ If running `uvicorn` from npm is awkward (e.g. Windows), alternatives: a small P
 
 - **Refresh:** Calls `POST /api/refresh` (re-fetch data + resolve past-due), then `GET /api/predictions`; React state updates and cards re-render in place (no page reload).
 - **Card actions:** Icon-only buttons (📊 📦 🗑️) with `data-tooltip` (CSS tooltips); compact padding. Card status circle top-right: pending −, correct ✓, wrong ✗.
-- **Advanced modal:** Recharts line charts (price, confidence) with axes, grid, hover tooltips; OHLC; Features at prediction time. Modal header: title + × close. Parses `features_json` from the prediction and renders a Feature → Value table; shows feature set version; “Not recorded” for older rows.
+- **Advanced modal:** Tab order Price → Confidence → OHLC → Features (default Price). Price tab: prediction-period chart then last 120 days. Confidence: daily avg. OHLC: prediction period. Features by date: Version dropdown (1, 2, 3…) at bottom; date as table title; at prediction + per refresh day. Modal header: title + source badge + × close. Brief description under each tab.
 
 - **Live updates:** All actions (Create Prediction, Archive, Remove, Refresh, Backfill, Restore) refetch predictions and update state only—no full page refresh.
 - **Notifications (toast) — messaging standard:** All errors and non-empty feedback use the toast system (top-right, 3s auto-dismiss): yellow for success, red for error. No inline error text or `window.alert` for feedback. See HANDOFF-UI.md § Notifications. New features must use `notify()` for success/error.

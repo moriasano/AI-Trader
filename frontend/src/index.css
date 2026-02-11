@@ -38,37 +38,38 @@
   --font-size-meta: var(--font-size-sm);
   --font-size-tooltip: var(--font-size-sm);
 
-  /* Color tokens */
-  --color-text: #212529;
-  --color-muted: #6c757d;
-  --color-muted-strong: #495057;
-  --color-border: #dee2e6;
-  --color-border-light: #eee;
-  --color-bg: #f8f9fa;
-  --color-surface: #fff;
-  --color-surface-hover: #e9ecef;
-  --color-surface-hover-alt: #f0f4f8;
-  --color-primary: #0d6efd;
-  --color-primary-hover: #0b5ed7;
-  --color-primary-light: #6ea8fe;
-  --color-primary-light-hover: #5b9aef;
-  --color-success: #155724;
-  --color-success-border: #28a745;
-  --color-success-bg: #d4edda;
-  --color-error: #721c24;
-  --color-error-border: #dc3545;
-  --color-error-bg: #f8d7da;
-  --color-error-border-alt: #f5c6cb;
-  --color-warning: #856404;
-  --color-warning-border: #ffc107;
-  --color-warning-bg: #fff3cd;
-  --color-warning-alt: #99400a;
-  --color-warning-alt-border: #fd7e14;
-  --color-warning-alt-bg: #ffe5d0;
-  --color-tooltip-bg: #333;
-  --color-overlay: rgba(0, 0, 0, 0.4);
-  --color-shadow: rgba(0, 0, 0, 0.2);
-  --color-scrollbar: #ced4da;
+  /* Color tokens — elevated palette: deeper primary, softer neutrals */
+  --color-text: #1a202c;
+  --color-muted: #5a6575;
+  --color-muted-strong: #3d4654;
+  --color-border: #e2e6ea;
+  --color-border-light: #eef0f2;
+  --color-bg: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-surface-hover: #e8eaed;
+  --color-surface-hover-alt: #eef2f6;
+  --color-primary: #1e3a5f;
+  --color-primary-hover: #2c5282;
+  --color-primary-light: #5b7fa3;
+  --color-primary-light-hover: #4a6d8f;
+  --color-success: #1e5631;
+  --color-success-border: #2d7a3e;
+  --color-success-bg: #d6eedc;
+  --color-error: #8b2a2a;
+  --color-error-border: #c53030;
+  --color-error-hover: #9b3a3a;
+  --color-error-bg: #fce8e8;
+  --color-error-border-alt: #f5c6c6;
+  --color-warning: #744210;
+  --color-warning-border: #d69e2e;
+  --color-warning-bg: #fef5e7;
+  --color-warning-alt: #7c4a03;
+  --color-warning-alt-border: #dd6b20;
+  --color-warning-alt-bg: #fef3e8;
+  --color-tooltip-bg: #2d3748;
+  --color-overlay: rgba(26, 32, 44, 0.45);
+  --color-shadow: rgba(26, 32, 44, 0.15);
+  --color-scrollbar: #c4c9d1;
   /* Rank badge (gold/silver/bronze) keep gradients as-is; semantic names below */
   --color-rank-1-text: #5c4a1a;
   --color-rank-1-border: #c9a227;
@@ -83,6 +84,21 @@
   --space-md: 1rem;
   --space-lg: 1.5rem;
   --space-xl: 2rem;
+
+  /* Border radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  /* Shadows: layered, soft — use for depth without heaviness */
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.06), 0 8px 20px rgba(0, 0, 0, 0.10);
+  --shadow-modal: 0 4px 6px rgba(0, 0, 0, 0.04), 0 16px 48px rgba(0, 0, 0, 0.12);
+  --shadow-dropdown: 0 2px 8px rgba(0, 0, 0, 0.06), 0 12px 24px rgba(0, 0, 0, 0.08);
+
+  /* Motion: use for interactive transitions */
+  --duration-interaction: 0.2s;
+  --ease-out: ease-out;
 }
 
 /* Custom tooltips (Chrome-friendly; native title can be unreliable) */
@@ -139,9 +155,12 @@ button {
   font: inherit;
   cursor: pointer;
   padding: 0.4em 0.8em;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
+  transition: background-color var(--duration-interaction) var(--ease-out),
+    border-color var(--duration-interaction) var(--ease-out),
+    color var(--duration-interaction) var(--ease-out);
 }
 button:hover {
   background: var(--color-surface-hover);
@@ -160,14 +179,14 @@ button.danger {
   border-color: var(--color-error-border);
 }
 button.danger:hover {
-  background: #bb2d3b;
+  background: var(--color-error-hover);
 }
 
 input, select {
   font: inherit;
   padding: 0.4em 0.6em;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .error {
@@ -218,22 +237,43 @@ input, select {
   align-items: center;
   justify-content: center;
   z-index: 1000;
+  animation: overlay-in var(--duration-interaction) var(--ease-out);
+}
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .modal {
   background: var(--color-surface);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px var(--color-shadow);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
   max-width: 90vw;
   max-height: 90vh;
   overflow: auto;
   padding: var(--space-lg);
+  animation: modal-in var(--duration-interaction) var(--ease-out);
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* Card row: horizontal scroll; scrollbar only on row hover (Chrome/Firefox) */
 .card-row-scroll {
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: var(--space-sm);
+  /* Padding so card hover (shadow + translateY) isn’t clipped by container */
+  padding: 6px 8px 18px 8px;
   display: flex;
   gap: var(--space-md);
   align-items: stretch;
@@ -259,11 +299,19 @@ input, select {
   min-width: 220px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: var(--space-md);
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--duration-interaction) var(--ease-out),
+    border-color var(--duration-interaction) var(--ease-out),
+    transform var(--duration-interaction) var(--ease-out);
+}
+.prediction-card:hover {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
 /* Status circle (top right): pending −, correct ✓ green, wrong ✗ red */
 .prediction-card .card-status {
@@ -416,7 +464,7 @@ input, select {
   background: transparent;
   cursor: pointer;
   font-size: var(--font-size-default);
-  transition: transform 0.15s ease;
+  transition: transform var(--duration-interaction) var(--ease-out);
 }
 .symbol-row-toggle:hover {
   transform: scale(1.3);
