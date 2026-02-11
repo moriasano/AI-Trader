@@ -4,8 +4,8 @@
 
 /*
  * CENTRAL: Design tokens (typography, color, spacing).
- * Use these variables instead of hardcoded values. See docs/STYLE-GUIDE.md.
- * Future agents: when adding new UI, use --color-*, --font-size-*, --space-*.
+ * Use var(--color-*), var(--font-size-*), var(--space-*) instead of hardcoded values.
+ * See docs/STYLE-GUIDE.md. Other central entry points: docs/CODEBASE-MAINTENANCE.md (search for CENTRAL:).
  */
 :root {
   --font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;

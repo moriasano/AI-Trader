@@ -4,7 +4,7 @@
  */
 const API = "/api"
 
-/** Fallback when GET /horizons fails. Prefer getHorizons() from API. Single source for horizon option list. */
+/** CENTRAL: Single source for horizon options. Prefer getHorizons() from API; use this when API is unavailable. See docs/CODEBASE-MAINTENANCE.md. */
 export const DEFAULT_HORIZONS: { label: string; value: string }[] = [
   { label: "1 week", value: "1w" },
   { label: "2 weeks", value: "2w" },

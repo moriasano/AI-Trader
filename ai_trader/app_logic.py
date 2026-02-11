@@ -1,6 +1,8 @@
 """
-Application business logic used by the Streamlit app: cache refresh and create-prediction flow.
-Keeps app.py thin (UI only); logic and data access live here.
+Application business logic used by both Streamlit (app.py) and the REST API (api/main.py).
+
+Cache refresh, create_prediction, Best Trade preview/track, and refresh_data_for_symbols live here.
+Keeps UI layers thin; no UI-specific logic. See docs/PLAN.md and docs/HANDOFF-UI.md for scope and key files.
 """
 
 from datetime import date, datetime, timedelta, timezone

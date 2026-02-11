@@ -88,8 +88,9 @@ When doing UI or backend work:
 1. **Tabs + Best Trade:** **Done.** Two tabs (Predictions \| Best Trade). Predictions: **Manual Prediction** (narrow box, Predict button). Best Trade: Performance (tracked only) → **Today's Predictions** (5 rows × 3 cards, time label left/cards centered; gold/silver/bronze rank badges, Track button; Get Best/Refresh at bottom; grid in sessionStorage) → Watchlist (narrow, centered); Analytics two-block. Advanced modal: source badge (Manual | Best Trade), tab order Price → Confidence → OHLC → Features (default Price); Features by date with Version dropdown. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent Best Trade tab planned as follow-up.
 2. **Ticker input** — **Done.** Text box with validation (empty, too long, invalid chars). **Autocomplete:** suggestions appear in a dropdown below the input after typing at least one character; powered by `GET /api/symbols/search` and `search_symbols()` in [ai_trader/symbols.py](../ai_trader/symbols.py). User can still type any symbol.
 3. **Analytics:** **Done.** Modal shows Best Trade–only block (when present) then All predictions. No dashboards on Predictions page.
-4. **Options guidance** — High-level text (+ maybe suggested expiry). **Later:** options chain (strikes/expiries); when we add strike, store suggested strike (and optionally expiry) at creation for backtest—see [PLAN.md](PLAN.md) §5.1 and [HANDOFF-ML.md](HANDOFF-ML.md) § Strike / options chain.
-5. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
+4. **Strike price (next priority)** — Exact scope TBD: define what “strike price functionality” means (e.g. suggested strike at creation, UI display, store for backtest, options chain source). Then implement; see [PLAN.md](PLAN.md) §5 Next and [HANDOFF-ML.md](HANDOFF-ML.md) § Strike / options chain.
+5. **Options guidance** — High-level text (+ maybe suggested expiry). **Later:** full options chain (strikes/expiries); when we add strike, store suggested strike (and optionally expiry) at creation for backtest—see [PLAN.md](PLAN.md) §5.1.
+6. **Model optimization** — See [HANDOFF-ML.md](HANDOFF-ML.md).
 
 ---
 

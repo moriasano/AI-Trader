@@ -225,7 +225,7 @@ def show_detail(sym: str, prediction_id: int = None):
 
 @st.dialog("Analytics", width="large")
 def _show_analytics_modal():
-    """Analytics: counts, distribution, accuracy (resolved). TODO: hook into self-improvement (Phase D — accuracy as features in model/training)."""
+    """Analytics: counts, distribution, accuracy (resolved). Phase D (accuracy as model features) not yet wired — see HANDOFF-SELF-IMPROVING.md."""
     active = list_tracked_predictions()
     archived = list_archived_predictions()
     all_preds = active + archived

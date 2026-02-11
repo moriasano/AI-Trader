@@ -1,3 +1,8 @@
+/**
+ * Types for API responses and card display.
+ * DisplayRow shape matches backend build_prediction_display_rows(); see docs/HANDOFF-CARD-DISPLAY.md for card layout.
+ */
+
 /** Response from GET /api/predictions */
 export interface PredictionsResponse {
   rows: DisplayRow[]

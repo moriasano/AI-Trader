@@ -19,14 +19,14 @@
 
 ## Markers in code
 
-Files that define centralized behavior are marked so agents can find them:
+Files that define centralized behavior are marked so agents can find them. **For agents:** Search the repo for the string `CENTRAL:` (e.g. in `frontend/src` and this doc) to locate these entry points quickly.
 
 - **`frontend/src/index.css`** — Top-of-file comment: `CENTRAL: Design tokens... See docs/STYLE-GUIDE.md`
-- **`frontend/src/api.ts`** — Top-of-file comment: `CENTRAL: All API calls go through apiJson(); add new endpoints here`
+- **`frontend/src/api.ts`** — Top-of-file comment: `CENTRAL: All API calls go through apiJson(); add new endpoints here`. Horizon list: `getHorizons()` + `DEFAULT_HORIZONS` (single source).
 - **`frontend/src/utils.ts`** — JSDoc on `getErrorMessage`: `CENTRAL: User-facing error message from unknown throwable... See docs/CODEBASE-MAINTENANCE.md`
 - **`App.tsx`** — Comment above `notify`: `CENTRAL: Toast notification (messaging standard)... See docs/CODEBASE-MAINTENANCE.md`
 
-When you add a new centralized helper or constant, add a short **CENTRAL:** comment and point to this doc or STYLE-GUIDE.md.
+When you add a new centralized helper or constant, add a short **CENTRAL:** comment and point to this doc or STYLE-GUIDE.md so future agents can discover it.
 
 ---
 
