@@ -80,7 +80,6 @@ export function PredictionCard({
   const suggestedValue = isBestTradeCard
     ? `${row.strike_display ?? "—"} ${directionLabel}`
     : ""
-
   return (
     <div className="prediction-card">
       <div className={`card-status ${statusClass}`} title={statusTitle} aria-label={statusAriaLabel}>
@@ -102,14 +101,6 @@ export function PredictionCard({
         )}
         {showHorizon && <span className="card-horizon">{row.horizon_label}</span>}
       </div>
-      {showDateRange && row.date_range_short && (
-        <div className="card-date-range">{row.date_range_short}</div>
-      )}
-      {!isBestTradeCard && (
-        <div className="card-entry">
-          Entry: {entryDisplay}
-        </div>
-      )}
       {isBestTradeCard && (
         <div className="card-best-trade-meta">
           <div className="card-suggested-wrap">
@@ -126,20 +117,29 @@ export function PredictionCard({
         </div>
       )}
       {!isBestTradeCard && (
-        <div className="card-prediction-meta">
-          <div className="card-meta-row">
-            <span className="card-bubble-label">{initialLabel}</span>
-            <span className="bubble bubble-initial bubble-sm">{initialBubbleText}</span>
+        <>
+          <div className="card-prediction-meta">
+            <div className="card-initial-wrap">
+              <span className="bubble bubble-initial bubble-initial--lg">{initialBubbleText}</span>
+            </div>
+          </div>
+          <div className="card-entry-date-wrap">
+            <div className="card-entry">
+              Entry: {entryDisplay}
+            </div>
+            {showDateRange && row.date_range_short && (
+              <div className="card-date-range card-date-range--footer">{row.date_range_short}</div>
+            )}
           </div>
           {showUpdated && (
-            <div className="card-meta-row">
+            <div className="card-updated-row">
               <span className="card-bubble-label">Updated</span>
               <span className={`bubble bubble-sm ${row.bubble_type}`} style={row.bubble_type !== "gray" && row.bubble_type !== "white" ? { opacity: 0.35 + 0.65 * row.bubble_intensity } : undefined}>
                 {row["Updated prediction"]}
               </span>
             </div>
           )}
-        </div>
+        </>
       )}
       {row.Result !== "" && <div className="card-result">{row.Result}</div>}
       {showActions && onAdvanced != null && onArchive != null && onRemove != null && (

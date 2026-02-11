@@ -295,8 +295,8 @@ input, select {
 
 .prediction-card {
   position: relative;
-  flex: 0 0 220px;
-  min-width: 220px;
+  flex: 0 0 272px;
+  min-width: 272px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -444,10 +444,28 @@ input, select {
   align-items: center;
   margin-bottom: 0.2rem;
 }
+.prediction-card .card-entry-date-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 0.2rem;
+}
+.prediction-card .card-updated-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: 0.2rem;
+}
+.prediction-card .card-updated-row .card-bubble-label {
+  min-width: 4.5em;
+  padding-top: 2px;
+}
 .prediction-card .card-entry {
   font-size: var(--font-size-md);
   color: var(--color-muted);
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.15rem;
 }
 .prediction-card .card-meta-value {
   font-size: var(--font-size-md);
@@ -459,6 +477,11 @@ input, select {
   color: var(--color-muted);
   margin-top: -0.1rem;
   margin-bottom: 0.2rem;
+}
+.prediction-card .card-date-range--footer {
+  font-size: var(--font-size-caption);
+  margin-top: 0.25rem;
+  margin-bottom: 0;
 }
 .prediction-card .card-strike {
   font-size: var(--font-size-md);
@@ -482,6 +505,18 @@ input, select {
 .prediction-card .card-prediction-meta .bubble {
   justify-self: start;
 }
+.prediction-card .card-initial-wrap {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 0.2rem;
+}
+.prediction-card .bubble-initial--lg {
+  font-size: var(--font-size-body);
+  padding: 0.35em 0.75em;
+}
 .prediction-card .card-initial-wrap,
 .prediction-card .card-updated-wrap {
   display: flex;
@@ -499,6 +534,7 @@ input, select {
   background: var(--color-surface);
   color: var(--color-primary);
   border: 1px solid var(--color-primary);
+  font-weight: var(--font-weight-normal);
 }
 .prediction-card .card-result {
   font-size: var(--font-size-body);
