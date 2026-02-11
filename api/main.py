@@ -14,7 +14,9 @@ from pydantic import BaseModel
 from ai_trader.data import ensure_db, get_cached_prices
 from ai_trader.db import (
     DB_PATH,
+    HORIZON_DAYS,
     HORIZON_OPTIONS,
+    add_tracked_prediction,
     add_watchlist_symbol,
     archive_prediction,
     count_best_trade_predictions,
@@ -32,7 +34,7 @@ from ai_trader.db import (
 from ai_trader.app_logic import (
     aggregate_predictions_for_analytics,
     create_prediction,
-    get_best_predictions,
+    get_best_predictions_preview,
     refresh_data_for_symbols,
     refresh_watchlist_cache,
     resolve_past_due_predictions,
@@ -91,6 +93,16 @@ class WatchlistAddRequest(BaseModel):
 
 class BestPredictionRequest(BaseModel):
     horizon: str = "1mo"
+
+
+class BestPredictionTrackRequest(BaseModel):
+    """Payload to add one Best Trade suggestion to tracked_predictions (Track button)."""
+    symbol: str
+    recommendation: str  # "call" or "put"
+    confidence: float
+    horizon: str
+    features: Optional[dict] = None
+    feature_set_version: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
@@ -281,36 +293,60 @@ def delete_watchlist_symbol(symbol: str):
 
 
 # ---------------------------------------------------------------------------
-# Best Prediction (Best Trade tab: top 3 by confidence)
+# Best Prediction (Best Trade tab: preview per horizon, track one, dashboard)
 # ---------------------------------------------------------------------------
 
-@app.post("/api/best-prediction")
-def post_best_prediction(body: BestPredictionRequest):
-    """Run Get Best Prediction: top 3 from watchlist by confidence, add to predictions with source=best_trade. 1 run/day (UTC)."""
-    result = get_best_predictions(
+ALLOWED_HORIZONS = set(HORIZON_DAYS.keys())  # 1w, 2w, 1mo, 2mo, 3mo
+
+
+@app.post("/api/best-prediction/preview")
+def post_best_prediction_preview(body: BestPredictionRequest):
+    """Return top 3 suggestions for one horizon without writing to DB. Frontend calls once per horizon (1w, 2w, 1mo, 2mo, 3mo) for progressive load."""
+    result = get_best_predictions_preview(
         horizon=body.horizon or "1mo",
         top_n=3,
         status_callback=None,
     )
     if not result["success"]:
-        # 429 for rate limit (already run today), 400 for empty watchlist / other
-        detail = result["message"]
-        if "once per day" in detail.lower():
-            raise HTTPException(status_code=429, detail=detail)
-        raise HTTPException(status_code=400, detail=detail)
+        raise HTTPException(status_code=400, detail=result["message"])
     rows = result["rows"]
     symbols = list({(r.get("symbol") or "").strip().upper() for r in rows if r.get("symbol")})
     symbol_names = get_symbol_names(symbols)
     return {"rows": rows, "symbol_names": symbol_names}
 
 
+@app.post("/api/best-prediction/track")
+def post_best_prediction_track(body: BestPredictionTrackRequest):
+    """Add one Best Trade suggestion to tracked_predictions (Track button). Returns new id and display row."""
+    symbol = (body.symbol or "").strip().upper()
+    if not symbol:
+        raise HTTPException(status_code=400, detail="Symbol is required.")
+    rec = (body.recommendation or "").lower()
+    if rec not in ("call", "put"):
+        raise HTTPException(status_code=400, detail="recommendation must be 'call' or 'put'.")
+    if body.horizon not in ALLOWED_HORIZONS:
+        raise HTTPException(status_code=400, detail=f"horizon must be one of: {sorted(ALLOWED_HORIZONS)}.")
+    try:
+        pid = add_tracked_prediction(
+            symbol,
+            rec,
+            body.confidence,
+            horizon=body.horizon,
+            features_dict=body.features,
+            feature_set_version=body.feature_set_version,
+            source="best_trade",
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    pred = get_tracked_prediction(pid)
+    rows = build_prediction_display_rows([pred]) if pred else []
+    row = rows[0] if rows else None
+    return {"id": pid, "row": row}
+
+
 @app.get("/api/best-prediction/latest")
 def get_best_prediction_latest():
-    """Return the latest Best Trade run: up to 3 display rows plus dashboard stats (total, accuracy, raw counts)."""
-    preds = get_last_best_trade_predictions(limit=3)
-    rows = build_prediction_display_rows(preds) if preds else []
-    symbols = list({(r.get("symbol") or "").strip().upper() for r in rows if r.get("symbol")})
-    symbol_names = get_symbol_names(symbols)
+    """Return dashboard only (total, correct, wrong, pending, accuracy_pct) for Best Trade Performance section. Cards come from sessionStorage + preview."""
     total = count_best_trade_predictions()
     acc = get_accuracy_stats(source="best_trade")
     resolved = acc["total_resolved"]
@@ -324,7 +360,7 @@ def get_best_prediction_latest():
         "pending": pending,
         "accuracy_pct": acc["accuracy_pct"],
     }
-    return {"rows": rows, "symbol_names": symbol_names, "dashboard": dashboard}
+    return {"rows": [], "symbol_names": {}, "dashboard": dashboard}
 
 
 # ---------------------------------------------------------------------------

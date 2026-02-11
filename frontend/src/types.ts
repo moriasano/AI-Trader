@@ -38,6 +38,8 @@ export interface Prediction {
   feature_set_version: string | null
   archived?: number
   archived_at?: string | null
+  /** "manual" | "best_trade" — how this prediction was added (Manual Prediction vs Best Trade Track). */
+  source?: string
 }
 
 export interface SnapshotDay {
@@ -83,7 +85,7 @@ export interface Analytics {
   confidences: number[]
 }
 
-/** Response from GET /api/best-prediction/latest */
+/** Response from GET /api/best-prediction/latest (dashboard only; grid from sessionStorage + preview) */
 export interface BestTradeLatest {
   rows: DisplayRow[]
   symbol_names: Record<string, string>
@@ -94,6 +96,26 @@ export interface BestTradeLatest {
     pending: number
     accuracy_pct: number
   }
+}
+
+/** Payload sent to POST /api/best-prediction/track when user clicks Track on a card */
+export interface BestTradeTrackPayload {
+  symbol: string
+  recommendation: string
+  confidence: number
+  horizon: string
+  features?: Record<string, unknown>
+  feature_set_version?: string
+}
+
+/** One suggestion row from POST /api/best-prediction/preview: display fields + track payload (id may be 0) */
+export interface BestTradeSuggestionRow extends DisplayRow {
+  recommendation: string
+  horizon: string
+  confidence: number
+  features?: Record<string, unknown>
+  feature_set_version?: string
+  tracked?: boolean
 }
 
 export interface ArchivedPage {

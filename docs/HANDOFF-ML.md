@@ -41,7 +41,7 @@
 
 From [PLAN.md](PLAN.md) §5 and §5.1:
 
-1. **Get Best Prediction (TODO):** The Best Trade tab will call `get_prediction(symbol, horizon)` for each symbol in the symbol watchlist, then take the **top 3 by confidence** and add 3 tracked predictions. No change to model or features; same `get_prediction()` entry point. New endpoint (e.g. `POST /api/best-prediction`) will orchestrate this. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md).
+1. **Get Best Prediction:** **Done.** Best Trade tab calls `get_best_predictions_preview(horizon)` per horizon (no DB write); same `get_prediction()` per symbol. User clicks **Track** to add one suggestion via `add_tracked_prediction(..., source='best_trade')`. No change to model or features. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md).
 2. **Model optimization (main)** — Improve accuracy: try more/different features, tune hyperparameters (depth, n_estimators), or change model type. Use resolved outcomes (Phase C done; see Analytics) to evaluate.
 3. **Default training window 1 year** — Done: `MIN_TRAINING_DAYS` = 252; app_logic and messaging use 1 year.
 4. **Multiple horizons** — Done: 1w, 2w, 1mo, 2mo, 3mo in labels/train/predict and UI dropdown. Optional: per-horizon threshold or more horizons.

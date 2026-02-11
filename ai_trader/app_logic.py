@@ -22,7 +22,7 @@ from ai_trader.db import (
     resolve_prediction,
 )
 from ai_trader.model import get_prediction, get_prediction_as_of
-from ai_trader.ui.table import build_prediction_display_rows
+from ai_trader.ui.table import build_prediction_display_rows, build_synthetic_display_row
 from ai_trader.model.labels import UP_THRESHOLD
 
 # Minimum cached rows to avoid refetch before prediction (≈1 year of trading days)
@@ -115,15 +115,16 @@ def get_best_predictions(
 ) -> Dict[str, Any]:
     """
     Run predictions for all watchlist symbols, take top_n by confidence, add them to
-    tracked_predictions with source='best_trade', and return display rows for the UI.
+    tracked_predictions with source='best_trade', and return display rows.
 
-    Enforces 1 run per day (UTC): if any best_trade prediction was created today, returns error.
+    Enforces 1 run per day (UTC). Not used by the current Best Trade UI, which uses
+    get_best_predictions_preview (no DB write) + Track endpoint per card. Kept for
+    backward compatibility or other callers.
 
     Returns:
         - success: bool
         - message: str (error or success message)
-        - rows: list of display row dicts (same shape as build_prediction_display_rows) on success
-        - symbol_names: not set here; API layer can attach from get_symbol_names
+        - rows: list of display row dicts on success
     """
     if has_best_trade_run_today():
         return {
@@ -197,6 +198,85 @@ def get_best_predictions(
     return {
         "success": True,
         "message": f"Added top {len(rows)} predictions to your watchlist.",
+        "rows": rows,
+    }
+
+
+def get_best_predictions_preview(
+    horizon: str = "1mo",
+    top_n: int = 3,
+    status_callback: Optional[Callable[[str], None]] = None,
+) -> Dict[str, Any]:
+    """
+    Run predictions for all watchlist symbols, take top_n by confidence, and return
+    synthetic display rows without writing to the DB. Used by the Best Trade tab
+    "Get Best" flow: frontend calls this once per horizon and shows suggestions;
+    user clicks "Track" to add a suggestion via the track endpoint.
+
+    Does not check has_best_trade_run_today() and does not call add_tracked_prediction.
+
+    Returns:
+        - success: bool
+        - message: str (error or success message)
+        - rows: list of dicts with display fields plus recommendation, horizon,
+          confidence, features, feature_set_version for the Track API (id=0).
+    """
+    symbols = list_watchlist_symbols()
+    if not symbols:
+        return {
+            "success": False,
+            "message": "Watchlist is empty. Add symbols to the watchlist first.",
+            "rows": [],
+        }
+
+    def report(msg: str) -> None:
+        if status_callback:
+            status_callback(msg)
+
+    results: List[Dict[str, Any]] = []
+    for sym in symbols:
+        cached = get_cached_prices(sym)
+        if cached is None or cached.empty or len(cached) < MIN_CACHED_DAYS:
+            report(f"Fetching data for {sym}…")
+            df = fetch_historic_prices(sym, period="2y")
+            if df is None or df.empty:
+                continue
+            cache_prices(sym, df)
+        result = get_prediction(sym, horizon=horizon, status_callback=report)
+        if result:
+            results.append({
+                "symbol": sym,
+                "confidence": result["confidence"],
+                "direction": result["direction"],
+                "features": result.get("features"),
+                "feature_set_version": result.get("feature_set_version"),
+            })
+
+    if not results:
+        return {
+            "success": False,
+            "message": "No predictions could be run for watchlist symbols (insufficient data or model failed).",
+            "rows": [],
+        }
+
+    results.sort(key=lambda x: float(x["confidence"]), reverse=True)
+    top = results[:top_n]
+
+    rows = []
+    for r in top:
+        row = build_synthetic_display_row(
+            symbol=r["symbol"],
+            recommendation=r["direction"],
+            confidence=r["confidence"],
+            horizon=horizon,
+            features=r.get("features"),
+            feature_set_version=r.get("feature_set_version"),
+        )
+        rows.append(row)
+
+    return {
+        "success": True,
+        "message": f"Top {len(rows)} for {horizon}.",
         "rows": rows,
     }
 

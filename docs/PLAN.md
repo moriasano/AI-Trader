@@ -30,12 +30,12 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Dynamic ticker input** | Single field with autocomplete: suggestions appear after typing 1 character (React Create Prediction; GET /api/symbols/search). | **Done** |
 | **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
 | **Self-improving (Phases A+B+C)** | Features at creation/refresh, Advanced shows them; archive/log; **Phase C done:** resolve past-due, ✓/✗ in table and Log, accuracy in Analytics. Phase D (accuracy as model feature) see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | Partial (D pending) |
-| **Tabs** | React app will have two tabs: **Predictions** (default) = current flow; **Best Trade** (future home) = symbol watchlist + Get Best Prediction → top 3 cards. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | In progress |
-| **Symbol watchlist** | DB-backed list of ticker symbols on the Best Trade tab. User adds/removes via ticker input (reuse existing). Separate from tracked_predictions. | In progress |
-| **Best Trade** | Tab 2: watchlist (DB) + Get Best Prediction (timeframe → top 3 by confidence). Each run adds 3 predictions to the list; Best Trade tab shows those 3 cards (latest run only). Intended to become the home. See §5.1 and [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | In progress |
-| **Best Trade performance dashboard** | At top of Best Trade tab: suggestions count (3 per run; for now 1 run per day), % right (Best Trade–sourced only), raw counts in small text. Layout: dashboard first, then Predict section; structure so order can change later. Predictions from Best Trade stored with `source=best_trade`; manual with `source=manual`. | In progress |
-| **Get Best Prediction limit** | For now: only **1 run per day** (UTC); toast error if user tries again. TODO: decide final behavior (see §5.1). | In progress |
-| **Analytics: Best Trade + All** | No dashboards on Predictions page; all metrics in **Analytics** modal. Analytics shows (1) **Best Trade–only** summary (same dashboard style, smaller) and (2) **All predictions** metrics (manual + Best Trade). Percent prominent; raw counts in small text. Similar look for both. | In progress |
+| **Tabs** | React app: **Predictions** (default), **Best Trade** (watchlist + Get Best + Track). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
+| **Symbol watchlist** | DB-backed list on Best Trade tab; add/remove via TickerInput. | Done |
+| **Best Trade** | Tab 2: watchlist (DB) + Get Best (single button; 3 suggestions per timeframe 1w–3mo, progressive load). User clicks **Track** on a card to add to Predictions (source=best_trade). Grid + tracked state in sessionStorage. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
+| **Best Trade performance dashboard** | At top of Best Trade tab: **tracked** suggestions count, % right (only predictions user chose to track), raw counts. Data: source=best_trade only. | Done |
+| **Get Best / Track** | No run limit. Get Best loads preview only (no DB write). Only Track adds to Predictions; dashboard counts tracked only. | Done |
+| **Analytics: Best Trade + All** | No dashboards on Predictions page; all metrics in **Analytics** modal. Analytics shows (1) Best Trade–only (tracked) and (2) All predictions. | Done |
 
 ---
 
@@ -81,7 +81,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 [Data layer]        ← Yahoo Finance (yfinance) → local cache/DB (price_cache)
 [ML / prediction]   ← Features from history → model(s) → put/call + confidence
 [Tracking]         ← tracked_predictions (watchlist; source=best_trade|manual) + prediction_snapshots (confidence over time)
-[UI]               ← React (frontend/) + API (api/main.py) primary; two tabs (Predictions | Best Trade); Best Trade uses symbol watchlist (DB) + best-prediction endpoint (top 3). Streamlit (app.py) legacy/debug; tabs/Best Trade planned as follow-up.
+[UI]               ← React (frontend/) + API (api/main.py) primary; two tabs (Predictions | Best Trade); Best Trade uses watchlist + preview (3 per timeframe) + Track to add. Streamlit (app.py) legacy/debug; tabs/Best Trade planned as follow-up.
 ```
 
 - All components run **locally**.
@@ -110,7 +110,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Symbol validation** — Before Get prediction, validate symbol via quick yfinance check (`validate_symbol()` in ai_trader/symbols.py); invalid symbols return clear error (toast). Reuse for Best Trade watchlist when adding symbols.
 
 **Next**
-1. **Tabs + Best Trade (TODO)** — React: two tabs **Predictions** | **Best Trade** (default = Predictions). Best Trade tab: **performance dashboard at top** (suggestions count, % right, raw counts in small text; Best Trade–sourced only); then Predict section (watchlist + Get Best Prediction); layout structured so order can change later. **1 run per day** for Get Best Prediction; toast error if user tries again (TODO: decide final behavior, see §5.1). **Source field:** add `source` (`best_trade` | `manual`) to tracked_predictions; set when creating prediction (Best Trade vs Create Prediction). Analytics modal: Best Trade–only summary (smaller, same style) + All predictions metrics; percent prominent, raw counts in small text. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent tabs/Best Trade planned as follow-up.
+1. **Tabs + Best Trade** — **Done.** React: two tabs **Predictions** | **Best Trade** (default = Predictions). Best Trade: Performance (tracked only) → Get Best (single button; 3 per timeframe, progressive) → Suggestions by timeframe (5 rows × 3 cards, Track button) → Watchlist. Nothing added to Predictions until user clicks Track. **Source field:** `source` (`best_trade` | `manual`) on tracked_predictions; only Track sets best_trade. Analytics modal: Best Trade–only summary + All. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent planned as follow-up.
 2. **Options guidance** — High-level text (+ maybe suggested expiry); no options chain yet.
 3. **UI layout cleanup (TODO)** — Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
 4. **Non-blocking refresh with per-row progress (TODO)** — Spinner or progress per row when refreshing many predictions so long runs don't freeze the UI.
@@ -122,8 +122,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 ### 5.1 Future / later (notes only)
 
-- **Best Trade tab (TODO):** The **Best Trade** tab will eventually become the default home. It uses a **symbol watchlist** (DB) and **Get Best Prediction** (timeframe → top 3 by confidence); each run adds 3 predictions and shows 3 cards on that tab (latest run only). Performance dashboard at top; 1 run per day for now. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent flow planned as follow-up.
-- **Get Best Prediction runs per day (TODO):** For now we allow **1 run per day**; show toast error if user tries again. **TODO:** Decide final behavior (e.g. keep 1/day, allow N per day with different limits, or remove limit); document in plan when decided.
+- **Best Trade tab:** **Done.** Symbol watchlist (DB); Get Best loads 3 suggestions per timeframe (no DB write); user clicks Track to add to Predictions. Performance dashboard = tracked only. Grid in sessionStorage. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Streamlit:** equivalent flow planned as follow-up.
 - **Self-improving (preemptive):** With watchlist, dashboard, and **source** on predictions, see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) § **Preemptive considerations** for design choices that make Phase D/D+ easier: accuracy API (source filter + by_horizon for Best Trade), optional as_of_date for point-in-time, optional run_id, and open decisions (accuracy source for model, training weight by source).
 - **Train model with live news (TODO):** Use live news to train the prediction model. Even a single number (e.g. good press / bad press as a percent) as an extra feature would help. Way later; keep in mind.
 - **Use predictions-over-time to improve accuracy (TODO):** See [docs/HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md): resolve past-due, then accuracy module + optional accuracy features in model. We want two principles: (1) **use only past info** — when feeding accuracy into the model, use only resolutions that have already happened by that date (point-in-time; no future outcomes). (2) **actually learn from each outcome** — use each resolved prediction (stored features + actual outcome) as extra training examples so the model learns from individual right/wrong results, not just aggregate accuracy.
@@ -193,6 +192,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-10 | **Best Trade implementation plan approved.** Tabs, watchlist, Get Best Prediction (1 run/day UTC), source field, dashboard, Analytics two-block. Build order: backend (DB source + watchlist, get_best_predictions, API) then frontend (tabs, BestTradeTab, Analytics). Features table §2: Tabs, Symbol watchlist, Best Trade, dashboard, limit, Analytics = In progress. |
 | 2025-02-10 | **Best Trade backend done.** DB: `source` column (migration + backfill), `add_tracked_prediction(source=)` default `manual`, `get_accuracy_stats(source=...)`; symbol_watchlist table + list/add/remove, `has_best_trade_run_today()`, `get_last_best_trade_predictions()`, `count_best_trade_predictions()`. App logic: `create_prediction` sets `source='manual'`; `get_best_predictions(horizon)`. API: GET/POST/DELETE watchlist, POST best-prediction, GET best-prediction/latest (with dashboard), analytics returns `accuracy_best_trade` and `accuracy_all`. **Backward compatible:** Streamlit and existing callers unchanged; no Streamlit code changes required. |
 | 2025-02-10 | **Best Trade frontend (barebones).** React: tab bar Predictions \| Best Trade (default Predictions), BestTradeTab (dashboard, watchlist add/remove, Get Best Prediction + 3 cards via PredictionCard), ModalAnalytics shows Best Trade–only block when present then All. UI/UX fine-tuning left for follow-up. |
+| 2025-02-10 | **Best Trade Track UX.** Get Best = single button; no timeframe dropdown. Loads 3 suggestions per timeframe (1w, 2w, 1mo, 2mo, 3mo) progressively via POST /api/best-prediction/preview; nothing written to DB. Each card has **Track** button; POST /api/best-prediction/track adds one to Predictions (source=best_trade). Performance dashboard = tracked only. Grid + tracked state in sessionStorage. Removed 1 run/day limit. See TABS-BEST-TRADE-PLAN.md. |
 
 ---
 
@@ -207,4 +207,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-10 (Best Trade barebones frontend in place)*
+*Last updated: 2025-02-10 (Best Trade Track UX: preview + Track, dashboard = tracked only)*

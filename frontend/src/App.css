@@ -37,7 +37,7 @@
   color: #fff;
 }
 
-/* Create Prediction: narrow floating box centered (Manually Create Prediction) */
+/* Create Prediction: narrow floating box centered (Manual Prediction) */
 .create-section {
   margin: 0 auto 1rem;
   max-width: fit-content;
@@ -70,12 +70,76 @@
   border-radius: 12px;
   background: #fff;
 }
-/* Today's Best Trades: center the cards in the section */
+/* Suggestions by timeframe: one row per horizon (label + 3 cards) */
+.best-trade-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.best-trade-timeframe-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.best-trade-timeframe-label {
+  min-width: 6rem;
+  font-weight: 600;
+  padding-top: 0.5rem;
+}
+/* Row of 3 cards per timeframe */
 .best-trade-cards-inner {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
-  justify-content: center;
+  justify-content: flex-start;
+}
+/* Get Best / Refresh button at bottom of suggestions pane (centered) */
+.best-trade-get-best-footer {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.best-trade-get-best-footer .primary {
+  display: block;
+}
+/* Watchlist pane: narrow (~2 cards width), centered */
+.best-trade-watchlist {
+  max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
+}
+/* Track button: skinnier, lighter blue */
+.prediction-card .card-actions--track {
+  padding-top: 0.4rem;
+}
+.prediction-card .card-actions--track .card-track-btn,
+.prediction-card .card-actions--track .card-tracked {
+  padding: 0.2em 0.6em;
+  font-size: 0.85rem;
+  min-height: auto;
+  line-height: 1.3;
+  min-width: 4.75rem;
+  box-sizing: border-box;
+}
+.prediction-card .card-actions--track .card-track-btn {
+  background: #6ea8fe;
+  border-color: #6ea8fe;
+  color: #fff;
+}
+.prediction-card .card-actions--track .card-track-btn:hover:not(:disabled) {
+  background: #5b9aef;
+  border-color: #5b9aef;
+  color: #fff;
+}
+.prediction-card .card-actions--track .card-tracked {
+  cursor: default;
+  background: #d4edda;
+  border: 1px solid #28a745;
+  color: #155724;
 }
 
 /* ExpandableSection: reusable collapsible block */
@@ -222,7 +286,7 @@
   border-radius: 12px;
 }
 
-/* Modal: title left, × close right (all modals) */
+/* Modal: title + optional badge left, × close right (all modals) */
 .modal-header {
   display: flex;
   align-items: center;
@@ -230,9 +294,31 @@
   gap: 1rem;
   margin-bottom: 1rem;
 }
+.modal-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
 .modal-title {
   margin: 0;
   font-size: 1.25rem;
+}
+.modal-source-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2em 0.5em;
+  border-radius: 6px;
+}
+.modal-source-badge--manual {
+  background: #e9ecef;
+  color: #495057;
+  border: 1px solid #dee2e6;
+}
+.modal-source-badge--best-trade {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #28a745;
 }
 .modal-close {
   flex-shrink: 0;

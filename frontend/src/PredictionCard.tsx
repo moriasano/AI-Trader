@@ -1,5 +1,6 @@
-/** Single prediction card: status/rank circle, days left, symbol/horizon, Initial (optional Updated), optional actions. */
+/** Single prediction card: status/rank circle, days left, symbol/horizon, Initial (optional Updated), optional actions or Track. */
 import type { DisplayRow } from "./types"
+import type { BestTradeTrackPayload } from "./types"
 
 function rankLabel(rank: number): string {
   if (rank === 1) return "1st"
@@ -21,6 +22,12 @@ export interface PredictionCardProps {
   rank?: number
   /** Label for the initial prediction bubble (default "Initial"). Use "Prediction" for Best Trade cards. */
   initialLabel?: string
+  /** Best Trade: payload for Track API. When set with onTrack, show Track button (or Tracked if tracked=true). */
+  trackPayload?: BestTradeTrackPayload
+  /** Best Trade: called when user clicks Track. */
+  onTrack?: () => void
+  /** Best Trade: true after tracking; show "Tracked" and disable button. */
+  tracked?: boolean
 }
 
 export function PredictionCard({
@@ -32,6 +39,9 @@ export function PredictionCard({
   showActions = true,
   rank,
   initialLabel = "Initial",
+  trackPayload,
+  onTrack,
+  tracked = false,
 }: PredictionCardProps) {
   const daysRemaining = row["Days remaining"]
   const displayDays = typeof daysRemaining === "number" ? String(daysRemaining) : daysRemaining
@@ -45,9 +55,12 @@ export function PredictionCard({
   const statusTitle = rank != null ? `Rank ${rank}` : (status === "pending" ? "Not completed" : status === "correct" ? "Correct" : "Incorrect")
   const statusAriaLabel = rank != null ? `Rank ${rank}` : (status === "pending" ? "Not completed" : status === "correct" ? "Correct" : "Incorrect")
 
+  const rankClass = rank != null ? `card-status--rank card-status--rank-${rank}` : ""
+  const statusClass = rank != null ? rankClass : `card-status--${status}`
+
   return (
     <div className="prediction-card">
-      <div className={`card-status card-status--${rank != null ? "rank" : status}`} title={statusTitle} aria-label={statusAriaLabel}>
+      <div className={`card-status ${statusClass}`} title={statusTitle} aria-label={statusAriaLabel}>
         {statusContent}
       </div>
       <div className="card-days-left">{displayDays} days left</div>
@@ -76,6 +89,15 @@ export function PredictionCard({
           <button type="button" onClick={() => onAdvanced(row.id)} data-tooltip="Advanced" aria-label="Advanced">📊</button>
           <button type="button" onClick={() => onArchive(row.id)} data-tooltip="Archive" aria-label="Archive">📦</button>
           <button type="button" onClick={() => onRemove(row.id)} data-tooltip="Remove" aria-label="Remove">🗑️</button>
+        </div>
+      )}
+      {!showActions && trackPayload != null && (
+        <div className="card-actions card-actions--track">
+          {tracked ? (
+            <button type="button" className="card-tracked" disabled aria-label="Tracked">Tracked</button>
+          ) : (
+            <button type="button" className="card-track-btn" onClick={onTrack} data-tooltip="Add to Predictions" aria-label="Track">Track</button>
+          )}
         </div>
       )}
     </div>

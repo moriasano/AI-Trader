@@ -123,10 +123,24 @@ export async function getBestPredictionLatest(): Promise<import("./types").BestT
   return apiJson("/best-prediction/latest")
 }
 
-export async function postBestPrediction(horizon: string): Promise<{ rows: import("./types").DisplayRow[]; symbol_names: Record<string, string> }> {
-  return apiJson("/best-prediction", {
+export async function postBestPredictionPreview(horizon: string): Promise<{
+  rows: import("./types").BestTradeSuggestionRow[]
+  symbol_names: Record<string, string>
+}> {
+  return apiJson("/best-prediction/preview", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ horizon }),
+  })
+}
+
+export async function postBestPredictionTrack(payload: import("./types").BestTradeTrackPayload): Promise<{
+  id: number
+  row: import("./types").DisplayRow | null
+}> {
+  return apiJson("/best-prediction/track", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   })
 }

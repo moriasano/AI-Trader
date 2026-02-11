@@ -4,7 +4,7 @@ Uses model and DB; no Streamlit dependency.
 """
 
 from datetime import datetime, timedelta
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from ai_trader.db import HORIZON_DAYS, HORIZON_DISPLAY_SHORT, add_prediction_snapshot
 from ai_trader.model import get_prediction
@@ -133,3 +133,66 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
         })
 
     return rows
+
+
+def build_synthetic_display_row(
+    symbol: str,
+    recommendation: str,
+    confidence: float,
+    horizon: str,
+    features: Optional[Dict[str, Any]] = None,
+    feature_set_version: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Build a single display row for a Best Trade preview (no DB row, no updated prediction).
+
+    Used when returning top-3 suggestions per horizon without adding to tracked_predictions.
+    Caller can attach the same recommendation/horizon/confidence/features/feature_set_version
+    for the Track API. Returns display shape compatible with PredictionCard plus those fields.
+
+    Args:
+        symbol: Ticker symbol.
+        recommendation: "call" or "put" (direction from get_prediction).
+        confidence: Confidence 0–100.
+        horizon: e.g. "1w", "1mo".
+        features: Optional feature dict for Track.
+        feature_set_version: Optional version for Track.
+
+    Returns:
+        Dict with id=0, display fields (end_date, Days remaining, horizon_label, date_range_short,
+        Initial prediction, Updated prediction "—", Result "", bubble white), and
+        recommendation, horizon, confidence, features, feature_set_version for Track.
+    """
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    days = HORIZON_DAYS.get(horizon, 30)
+    end_dt = datetime.utcnow() + timedelta(days=days)
+    end_date = end_dt.strftime("%Y-%m-%d")
+    created = today
+    try:
+        days_remaining = max(
+            0,
+            (datetime.strptime(end_date, "%Y-%m-%d") - datetime.strptime(today, "%Y-%m-%d")).days,
+        )
+    except Exception:
+        days_remaining = "—"
+    date_range_str = format_date_range(created, end_date)
+    horizon_label = HORIZON_DISPLAY.get(horizon, horizon)
+    initial = f"{(recommendation or 'call').upper()} {confidence}%"
+    return {
+        "id": 0,
+        "symbol": symbol,
+        "end_date": end_date,
+        "Days remaining": days_remaining,
+        "horizon_label": horizon_label,
+        "date_range_short": date_range_str,
+        "Initial prediction": initial,
+        "Updated prediction": "—",
+        "Result": "",
+        "bubble_type": "white",
+        "bubble_intensity": 0.0,
+        "recommendation": (recommendation or "call").lower(),
+        "horizon": horizon,
+        "confidence": float(confidence),
+        "features": features,
+        "feature_set_version": feature_set_version,
+    }

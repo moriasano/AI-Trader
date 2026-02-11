@@ -54,9 +54,9 @@ interface ModalAdvancedProps {
 }
 
 const TABS: { id: AdvancedTabId; label: string }[] = [
+  { id: "confidence", label: "Confidence" },
   { id: "price", label: "Price" },
   { id: "ohlc", label: "OHLC" },
-  { id: "confidence", label: "Confidence" },
   { id: "features", label: "Features" },
 ]
 
@@ -66,7 +66,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
   const [prices, setPrices] = useState<PriceRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<AdvancedTabId>("price")
+  const [activeTab, setActiveTab] = useState<AdvancedTabId>("confidence")
 
   useEffect(() => {
     let cancelled = false
@@ -113,7 +113,14 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
     <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true" style={{ zIndex: 9999 }}>
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ minWidth: "500px", maxWidth: "90vw", zIndex: 10000 }}>
         <div className="modal-header">
-          <h2 className="modal-title">{symbol}</h2>
+          <div className="modal-header-left">
+            <h2 className="modal-title">{symbol}</h2>
+            {!loading && !error && pred && (
+              <span className={`modal-source-badge modal-source-badge--${(pred.source || "manual") === "best_trade" ? "best-trade" : "manual"}`}>
+                {(pred.source || "manual") === "best_trade" ? "Best Trade" : "Manual"}
+              </span>
+            )}
+          </div>
           <button type="button" className="modal-close tooltip-below" onClick={onClose} aria-label="Close" data-tooltip="Close">×</button>
         </div>
         {loading && <p>Loading…</p>}

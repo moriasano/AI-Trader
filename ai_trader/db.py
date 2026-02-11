@@ -452,7 +452,7 @@ def remove_watchlist_symbol(symbol: str) -> bool:
 
 
 def has_best_trade_run_today() -> bool:
-    """True if any prediction with source='best_trade' was created today (UTC). Used for 1 run/day limit."""
+    """True if any prediction with source='best_trade' was created today (UTC). No longer used by Best Trade UI (preview + Track flow has no run limit). Kept for possible future use."""
     today = datetime.utcnow().strftime("%Y-%m-%d")
     conn = get_connection()
     try:
@@ -467,9 +467,10 @@ def has_best_trade_run_today() -> bool:
 
 def get_last_best_trade_predictions(limit: int = 3) -> List[dict]:
     """
-    Return the most recent best_trade predictions (by created_at DESC), up to limit, in confidence order.
-    Within the latest run, predictions were inserted highest-confidence first, so id ASC gives 1st, 2nd, 3rd.
-    Used to show the "Today's Best Trades" 3 cards on the Best Trade tab. Same row shape as list_tracked_predictions.
+    Return the most recent best_trade predictions (by created_at DESC), up to limit.
+    Best Trade UI now uses preview + sessionStorage for the suggestion grid; GET /api/best-prediction/latest
+    returns dashboard only (rows=[]). This helper remains for other callers if needed.
+    Same row shape as list_tracked_predictions.
     """
     conn = get_connection()
     try:

@@ -15,14 +15,14 @@
 
 ## Card contents (top to bottom)
 
-1. **Status circle (top right)** — Pending = white circle with −; completed correct = green circle with ✓; completed wrong = red circle with ✗. Derived from `Result` (✓/✗/—).
+1. **Status circle (top right)** — Pending = white circle with −; completed correct = green circle with ✓; completed wrong = red circle with ✗. Derived from `Result` (✓/✗/—). **Best Trade variant:** When `rank` is 1–3, shows **1st** / **2nd** / **3rd** in a fixed-size circle with gold / silver / bronze styling instead of status.
 2. **Days left** — Small grey text (e.g. "12 days left").
 3. **Symbol + horizon** — Symbol in bold; horizon (e.g. "1 wk") in smaller grey to the right.
 4. **Date range** — Start and end date of the prediction, smaller and grey (e.g. "2/6/26 to 3/7/26").
 5. **Initial** — Label "Initial" to the left; bubble centered. Bubble: white fill, blue outline and text.
 6. **Updated** — Label "Updated" to the left; bubble centered. Bubble: green/red/white/gray per [HANDOFF-UI.md](HANDOFF-UI.md) § Bubbles; smaller size (`.bubble-sm`).
 7. **Result** — Shown only when present (✓, ✗, or —). Not shown for active predictions with no result yet.
-8. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️); all have `data-tooltip`. Remove uses secondary style (not red). Same behavior and confirmations as table.
+8. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️); all have `data-tooltip`. Remove uses secondary style (not red). Same behavior and confirmations as table. **Best Trade variant:** No Advanced/Archive/Remove; instead a **Track** button (lighter blue) that becomes **Tracked** (green, disabled) after use; fixed min-width so the button doesn’t resize.
 
 ---
 
@@ -53,9 +53,9 @@
 |------|--------|
 | [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | React: single card — days left, symbol+horizon, date range, Initial/Updated (label left, bubble centered), result, actions. |
 | [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | React: grouping by symbol, expand-all, scrollable row of cards per symbol. |
-| [frontend/src/index.css](../frontend/src/index.css) | Card and bubble styles; `.card-status` / `.card-status--pending` / `--correct` / `--wrong`; `.card-row-scroll` (scrollbar on `.symbol-row:hover`); `[data-tooltip]` for tooltips. |
+| [frontend/src/index.css](../frontend/src/index.css) | Card and bubble styles; `.card-status` / `.card-status--pending` / `--correct` / `--wrong`; `.card-status--rank` / `--rank-1` (gold) / `--rank-2` (silver) / `--rank-3` (bronze); `.card-row-scroll` (scrollbar on `.symbol-row:hover`); `[data-tooltip]` for tooltips. |
 | [frontend/src/Toast.tsx](../frontend/src/Toast.tsx) | Toast notification bar and bubbles; success (yellow) / error (red), 3s auto-dismiss. See HANDOFF-UI.md § Notifications. |
-| [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (outline/border), `.toast-container` / `.toast-bubble--success` / `.toast-bubble--error`. |
+| [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (outline/border), `.toast-container` / `.toast-bubble--success` / `.toast-bubble--error`; Best Trade: `.card-track-btn` / `.card-tracked` (Track button styling), `.best-trade-get-best-footer`, `.best-trade-watchlist` (narrow, centered). |
 | [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React. |
 | [app.py](../app.py) | **Streamlit only:** Table-in-expanders; no cards in Streamlit. |
 

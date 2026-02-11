@@ -1,18 +1,65 @@
-/** Best Trade tab: Performance, Get Best, Latest Run, Watchlist (shared TickerInput, bubble sections). */
+/** Best Trade tab: Performance (tracked only), Today's Predictions (5 rows × 3 cards), Get Best/Refresh, Track button, Watchlist. Persists grid + tracked in sessionStorage. */
 import { useCallback, useEffect, useState } from "react"
 import {
   getBestPredictionLatest,
-  getHorizons,
   getWatchlist,
-  postBestPrediction,
+  postBestPredictionPreview,
+  postBestPredictionTrack,
   addWatchlistSymbol,
   removeWatchlistSymbol,
 } from "./api"
-import type { DisplayRow, HorizonOption } from "./types"
+import type { BestTradeSuggestionRow, BestTradeTrackPayload } from "./types"
 import type { ToastType } from "./Toast"
 import { PredictionCard } from "./PredictionCard"
 import { TickerInput } from "./TickerInput"
 import { ExpandableSection } from "./ExpandableSection"
+
+const SESSION_STORAGE_KEY = "bestTradeSuggestions"
+
+const HORIZON_ORDER: { value: string; label: string }[] = [
+  { value: "1w", label: "1 week" },
+  { value: "2w", label: "2 weeks" },
+  { value: "1mo", label: "1 month" },
+  { value: "2mo", label: "2 months" },
+  { value: "3mo", label: "3 months" },
+]
+
+interface GridRow {
+  horizon: string
+  label: string
+  rows: BestTradeSuggestionRow[]
+}
+
+function cardKey(horizon: string, symbol: string, rank: number): string {
+  return `${horizon}|${symbol}|${rank}`
+}
+
+function persistGrid(grid: GridRow[], tracked: Set<string>) {
+  try {
+    sessionStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({
+        grid: grid.map((r) => ({ horizon: r.horizon, label: r.label, rows: r.rows })),
+        tracked: Array.from(tracked),
+      })
+    )
+  } catch {
+    // ignore
+  }
+}
+
+function loadPersisted(): { grid: GridRow[]; tracked: Set<string> } | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
+    if (!raw) return null
+    const data = JSON.parse(raw) as { grid?: GridRow[]; tracked?: string[] }
+    if (!Array.isArray(data.grid)) return null
+    const tracked = new Set<string>(Array.isArray(data.tracked) ? data.tracked : [])
+    return { grid: data.grid, tracked }
+  } catch {
+    return null
+  }
+}
 
 interface BestTradeTabProps {
   onRefetchPredictions: () => void
@@ -31,10 +78,8 @@ export function BestTradeTab({
 }: BestTradeTabProps) {
   const [dashboard, setDashboard] = useState<{ total: number; correct: number; wrong: number; pending: number; accuracy_pct: number } | null>(null)
   const [watchlist, setWatchlist] = useState<string[]>([])
-  const [bestRows, setBestRows] = useState<DisplayRow[]>([])
-  const [symbolNames, setSymbolNames] = useState<Record<string, string>>({})
-  const [horizons, setHorizons] = useState<HorizonOption[]>([])
-  const [horizon, setHorizon] = useState("1mo")
+  const [grid, setGrid] = useState<GridRow[]>([])
+  const [trackedKeys, setTrackedKeys] = useState<Set<string>>(new Set())
   const [ticker, setTicker] = useState("")
   const [loadingWatchlist, setLoadingWatchlist] = useState(false)
   const [loadingBest, setLoadingBest] = useState(false)
@@ -56,8 +101,6 @@ export function BestTradeTab({
     setLoadingLatest(true)
     try {
       const res = await getBestPredictionLatest()
-      setBestRows(res.rows || [])
-      setSymbolNames(res.symbol_names || {})
       setDashboard(res.dashboard || null)
     } catch (e) {
       onNotify("error", e instanceof Error ? e.message : "Failed to load latest best prediction")
@@ -67,21 +110,17 @@ export function BestTradeTab({
   }, [onNotify])
 
   useEffect(() => {
-    getHorizons().then(setHorizons).catch(() =>
-      setHorizons([
-        { label: "1 week", value: "1w" },
-        { label: "2 weeks", value: "2w" },
-        { label: "1 month", value: "1mo" },
-        { label: "2 months", value: "2mo" },
-        { label: "3 months", value: "3mo" },
-      ])
-    )
-  }, [])
-
-  useEffect(() => {
     fetchWatchlist()
     fetchLatest()
   }, [fetchWatchlist, fetchLatest])
+
+  useEffect(() => {
+    const restored = loadPersisted()
+    if (restored && restored.grid.length > 0) {
+      setGrid(restored.grid)
+      setTrackedKeys(restored.tracked)
+    }
+  }, [])
 
   async function handleAddToWatchlist(e: React.FormEvent) {
     e.preventDefault()
@@ -113,94 +152,116 @@ export function BestTradeTab({
     }
   }
 
-  async function handleGetBestPrediction(e: React.FormEvent) {
-    e.preventDefault()
+  async function handleGetBest() {
     setLoadingBest(true)
+    setGrid([])
+    setTrackedKeys(new Set())
+    const newGrid: GridRow[] = []
     try {
-      const res = await postBestPrediction(horizon)
-      setBestRows(res.rows || [])
-      setSymbolNames(res.symbol_names || {})
-      onRefetchPredictions()
-      await fetchLatest()
-      onNotify("success", "Best prediction run complete.")
+      for (const { value: horizon, label } of HORIZON_ORDER) {
+        const res = await postBestPredictionPreview(horizon)
+        const rows = (res.rows || []) as BestTradeSuggestionRow[]
+        newGrid.push({ horizon, label, rows })
+        setGrid([...newGrid])
+        persistGrid([...newGrid], new Set())
+      }
+      onNotify("success", "Suggestions loaded. Click Track on any card to add to Predictions.")
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Get Best Prediction failed"
+      const msg = err instanceof Error ? err.message : "Get Best failed"
       onNotify("error", msg)
+      setGrid(newGrid)
     } finally {
       setLoadingBest(false)
     }
   }
 
-  async function handleArchive(id: number) {
-    const p = onArchive(id)
-    if (p && typeof p.then === "function") await p
-    onRefetchPredictions()
-    fetchLatest()
-  }
-
-  async function handleRemove(id: number) {
-    const p = onRemove(id)
-    if (p && typeof p.then === "function") await p
-    onRefetchPredictions()
-    fetchLatest()
+  async function handleTrack(payload: BestTradeTrackPayload, key: string) {
+    try {
+      await postBestPredictionTrack(payload)
+      setTrackedKeys((prev) => {
+        const next = new Set(prev)
+        next.add(key)
+        persistGrid(grid, next)
+        return next
+      })
+      onRefetchPredictions()
+      fetchLatest()
+      onNotify("success", `Tracking ${payload.symbol} (${payload.horizon}).`)
+    } catch (err) {
+      onNotify("error", err instanceof Error ? err.message : "Track failed")
+    }
   }
 
   return (
     <div className="best-trade-tab">
-      {/* 1. Performance */}
+      {/* 1. Performance (tracked Best Trade predictions only) */}
       <section className="best-trade-section best-trade-dashboard">
         <h2 style={{ fontSize: "1em", marginBottom: "0.5rem" }}>Performance</h2>
         {loadingLatest ? (
           <p>Loading…</p>
         ) : dashboard ? (
           <p>
-            <strong>{dashboard.total}</strong> suggestions · {(dashboard.correct + dashboard.wrong) > 0 ? `${dashboard.accuracy_pct}%` : "—"} right
+            <strong>{dashboard.total}</strong> tracked · {(dashboard.correct + dashboard.wrong) > 0 ? `${dashboard.accuracy_pct}%` : "—"} right
             <small style={{ display: "block", fontSize: "0.85em", color: "#6c757d" }}>
               {dashboard.correct} right, {dashboard.wrong} wrong, {dashboard.pending} pending
             </small>
           </p>
         ) : (
-          <p style={{ color: "#6c757d" }}>No Best Trade suggestions yet. Run Get Best Prediction below.</p>
+          <p style={{ color: "#6c757d" }}>No tracked suggestions yet. Click Track on a card to add to Predictions.</p>
         )}
       </section>
 
-      {/* 2. Get Best */}
-      <section className="best-trade-section best-trade-predict">
-        <h2 style={{ fontSize: "1em", marginBottom: "0.5rem" }}>Get Best</h2>
-        <form onSubmit={handleGetBestPrediction} style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
-          <select value={horizon} onChange={(e) => setHorizon(e.target.value)} disabled={loadingBest} aria-label="Timeframe">
-            {horizons.map((h) => (
-              <option key={h.value} value={h.value}>{h.label}</option>
-            ))}
-          </select>
-          <button type="submit" className="primary" disabled={loadingBest || watchlist.length === 0}>
-            {loadingBest ? "…" : "Get Best Prediction"}
-          </button>
-        </form>
-        {watchlist.length === 0 && <p style={{ fontSize: "0.85em", color: "#6c757d", marginTop: "0.25rem" }}>Add symbols to the watchlist first.</p>}
-      </section>
-
-      {/* 3. Today's Best Trades */}
+      {/* 2. Today's Predictions (5 rows × 3 cards; each card has Track); Get Best / Refresh at bottom */}
       <section className="best-trade-section best-trade-cards">
-        <h2 style={{ fontSize: "1em", marginBottom: "0.5rem" }}>Today's Best Trades</h2>
-        {bestRows.length === 0 && !loadingLatest && <p style={{ color: "#6c757d" }}>No run yet. Click Get Best Prediction above.</p>}
-        {bestRows.length > 0 && (
-          <div className="best-trade-cards-inner">
-            {bestRows.map((row, index) => (
-              <PredictionCard
-                key={row.id}
-                row={row}
-                showUpdated={false}
-                showActions={false}
-                rank={index + 1}
-                initialLabel="Prediction"
-              />
+        <h2 style={{ fontSize: "1em", marginBottom: "0.5rem" }}>Today's Predictions</h2>
+        {grid.length === 0 && !loadingBest && <p style={{ color: "#6c757d" }}>Click Get Best below to load suggestions.</p>}
+        {grid.length > 0 && (
+          <div className="best-trade-grid">
+            {grid.map(({ horizon, label, rows }) => (
+              <div key={horizon} className="best-trade-timeframe-row">
+                <div className="best-trade-timeframe-label">{label}</div>
+                <div className="best-trade-cards-inner">
+                  {rows.map((row, index) => {
+                    const rank = index + 1
+                    const key = cardKey(horizon, row.symbol, rank)
+                    const tracked = trackedKeys.has(key)
+                    const suggestion = row as BestTradeSuggestionRow
+                    const payload: BestTradeTrackPayload = {
+                      symbol: row.symbol,
+                      recommendation: suggestion.recommendation ?? "call",
+                      confidence: suggestion.confidence ?? 0,
+                      horizon: suggestion.horizon ?? horizon,
+                      features: suggestion.features,
+                      feature_set_version: suggestion.feature_set_version,
+                    }
+                    return (
+                      <PredictionCard
+                        key={key}
+                        row={row}
+                        showUpdated={false}
+                        showActions={false}
+                        rank={rank}
+                        initialLabel="Prediction"
+                        trackPayload={payload}
+                        onTrack={() => handleTrack(payload, key)}
+                        tracked={tracked}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
             ))}
           </div>
         )}
+        <div className="best-trade-get-best-footer">
+          <button type="button" className="primary" onClick={handleGetBest} disabled={loadingBest || watchlist.length === 0}>
+            {loadingBest ? "Loading…" : grid.length === 0 ? "Get Best" : "Refresh"}
+          </button>
+          {watchlist.length === 0 && <p style={{ fontSize: "0.85em", color: "#6c757d", marginTop: "0.25rem", marginBottom: 0 }}>Add symbols to the watchlist first.</p>}
+        </div>
       </section>
 
-      {/* 4. Watchlist */}
+      {/* 3. Watchlist (narrow: ~2 cards width) */}
       <section className="best-trade-section best-trade-watchlist">
         <h2 style={{ fontSize: "1em", marginBottom: "0.5rem" }}>Watchlist</h2>
         <form onSubmit={handleAddToWatchlist} style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
@@ -244,7 +305,7 @@ export function BestTradeTab({
             </table>
           </ExpandableSection>
         ) : (
-          <p style={{ fontSize: "0.9em", color: "#6c757d", marginTop: "0.5rem" }}>No symbols. Add some to run Get Best Prediction.</p>
+          <p style={{ fontSize: "0.9em", color: "#6c757d", marginTop: "0.5rem" }}>No symbols. Add some to run Get Best.</p>
         )}
       </section>
     </div>
