@@ -373,11 +373,22 @@ input, select {
 }
 .prediction-card .card-actions {
   margin-top: auto;
-  padding-top: var(--space-sm);
+  padding-top: var(--space-md);
   display: flex;
   justify-content: center;
   gap: var(--space-xs);
   flex-wrap: nowrap;
+  position: relative;
+}
+/* Divider above buttons; inset so it doesn’t touch card edges */
+.prediction-card .card-actions::before {
+  content: "";
+  display: block;
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  right: var(--space-sm);
+  border-top: 1px solid var(--color-border);
 }
 .prediction-card .card-actions button {
   padding: 0.35em 0.5em;

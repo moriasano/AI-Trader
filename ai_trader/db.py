@@ -498,16 +498,18 @@ def count_best_trade_predictions() -> int:
 
 def get_prediction_snapshots_by_day(prediction_id: int) -> List[dict]:
     """
-    Return daily aggregates: one row per *local* calendar day with avg confidence.
+    Return daily aggregates: one row per *local* calendar day with avg confidence
+    and (when present) features from the first snapshot of that day.
     Timestamps are stored in UTC; we group by the user's local date so the graph
     doesn't show an extra "tomorrow" point when it's still today locally.
-    Each row: day (YYYY-MM-DD), avg_confidence. Ordered by day ascending.
+    Each row: day (YYYY-MM-DD), avg_confidence, features_json?, feature_set_version?.
+    Ordered by day ascending.
     """
     conn = get_connection()
     try:
         cur = conn.execute(
             """
-            SELECT timestamp, confidence
+            SELECT timestamp, confidence, features_json, feature_set_version
             FROM prediction_snapshots
             WHERE prediction_id = ?
             ORDER BY timestamp ASC
@@ -518,19 +520,30 @@ def get_prediction_snapshots_by_day(prediction_id: int) -> List[dict]:
     finally:
         conn.close()
 
-    # Group by local calendar day (UTC timestamp -> local date)
-    by_day: dict[str, list[float]] = {}
+    # Group by local calendar day; keep first snapshot's features per day
+    by_day: dict[str, dict] = {}  # day -> { confidences: [...], features_json, feature_set_version }
     for row in rows:
         ts_str, confidence = row[0], row[1]
+        features_json = row[2] if len(row) > 2 else None
+        feature_set_version = row[3] if len(row) > 3 else None
         try:
             dt = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
             if dt.tzinfo is None:
                 dt = dt.replace(tzinfo=timezone.utc)
             local_date = dt.astimezone().date().isoformat()
-            by_day.setdefault(local_date, []).append(confidence)
+            if local_date not in by_day:
+                by_day[local_date] = {"confidences": [], "features_json": features_json, "feature_set_version": feature_set_version}
+            by_day[local_date]["confidences"].append(confidence)
+            # Keep first snapshot's features (already set above)
         except (ValueError, TypeError):
             continue
     return [
-        {"day": day, "avg_confidence": sum(by_day[day]) / len(by_day[day])}
+        {
+            "day": day,
+            "avg_confidence": sum(data["confidences"]) / len(data["confidences"]),
+            "features_json": data.get("features_json"),
+            "feature_set_version": data.get("feature_set_version"),
+        }
         for day in sorted(by_day.keys())
+        for data in [by_day[day]]
     ]

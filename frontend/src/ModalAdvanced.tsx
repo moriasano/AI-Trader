@@ -55,8 +55,8 @@ interface ModalAdvancedProps {
 }
 
 const TABS: { id: AdvancedTabId; label: string }[] = [
-  { id: "confidence", label: "Confidence" },
   { id: "price", label: "Price" },
+  { id: "confidence", label: "Confidence" },
   { id: "ohlc", label: "OHLC" },
   { id: "features", label: "Features" },
 ]
@@ -67,7 +67,9 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
   const [prices, setPrices] = useState<PriceRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<AdvancedTabId>("confidence")
+  const [activeTab, setActiveTab] = useState<AdvancedTabId>("price")
+  /** Features tab: which date's features to show (date string as key). */
+  const [selectedFeatureDate, setSelectedFeatureDate] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -98,17 +100,88 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
     return () => { cancelled = true }
   }, [predictionId, symbol])
 
+  // When Features tab data loads, set selected feature date to first page if none or invalid
+  const snapshotDaysWithFeaturesKey = snapshots.filter((s) => s.features_json).map((s) => s.day).join(",")
+  useEffect(() => {
+    if (pred == null) return
+    const atPredDate = pred.created_at?.slice(0, 10) ?? ""
+    const snapshotDatesWithFeatures = snapshots.filter((s) => s.features_json).map((s) => s.day)
+    const allDates = [atPredDate, ...snapshotDatesWithFeatures]
+    if (allDates.length === 0) return
+    if (selectedFeatureDate == null || !allDates.includes(selectedFeatureDate)) {
+      setSelectedFeatureDate(allDates[0])
+    }
+  }, [pred?.id, pred?.created_at, snapshotDaysWithFeaturesKey, selectedFeatureDate])
+
+  // Price chart: from prediction created_at through end_date (prediction period only; keeps points bounded)
+  const predictionStart = pred?.created_at?.slice(0, 10) ?? ""
+  const predictionEnd = pred?.end_date?.slice(0, 10) ?? ""
   const priceChartData =
+    prices.length > 0 && predictionStart
+      ? prices
+          .filter((r) => {
+            const d = r.date?.slice(0, 10) ?? ""
+            return d >= predictionStart && (d <= predictionEnd || !predictionEnd)
+          })
+          .map((r) => ({
+            date: r.date,
+            close: r.close != null ? Number(r.close) : null,
+          }))
+          .filter((d) => d.close != null) as { date: string; close: number }[]
+      : []
+  const priceChartData120 =
     prices.length > 0
-      ? prices.slice(-120).map((r) => ({
-          date: r.date,
-          close: r.close != null ? Number(r.close) : null,
-        })).filter((d) => d.close != null) as { date: string; close: number }[]
+      ? prices
+          .slice(-120)
+          .map((r) => ({
+            date: r.date,
+            close: r.close != null ? Number(r.close) : null,
+          }))
+          .filter((d) => d.close != null) as { date: string; close: number }[]
       : []
   const confidenceChartData = snapshots.map((s) => ({
     day: s.day,
     confidence: s.avg_confidence,
   }))
+
+  // Features tab: pages = at prediction + snapshot days that have features (date as key)
+  const featurePages =
+    pred != null
+      ? (() => {
+          const atPred: { date: string; label: string; features_json: string | null; feature_set_version: string | null } = {
+            date: pred.created_at?.slice(0, 10) ?? "",
+            label: "At prediction",
+            features_json: pred.features_json ?? null,
+            feature_set_version: pred.feature_set_version ?? null,
+          }
+          const fromSnapshots = snapshots
+            .filter((s) => s.features_json)
+            .map((s) => ({
+              date: s.day,
+              label: s.day,
+              features_json: s.features_json ?? null,
+              feature_set_version: s.feature_set_version ?? null,
+            }))
+          return [atPred, ...fromSnapshots]
+        })()
+      : []
+  const currentFeaturePageIndex = selectedFeatureDate != null
+    ? featurePages.findIndex((p) => p.date === selectedFeatureDate)
+    : 0
+  const effectiveFeatureIndex = currentFeaturePageIndex >= 0 ? currentFeaturePageIndex : 0
+  const currentFeaturePage = featurePages[effectiveFeatureIndex] ?? null
+
+  // OHLC: same window as price chart (prediction period)
+  const ohlcFiltered =
+    prices.length > 0 && predictionStart
+      ? prices
+          .filter((r) => {
+            const d = r.date?.slice(0, 10) ?? ""
+            return d >= predictionStart && (d <= predictionEnd || !predictionEnd)
+          })
+          .slice()
+          .reverse()
+      : prices.slice(-60).reverse()
 
   return (
     <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true" style={{ zIndex: 9999 }}>
@@ -146,10 +219,36 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                 <>
                   {prices.length > 0 ? (
                     <>
-                      <h3 style={{ marginTop: 0 }}>Price (last 120 days)</h3>
+                      <h3 style={{ marginTop: 0 }}>Price (prediction period)</h3>
+                      <p className="modal-section-desc">Daily close price over the prediction window.</p>
                       <div className="chart-placeholder" style={{ minHeight: 220 }}>
                         <ResponsiveContainer width="100%" height={220}>
                           <RechartsLineChart data={priceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
+                            <XAxis
+                              dataKey="date"
+                              tick={{ fontSize: 11 }}
+                              tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
+                            />
+                            <YAxis
+                              domain={["auto", "auto"]}
+                              tick={{ fontSize: 11 }}
+                              tickFormatter={(v) => (typeof v === "number" ? v.toFixed(1) : String(v))}
+                            />
+                            <Tooltip
+                              contentStyle={{ fontSize: "12px" }}
+                              labelFormatter={(label) => `Date: ${label}`}
+                              formatter={(value: number) => [`Close: $${value.toFixed(2)}`, "Close"]}
+                            />
+                            <Line type="monotone" dataKey="close" stroke="#0d6efd" strokeWidth={2} dot={false} name="Close" />
+                          </RechartsLineChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <h3 style={{ marginTop: "var(--space-lg)" }}>Price (last 120 days)</h3>
+                      <p className="modal-section-desc">Daily close for broader context.</p>
+                      <div className="chart-placeholder" style={{ minHeight: 220 }}>
+                        <ResponsiveContainer width="100%" height={220}>
+                          <RechartsLineChart data={priceChartData120} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke="#dee2e6" />
                             <XAxis
                               dataKey="date"
@@ -179,6 +278,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
               {activeTab === "ohlc" && (
                 <>
                   <h3 style={{ marginTop: 0 }}>OHLC data</h3>
+                  <p className="modal-section-desc">Open, high, low, close, and volume for each trading day in the prediction period.</p>
                   {prices.length > 0 ? (
                     <div style={{ maxHeight: 360, overflow: "auto" }}>
                       <table style={{ width: "100%", fontSize: "0.85em" }}>
@@ -193,7 +293,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                           </tr>
                         </thead>
                         <tbody>
-                          {prices.slice(-60).reverse().map((r) => (
+                          {ohlcFiltered.map((r) => (
                             <tr key={r.date}>
                               <td>{r.date}</td>
                               <td>{r.open ?? "—"}</td>
@@ -216,7 +316,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                   {snapshots.length > 0 ? (
                     <>
                       <h3 style={{ marginTop: 0 }}>Updated prediction over time</h3>
-                      <p className="text-muted">Average confidence per day.</p>
+                      <p className="modal-section-desc">Average confidence per day as the model recalculates.</p>
                       <div className="chart-placeholder" style={{ minHeight: 220 }}>
                         <ResponsiveContainer width="100%" height={220}>
                           <RechartsLineChart data={confidenceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
@@ -244,16 +344,54 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
               )}
               {activeTab === "features" && pred && (
                 <>
-                  <h3 style={{ marginTop: 0 }}>Features at prediction time</h3>
-                  {pred.features_json ? (
+                  <h3 style={{ marginTop: 0 }}>Features by date</h3>
+                  <p className="modal-section-desc">Feature vector at prediction time and on each refresh day (for logging and backtest).</p>
+                  {featurePages.length > 0 && currentFeaturePage && (
                     <>
-                      <p className="text-caption" style={{ marginBottom: "var(--space-sm)" }}>Feature vector stored when this prediction was created (for logging and backtest).</p>
-                      <FeaturesTable featuresJson={pred.features_json} />
+                      {currentFeaturePage.features_json ? (
+                        <>
+                          <h4 className="modal-features-table-title">
+                            {currentFeaturePage.label === "At prediction"
+                              ? `At prediction (${currentFeaturePage.date})`
+                              : currentFeaturePage.date}
+                          </h4>
+                          <FeaturesTable featuresJson={currentFeaturePage.features_json} />
+                          {currentFeaturePage.feature_set_version && (
+                            <p className="text-caption" style={{ marginTop: "var(--space-sm)" }}>Feature set version: {currentFeaturePage.feature_set_version}</p>
+                          )}
+                        </>
+                      ) : (
+                        <p className="text-caption">No features recorded for this date.</p>
+                      )}
+                      <div className="modal-features-version-dropdown">
+                        <label htmlFor="modal-features-version-select" className="text-caption" style={{ marginRight: "var(--space-sm)" }}>Version</label>
+                        <select
+                          id="modal-features-version-select"
+                          value={currentFeaturePage.date}
+                          onChange={(e) => setSelectedFeatureDate(e.target.value)}
+                          aria-label="Select feature set version"
+                        >
+                          {featurePages.map((p, i) => (
+                            <option key={p.date} value={p.date}>
+                              {i + 1}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </>
-                  ) : (
-                    <p className="text-caption">Not recorded (prediction created before this was added).</p>
                   )}
-                  {pred.feature_set_version && <p className="text-caption" style={{ marginTop: "var(--space-sm)" }}>Feature set version: {pred.feature_set_version}</p>}
+                  {featurePages.length === 0 && (
+                    <>
+                      {pred.features_json ? (
+                        <>
+                          <FeaturesTable featuresJson={pred.features_json} />
+                          {pred.feature_set_version && <p className="text-caption" style={{ marginTop: "var(--space-sm)" }}>Feature set version: {pred.feature_set_version}</p>}
+                        </>
+                      ) : (
+                        <p className="text-caption">Not recorded (prediction created before this was added).</p>
+                      )}
+                    </>
+                  )}
                 </>
               )}
               {activeTab === "features" && !pred && <p className="text-muted">No prediction data.</p>}

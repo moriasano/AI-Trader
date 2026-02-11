@@ -85,36 +85,42 @@
   margin-right: auto;
   box-sizing: border-box;
 }
-/* Suggestions by timeframe: one row per horizon (label + date + 3 cards) */
-.best-trade-grid {
+/* Suggestions by timeframe: label left, cards centered in remaining space */
+.best-trade-cards .best-trade-grid {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+  align-items: stretch;
+  max-width: 100%;
 }
 .best-trade-timeframe-row {
   display: flex;
   align-items: flex-start;
   gap: var(--space-md);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  width: 100%;
 }
 .best-trade-timeframe-meta {
   min-width: 6rem;
   padding-top: var(--space-sm);
+  flex-shrink: 0;
 }
 .best-trade-timeframe-label {
   font-weight: var(--font-weight-semibold);
 }
 .best-trade-timeframe-date {
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-meta);
   color: var(--color-muted);
   margin-top: var(--space-xs);
 }
-/* Row of 3 cards per timeframe */
+/* Cards float in the middle; time label stays left */
 .best-trade-cards-inner {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-md);
-  justify-content: flex-start;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
 }
 /* Get Best / Refresh button at bottom of suggestions pane (centered) */
 .best-trade-get-best-footer {
@@ -151,9 +157,9 @@
 .best-trade-empty-hint {
   margin-top: var(--space-sm);
 }
-/* Track button: space above to make card slightly taller */
+/* Track button: same divider as other cards, slightly more top space */
 .prediction-card .card-actions--track {
-  padding-top: 1rem;
+  padding-top: var(--space-md);
 }
 .prediction-card .card-actions--track .card-track-btn,
 .prediction-card .card-actions--track .card-tracked {
@@ -418,6 +424,31 @@
 }
 .modal-body {
   min-height: 200px;
+}
+/* Brief description under each Advanced modal tab (Price, OHLC, Confidence, Features) */
+.modal-section-desc {
+  font-size: var(--font-size-caption);
+  color: var(--color-muted);
+  margin: 0 0 var(--space-sm) 0;
+  line-height: 1.4;
+}
+.modal-features-table-title {
+  font-size: var(--font-size-section-title);
+  font-weight: var(--font-weight-semibold);
+  margin: 0 0 var(--space-sm) 0;
+}
+.modal-features-version-dropdown {
+  margin-top: var(--space-md);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.modal-features-version-dropdown select {
+  font: inherit;
+  padding: 0.35em 0.6em;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
 }
 
 .modal-features-wrap {

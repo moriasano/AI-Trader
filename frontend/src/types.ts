@@ -45,6 +45,8 @@ export interface Prediction {
 export interface SnapshotDay {
   day: string
   avg_confidence: number
+  features_json?: string | null
+  feature_set_version?: string | null
 }
 
 export interface PriceRow {
