@@ -249,6 +249,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-11 | **Sort & filter (Predictions).** Layout: Sort pane at top, cards, Manual Prediction below cards (above footer). Sort by: Ticker, Days left (buckets), Timeframe, Confidence (10% high-first). Chosen sort = group headers (collapsible); within group: days left ↑ then confidence ↓. Backend: display row + updated_confidence, horizon, created_at, source, recommendation. Frontend: PredictionsSortFilter, predictionSortUtils, PredictionCards refactor; sort preference in sessionStorage. Filters (Result, Source, Direction) implemented; date range optional later. PLAN §2 feature done; HANDOFF-CARD-DISPLAY § Sort and filter. |
 | 2025-02-11 | **Predictions filters implemented.** Result (All / Pending / Correct / Wrong), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Backend: recommendation on display row. predictionFilterUtils.applyPredictionsFilters; empty state when no rows match. PLAN TODO removed; HANDOFF-CARD-DISPLAY and HANDOFF-UI updated. |
 | 2025-02-11 | **Manual Prediction layout.** Single-row widget (label left, ticker + timeframe + Predict right); extra margin above from cards. HANDOFF-UI, HANDOFF-CARD-DISPLAY, REACT-MIGRATION-PLAN updated. |
+| 2025-02-11 | **Resolved card display and sort.** Resolved predictions: show **"Resolved"** instead of "X days left"; remove duplicate ✓/✗ from bottom of card (status circle only). Backend: `Days remaining = 0` for resolved in build_prediction_display_rows. Frontend: getEffectiveDaysRemaining() treats ✓/✗ as 0 so resolved cards sort first within groups. HANDOFF-CARD-DISPLAY, HANDOFF-UI updated. |
+| 2025-02-11 | **Resolved card (dedicated component).** ResolvedPredictionCard with Results: label, Entry/Close, price chart (period + strike overlay), outcome message in green/red bubble at bottom. Chart stretches; message rooted to bottom; side padding on chart. Shared CardShared (CardStatus, CardDaysLeft, CardTitleHeader, CardMetaBlock, CardActionsPredictions). Backend: suggested_strike, end_close, outcome on display row. Resolution: end_date <= today so last-day predictions resolve. HANDOFF-CARD-DISPLAY updated. |
 
 ---
 
@@ -263,4 +265,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-11 (Sort & filter: sort + filters implemented; docs and README updated).*
+*Last updated: 2025-02-11 (Resolved card: dedicated component, Results + chart + bubble; docs updated).*

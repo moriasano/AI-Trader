@@ -30,13 +30,22 @@ function getDaysLeftBucketLabel(days: number | string | undefined): string {
   return "31+ days"
 }
 
+/** For sorting/grouping: resolved rows (✓/✗) count as 0 days left so they appear first. */
+function getEffectiveDaysRemaining(row: DisplayRow): number {
+  const result = (row.Result ?? "").trim()
+  if (result === "✓" || result === "✗") return 0
+  const d = row["Days remaining"]
+  if (typeof d === "number" && d >= 0) return d
+  return typeof d === "string" && d !== "—" ? Number(d) || 0 : 0
+}
+
 /** Return the group key for a row for the given sort option. */
 export function getGroupKey(row: DisplayRow, sortBy: SortByOption): string {
   switch (sortBy) {
     case "ticker":
       return (row.symbol || "").trim().toUpperCase() || "—"
     case "days_left":
-      return getDaysLeftBucketLabel(row["Days remaining"])
+      return getDaysLeftBucketLabel(getEffectiveDaysRemaining(row))
     case "timeframe":
       return row.horizon_label || row.horizon || "—"
     case "confidence":
@@ -87,14 +96,11 @@ export function getGroupKeys(rows: DisplayRow[], sortBy: SortByOption): string[]
   }
 }
 
-/** Compare two rows for within-group order: days left (asc) then confidence (desc). */
+/** Compare two rows for within-group order: days left (asc, resolved=0 first) then confidence (desc). */
 export function compareWithinGroup(a: DisplayRow, b: DisplayRow): number {
-  const da = a["Days remaining"]
-  const db = b["Days remaining"]
-  if (typeof da === "number" && typeof db === "number") {
-    if (da !== db) return da - db
-  } else if (typeof da === "number") return -1
-  else if (typeof db === "number") return 1
+  const da = getEffectiveDaysRemaining(a)
+  const db = getEffectiveDaysRemaining(b)
+  if (da !== db) return da - db
   const ca = a.updated_confidence ?? 0
   const cb = b.updated_confidence ?? 0
   return cb - ca

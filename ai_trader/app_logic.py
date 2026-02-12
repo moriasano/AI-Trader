@@ -446,7 +446,7 @@ def _get_close_at(df: pd.DataFrame, date_str: str, on_or_after: bool) -> Optiona
 
 def resolve_past_due_predictions() -> Dict[str, Any]:
     """
-    Resolve all past-due predictions (end_date < today, resolved_at IS NULL).
+    Resolve all past-due predictions (end_date <= today, resolved_at IS NULL).
     End-only: when suggested_strike is present, correct = (call and end_close >= strike) or (put and end_close <= strike).
     When suggested_strike is missing, fall back to direction-only (return vs UP_THRESHOLD). See HANDOFF-STRIKE.
 

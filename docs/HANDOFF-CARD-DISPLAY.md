@@ -7,7 +7,7 @@
 ## Design: row of cards per group
 
 - **One row per group.** Default sort is by **ticker**: each row is one symbol, labeled by **full company name (SYMBOL)** (e.g. **Apple Inc. (AAPL)**); names from API `symbol_names`. When Sort by is Days left, Timeframe, or Confidence, each row is one bucket (e.g. "0–7 days", "1 wk", "90–100%"). See § Sort and filter.
-- **Cards in a row go horizontally.** Each card represents one prediction for that ticker (same symbol, possibly different horizons/dates). **Order within a row:** by days until prediction date — sooner first (ascending days remaining / end_date).
+- **Cards in a row go horizontally.** Each card represents one prediction for that ticker (same symbol, possibly different horizons/dates). **Order within a row:** by effective days left (ascending) then confidence (descending). Resolved predictions (✓/✗) count as 0 days and appear first.
 - **Per-row horizontal scroll.** Cards have a fixed size; aim for 5–6 cards visible. When a row overflows, that row has its own horizontal scrollbar; **scrollbar is shown only when hovering that row** (CSS). With one card, no scrollbar.
 - **Action buttons at the bottom of each card.** Each card has a footer with the same actions as the current table: Advanced (📊), Archive (📦), Remove (🗑️). Confirmations for Archive (when not expired) and Remove unchanged.
 
@@ -17,14 +17,15 @@
 
 ### Predictions tab
 
-1. **Status circle (top right)** — Pending = white circle with −; completed correct = green circle with ✓; completed wrong = red circle with ✗. Derived from `Result` (✓/✗/—).
-2. **Days left** — Small grey text (e.g. "12 days left"); font `--font-family-card`, `--font-size-md`, `--color-muted`.
+1. **Status circle (top right)** — Pending = white circle with −; completed correct = green circle with ✓; completed wrong = red circle with ✗. Derived from `Result` (✓/✗/—). This is the only place the outcome is shown on the card.
+2. **Days left / Resolved** — Small grey text. Active: **"X days left"** (e.g. "12 days left"). Resolved (✓/✗): **"Resolved"** instead of "0 days left". Font `--font-family-card`, `--font-size-md`, `--color-muted`.
 3. **Date range** — Directly under days left; format **2/5/26 → 2/12/26** (arrow, no "to"); same font as days left; centered.
 4. **Card title** — Single line: **SYMBOL $strike DIRECTION** (e.g. **AAPL $261 PUT**) in `.card-title-main`; horizon (e.g. **1 wk**) in smaller grey (`.card-title-horizon`) to the right.
 5. **Meta block** — Small grey (`.card-meta-block`). Two rows: **Entry** (label left, value centered in row); **Confidence** (label left, value centered). Values use grid so they sit in the middle of each row.
 6. **Today's Update** — Section label **"Today's Update"** centered. Under it: **Updated** prediction as a single centered bubble (green/red/white/gray per [HANDOFF-UI.md](HANDOFF-UI.md) § Bubbles); then **Price Target Δ** and **Confidence Δ** (label left, value right). Price delta shows sign (e.g. **+$5**, **-$3**); confidence delta e.g. **+3.8%**.
-7. **Result** — Shown only when present (✓, ✗, or —).
-8. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️); divider above. Same behavior and confirmations as table.
+7. **Actions** — Centered at bottom: Advanced (📊), Archive (📦), Remove (🗑️); divider above. Same behavior and confirmations as table.
+
+**Resolved predictions (dedicated card)** — When `Result` is ✓ or ✗, the list renders **ResolvedPredictionCard** instead. Layout: status circle, "Resolved", date range, title (SYMBOL $strike DIRECTION + horizon). Then **Results** section (border-top separator): **Results** label; **Entry** and **Close** (e.g. "Entry: $275.65", "Close: $275.50") centered; **price chart** over the prediction period (created_at → end_date) with strike as a horizontal dashed line, no axis labels; chart stretches to fill space with side padding. **Outcome message** in a bubble at the bottom (green = hit, red = miss): "Closed $X above strike" or "Closed $X below strike". Actions (Advanced, Archive, Remove) below. Backend sends `suggested_strike`, `end_close`, `outcome` on display rows for resolved predictions; chart data from `GET /api/prices/{symbol}` filtered to the prediction date range.
 
 ### Best Trade tab
 
@@ -55,7 +56,7 @@
 
 ## Data and behavior (unchanged)
 
-- Data still comes from `list_tracked_predictions()` and `build_prediction_display_rows()` in [ai_trader/ui/table.py](../ai_trader/ui/table.py). Row dicts include: id, symbol, end_date, Days remaining, **updated_confidence**, **horizon**, **created_at**, **source**, strike_display, Initial/Updated prediction, Result, bubble_type, bubble_intensity. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
+- Data still comes from `list_tracked_predictions()` and `build_prediction_display_rows()` in [ai_trader/ui/table.py](../ai_trader/ui/table.py). Row dicts include: id, symbol, end_date, Days remaining, **updated_confidence**, **horizon**, **created_at**, **source**, strike_display, Initial/Updated prediction, Result, bubble_type, bubble_intensity. For **resolved** rows the backend also includes **suggested_strike**, **end_close**, **outcome** so ResolvedPredictionCard can show Results (Entry/Close, chart, message). Chart uses `GET /api/prices/{symbol}`; frontend filters to prediction date range. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 - Grouping is by the chosen sort dimension (ticker, days-left buckets, timeframe, confidence buckets); one scrollable row of cards per group.
 - **Modals (Advanced, Analytics, Log) and footer buttons:** Advanced (📊) opens the detail modal: Price, Confidence, Strike (strike + confidence over time), OHLC, Features; for resolved predictions, a Resolution tab shows Strike, End close, Outcome. Analytics and Log are opened the same way from the card actions. Create-prediction section unchanged.
 
@@ -67,15 +68,17 @@
 
 | Path | Purpose |
 |------|--------|
-| [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | Single card. **Predictions:** days left, date under days, title (symbol + strike + direction + horizon), meta block (Entry, Confidence), Today's Update (bubble + Price Target Δ, Confidence Δ), actions. **Best Trade:** days left, optional date, title (symbol + strike + direction), same meta block, Track button; `.prediction-card--best-trade` + rank left border. |
-| [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | Grouping by chosen sort (ticker, days-left buckets, timeframe, confidence buckets); expand-all; scrollable row of cards per group; within-group order days left ↑ then confidence ↓. |
+| [frontend/src/PredictionCard.tsx](../frontend/src/PredictionCard.tsx) | Single card for **active** predictions. Predictions: days left, date, title, meta (Entry, Confidence), Today's Update (bubble + deltas), actions. Best Trade: same title/meta, Track button; `.prediction-card--best-trade` + rank left border. Uses shared components from CardShared. |
+| [frontend/src/ResolvedPredictionCard.tsx](../frontend/src/ResolvedPredictionCard.tsx) | Dedicated card for **resolved** predictions (Result ✓/✗). Title, then Results: label, Entry/Close, price chart (period prices + strike overlay), outcome message in green/red bubble at bottom. Chart stretches; message rooted to bottom. Uses CardShared. |
+| [frontend/src/CardShared.tsx](../frontend/src/CardShared.tsx) | Shared presentational pieces: CardStatus, CardDaysLeft, CardDateRange, CardTitleHeader, CardMetaBlock, CardActionsPredictions. Used by PredictionCard and ResolvedPredictionCard. |
+| [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | Grouping by chosen sort; renders **ResolvedPredictionCard** when Result is ✓/✗, else **PredictionCard**. Expand-all; scrollable row of cards per group; within-group order days left ↑ then confidence ↓. |
 | [frontend/src/PredictionsSortFilter.tsx](../frontend/src/PredictionsSortFilter.tsx) | Sort by dropdown + filters: Result, Source, Direction (dropdowns in same pane). |
-| [frontend/src/predictionSortUtils.ts](../frontend/src/predictionSortUtils.ts) | getGroupKey, getGroupKeys, compareWithinGroup for sort/group logic. |
+| [frontend/src/predictionSortUtils.ts](../frontend/src/predictionSortUtils.ts) | getGroupKey, getGroupKeys, compareWithinGroup for sort/group logic; getEffectiveDaysRemaining(row) treats resolved (✓/✗) as 0 days so they sort first. |
 | [frontend/src/predictionFilterUtils.ts](../frontend/src/predictionFilterUtils.ts) | PredictionsFilters type, applyPredictionsFilters(rows, filters) for Result/Source/Direction. |
-| [frontend/src/index.css](../frontend/src/index.css) | Typography and vars in `:root`. Card: **.card-title-header**, **.card-title-main**, **.card-title-horizon**; **.card-date-under-days**; **.card-meta-block**, **.card-meta-line** (grid for centered values); **.card-changes**, **.card-changes-pill-wrap**; **.prediction-card--best-trade**, **.prediction-card--rank-1/2/3**; `.card-status` / rank; divider above `.card-actions`; `[data-tooltip]`. |
+| [frontend/src/index.css](../frontend/src/index.css) | Typography and vars in `:root`. Card: **.card-title-header**, **.card-title-main**, **.card-title-horizon**; **.card-date-under-days**; **.card-meta-block**, **.card-meta-line**; **.card-changes**, **.card-changes-pill-wrap**; **.prediction-card--best-trade**, **.prediction-card--rank-1/2/3**; `.card-status` / rank; divider above `.card-actions`. **Resolved card:** `.card-results`, `.card-results-label`, `.card-results-meta`, `.card-results-chart-wrap`, `.card-results-chart`, `.card-results-primary-line-wrap`; flex layout so chart stretches and message bubble stays at bottom; `[data-tooltip]`. |
 | [frontend/src/Toast.tsx](../frontend/src/Toast.tsx) | Toast notification bar and bubbles; success (yellow) / error (red), 3s auto-dismiss. See HANDOFF-UI.md § Notifications. |
 | [frontend/src/App.css](../frontend/src/App.css) | `.create-section` (single-row widget, label left; outline/border; extra margin-top from cards), `.create-section-title` (inline with form); `.toast-container` / `.toast-bubble--*`; Best Trade: `.card-track-btn` / `.card-tracked`, `.best-trade-get-best-footer`, `.best-trade-watchlist`. |
-| [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; used by API and React. |
+| [ai_trader/ui/table.py](../ai_trader/ui/table.py) | `build_prediction_display_rows()` — row dicts with horizon_label, date_range_short, Result, etc.; **Days remaining = 0** for resolved predictions so they sort first; used by API and React. |
 | [app.py](../app.py) | **Streamlit only:** Table-in-expanders; no cards in Streamlit. |
 
 ---
@@ -84,7 +87,7 @@
 
 **Layout:** Predictions tab order: **Sort & filter pane** (top) → **Cards** (grouped by chosen sort) → spacing → **Manual Prediction** (single-row widget: label left, ticker + timeframe + Predict; extra margin above) → **Footer**.
 
-**Sort (one active):** "Sort by" controls how cards are grouped. The chosen dimension becomes the **collapsible section headers**: **Ticker** (one section per symbol), **Days left** (buckets: 0–7, 8–14, 15–30, 31+ days), **Timeframe** (1 wk, 2 wk, 1 mo, 2 mo, 3 mo), **Confidence** (10% buckets high-first: 90–100%, 80–90%, …). Within each group: order by days left ↑ then confidence ↓. Default sort = Ticker.
+**Sort (one active):** "Sort by" controls how cards are grouped. The chosen dimension becomes the **collapsible section headers**: **Ticker** (one section per symbol), **Days left** (buckets: 0–7, 8–14, 15–30, 31+ days), **Timeframe** (1 wk, 2 wk, 1 mo, 2 mo, 3 mo), **Confidence** (10% buckets high-first: 90–100%, 80–90%, …). Within each group: order by **effective** days left ↑ then confidence ↓. **Resolved** predictions (✓/✗) count as **0 days left** for grouping and ordering so they appear first; backend sends `Days remaining = 0` for resolved, and frontend `getEffectiveDaysRemaining()` treats Result ✓/✗ as 0. Default sort = Ticker.
 
 **Filters:** Result (All / Pending / Correct ✓ / Wrong ✗), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Multiple filters combine (AND). Display rows include `recommendation`, `source`, and `Result` for filtering. Optional date range filter can be added later.
 

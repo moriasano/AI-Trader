@@ -40,6 +40,10 @@ export interface DisplayRow {
   created_at?: string | null
   /** "manual" | "best_trade" for future source filter. */
   source?: string
+  /** Resolved only: close at end_date for Results block. */
+  end_close?: number | null
+  /** Resolved only: 1 = hit, 0 = miss. */
+  outcome?: number | null
 }
 
 export interface HorizonOption {

@@ -554,6 +554,97 @@ input, select {
   text-align: right;
 }
 
+/* Resolved card: Results block (primary line + mini visual) */
+.prediction-card .card-results {
+  margin-top: var(--space-xs);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border-light);
+}
+/* Resolved card: flex layout so chart stretches and message stays at bottom */
+.prediction-card.prediction-card--resolved {
+  display: flex;
+  flex-direction: column;
+}
+.prediction-card--resolved .card-results {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.prediction-card--resolved .card-results-chart-wrap {
+  flex: 1;
+  min-height: 56px;
+  margin: var(--space-sm) 0;
+  padding-left: var(--space-md);
+  padding-right: var(--space-md);
+}
+.prediction-card--resolved .card-results-primary-line-wrap {
+  margin-top: auto;
+  margin-bottom: 0;
+  display: flex;
+  justify-content: center;
+}
+.prediction-card .card-results-label {
+  font-size: var(--font-size-meta);
+  color: var(--color-muted);
+  text-align: center;
+  margin-bottom: var(--space-sm);
+}
+.prediction-card .card-results-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm) var(--space-md);
+  font-size: var(--font-size-meta);
+  color: var(--color-muted);
+  margin-bottom: 0.25rem;
+}
+.prediction-card .card-results-meta-line {
+  white-space: nowrap;
+}
+.prediction-card .card-results-visual {
+  width: 100%;
+  margin-bottom: 0.25rem;
+}
+.prediction-card .card-results-visual-track {
+  position: relative;
+  height: 10px;
+  background: var(--color-border-light);
+  border-radius: 4px;
+  width: 100%;
+}
+.prediction-card .card-results-visual-strike {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--color-text);
+  transform: translateX(-50%);
+  border-radius: 1px;
+}
+.prediction-card .card-results-visual-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.prediction-card .card-results-visual-dot--hit {
+  background: var(--color-success-border, #22c55e);
+}
+.prediction-card .card-results-visual-dot--miss {
+  background: var(--color-error-border, #ef4444);
+}
+
+/* Resolved card: price chart (sparkline + strike overlay) */
+.prediction-card .card-results-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 48px;
+}
+
 .prediction-card .card-strike-inline {
   font-size: var(--font-size-md);
   color: var(--color-muted);

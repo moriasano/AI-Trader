@@ -4,6 +4,7 @@ import type { DisplayRow } from "./types"
 import type { SortByOption } from "./PredictionsSortFilter"
 import { getGroupKey, getGroupKeys, compareWithinGroup } from "./predictionSortUtils"
 import { PredictionCard } from "./PredictionCard"
+import { ResolvedPredictionCard } from "./ResolvedPredictionCard"
 
 export { getGroupKeys }
 
@@ -101,15 +102,26 @@ function GroupRow({
       </div>
       {expanded && (
         <div className="card-row-scroll">
-          {cards.map((row) => (
-            <PredictionCard
-              key={row.id}
-              row={row}
-              onAdvanced={onAdvanced}
-              onArchive={onArchive}
-              onRemove={onRemove}
-            />
-          ))}
+          {cards.map((row) => {
+            const resolved = (row.Result ?? "").trim() === "✓" || (row.Result ?? "").trim() === "✗"
+            return resolved ? (
+              <ResolvedPredictionCard
+                key={row.id}
+                row={row}
+                onAdvanced={onAdvanced}
+                onArchive={onArchive}
+                onRemove={onRemove}
+              />
+            ) : (
+              <PredictionCard
+                key={row.id}
+                row={row}
+                onAdvanced={onAdvanced}
+                onArchive={onArchive}
+                onRemove={onRemove}
+              />
+            )
+          })}
         </div>
       )}
     </div>

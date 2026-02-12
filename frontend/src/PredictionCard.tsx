@@ -1,13 +1,34 @@
 /** Single prediction card: status/rank circle, days left, symbol/horizon, Initial (optional Updated), optional actions or Track. */
 import type { DisplayRow } from "./types"
 import type { BestTradeTrackPayload } from "./types"
+import {
+  CardStatus,
+  CardDaysLeft,
+  CardDateRange,
+  CardTitleHeader,
+  CardMetaBlock,
+  CardActionsPredictions,
+} from "./CardShared"
 
 const PREDICTION_REGEX = /^\$([\d.]+)\s+(PUT|CALL)\s+([\d.]+)%$/
+/** Matches "— PUT 77.2%" or "$276 PUT 77.2%" so we can show direction and confidence when strike is missing. */
+const INITIAL_FALLBACK_REGEX = /^(.+?)\s+(PUT|CALL)\s+([\d.]+)%$/
 
 function parsePrediction(s: string): { strike: number; direction: string; confidence: number } | null {
   const m = (s ?? "").trim().match(PREDICTION_REGEX)
   if (!m) return null
   return { strike: Number(m[1]), direction: m[2], confidence: Number(m[3]) }
+}
+
+/** When Initial is "— PUT 77.2%", extract direction and confidence for display. */
+function parseInitialFallback(
+  s: string
+): { strikeDisplay: string; direction: string; confidencePct: string } | null {
+  const m = (s ?? "").trim().match(INITIAL_FALLBACK_REGEX)
+  if (!m) return null
+  const strikePart = m[1].trim()
+  const strikeDisplay = strikePart.startsWith("$") ? strikePart : strikePart // "—" or "$276"
+  return { strikeDisplay, direction: m[2], confidencePct: `${m[3]}%` }
 }
 
 function rankLabel(rank: number): string {
@@ -101,9 +122,16 @@ export function PredictionCard({
       : "—"
 
   // Parse Initial/Updated for regular cards: header + deltas
-  const initialParsed = parsePrediction(row["Initial prediction"] ?? "")
+  const initialStr = row["Initial prediction"] ?? ""
+  const initialParsed = parsePrediction(initialStr)
+  const initialFallback = parseInitialFallback(initialStr)
   const updatedParsed = parsePrediction(row["Updated prediction"] ?? "")
-  const initialConfidenceDisplay = initialParsed ? `${initialParsed.confidence}%` : "—"
+  // Show Initial confidence and strike/direction even when strike is "—" (e.g. "— PUT 77.2%")
+  const initialConfidenceDisplay = initialParsed
+    ? `${initialParsed.confidence}%`
+    : initialFallback
+      ? initialFallback.confidencePct
+      : "—"
   const priceDelta =
     initialParsed && updatedParsed
       ? updatedParsed.strike - initialParsed.strike
@@ -120,8 +148,16 @@ export function PredictionCard({
     confidenceDelta !== null
       ? `${confidenceDelta >= 0 ? "+" : ""}${confidenceDelta.toFixed(1)}%`
       : "—"
-  const headerStrike = initialParsed ? `$${initialParsed.strike.toFixed(0)}` : (row.strike_display ?? "—")
-  const headerDirection = initialParsed ? initialParsed.direction : ""
+  const headerStrike =
+    initialParsed
+      ? `$${initialParsed.strike.toFixed(0)}`
+      : (initialFallback ? initialFallback.strikeDisplay : null) ?? (row.strike_display ?? "—")
+  const headerDirection =
+    initialParsed
+      ? initialParsed.direction
+      : initialFallback
+        ? initialFallback.direction
+        : (row.recommendation === "put" ? "PUT" : "CALL")
 
   const cardClassName = [
     "prediction-card",
@@ -132,54 +168,58 @@ export function PredictionCard({
     .join(" ")
   return (
     <div className={cardClassName}>
-      <div className={`card-status ${statusClass}`} title={statusTitle} aria-label={statusAriaLabel}>
-        {statusContent}
-      </div>
-      {showDaysLeft && <div className="card-days-left">{displayDays} days left</div>}
+      <CardStatus
+        statusClass={statusClass}
+        statusContent={statusContent}
+        title={statusTitle}
+        ariaLabel={statusAriaLabel}
+      />
+      {showDaysLeft && (
+        <CardDaysLeft
+          resolved={result === "✓" || result === "✗"}
+          displayDays={displayDays}
+        />
+      )}
       {!isBestTradeCard && showDateRange && row.date_range_short && (
-        <div className="card-date-under-days">{row.date_range_short.replace(/\s+to\s+/i, " → ")}</div>
+        <CardDateRange dateRangeShort={row.date_range_short} />
       )}
       {isBestTradeCard && (
         <>
-          <div className="card-title-header">
-            <span className="card-title-main">{row.symbol} {row.strike_display ?? "—"} {directionLabel}</span>
-            {showHorizon && row.horizon_label && <span className="card-title-horizon">{row.horizon_label}</span>}
-          </div>
+          <CardTitleHeader
+            symbol={row.symbol}
+            strikeDisplay={row.strike_display ?? "—"}
+            direction={directionLabel}
+            horizonLabel={row.horizon_label}
+            showHorizon={showHorizon}
+          />
           {showDateRange && row.date_range_short && (
-            <div className="card-date-under-days">{row.date_range_short.replace(/\s+to\s+/i, " → ")}</div>
+            <CardDateRange dateRangeShort={row.date_range_short} />
           )}
-          <div className="card-meta-block card-meta-block--edges">
-            <div className="card-meta-line">
-              <span className="card-meta-label">Entry</span>
-              <span className="card-meta-value">{entryDisplay}</span>
-            </div>
-            <div className="card-meta-line">
-              <span className="card-meta-label">Price Δ</span>
-              <span className="card-meta-value">{priceDeltaPctDisplay}</span>
-            </div>
-            <div className="card-meta-line">
-              <span className="card-meta-label">Confidence</span>
-              <span className="card-meta-value">{confidencePct}</span>
-            </div>
-          </div>
+          <CardMetaBlock
+            lines={[
+              { label: "Entry", value: entryDisplay },
+              { label: "Price Δ", value: priceDeltaPctDisplay },
+              { label: "Confidence", value: confidencePct },
+            ]}
+            edges
+          />
         </>
       )}
       {!isBestTradeCard && (
         <>
-          <div className="card-title-header">
-            <span className="card-title-main">{row.symbol} {headerStrike} {headerDirection}</span>
-            {showHorizon && <span className="card-title-horizon">{row.horizon_label}</span>}
-          </div>
-          <div className="card-meta-block">
-            <div className="card-meta-line">
-              <span className="card-meta-label">Entry</span>
-              <span className="card-meta-value">{entryDisplay}</span>
-            </div>
-            <div className="card-meta-line">
-              <span className="card-meta-label">Confidence</span>
-              <span className="card-meta-value">{initialConfidenceDisplay}</span>
-            </div>
-          </div>
+          <CardTitleHeader
+            symbol={row.symbol}
+            strikeDisplay={headerStrike}
+            direction={headerDirection}
+            horizonLabel={row.horizon_label}
+            showHorizon={showHorizon}
+          />
+          <CardMetaBlock
+            lines={[
+              { label: "Entry", value: entryDisplay },
+              { label: "Confidence", value: initialConfidenceDisplay },
+            ]}
+          />
           {showUpdated && (
             <div className="card-changes">
               <div className="card-changes-label">Today's Update</div>
@@ -206,13 +246,13 @@ export function PredictionCard({
           )}
         </>
       )}
-      {row.Result !== "" && <div className="card-result">{row.Result}</div>}
       {showActions && onAdvanced != null && onArchive != null && onRemove != null && (
-        <div className="card-actions">
-          <button type="button" onClick={() => onAdvanced(row.id)} data-tooltip="Advanced" aria-label="Advanced">📊</button>
-          <button type="button" onClick={() => onArchive(row.id)} data-tooltip="Archive" aria-label="Archive">📦</button>
-          <button type="button" onClick={() => onRemove(row.id)} data-tooltip="Remove" aria-label="Remove">🗑️</button>
-        </div>
+        <CardActionsPredictions
+          id={row.id}
+          onAdvanced={onAdvanced}
+          onArchive={onArchive}
+          onRemove={onRemove}
+        />
       )}
       {!showActions && trackPayload != null && (
         <div className="card-actions card-actions--track">

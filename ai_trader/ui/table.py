@@ -83,6 +83,9 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             )
         except Exception:
             days_remaining = "—"
+        # Resolved predictions always show 0 days left (frontend will display "Resolved")
+        if p.get("resolved_at") and p.get("outcome") is not None:
+            days_remaining = 0
 
         date_range_str = (
             format_date_range(created, end_date) if (created and end_date != "—") else "—"
@@ -174,6 +177,15 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
         else:
             result_display = ""
 
+        # suggested_strike (numeric), end_close, outcome for ResolvedPredictionCard; null for active.
+        try:
+            suggested_strike_num = float(p["suggested_strike"]) if p.get("suggested_strike") is not None else None
+        except (TypeError, ValueError):
+            suggested_strike_num = None
+        try:
+            end_close_num = float(p["end_close"]) if p.get("end_close") is not None else None
+        except (TypeError, ValueError):
+            end_close_num = None
         rows.append({
             "id": p["id"],
             "symbol": p["symbol"],
@@ -189,12 +201,14 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             "Result": result_display,
             "bubble_type": bubble_type,
             "bubble_intensity": bubble_intensity,
-            # For sort/filter: grouping and future filters (see HANDOFF-CARD-DISPLAY § Sort and filter).
             "updated_confidence": updated_conf if updated_conf is not None else None,
             "horizon": horizon,
             "created_at": (created[:10] if created else None),
             "source": p.get("source") or "manual",
             "recommendation": (p.get("recommendation") or "call").lower(),
+            "suggested_strike": suggested_strike_num,
+            "end_close": end_close_num,
+            "outcome": p.get("outcome"),
         })
 
     return rows

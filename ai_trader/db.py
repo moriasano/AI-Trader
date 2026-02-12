@@ -384,15 +384,17 @@ def resolve_prediction(
 
 def list_predictions_past_due_unresolved() -> List[dict]:
     """
-    Return predictions where end_date < today and resolved_at IS NULL.
-    Used to run resolution on app start and Refresh.
+    Return predictions where end_date <= today and resolved_at IS NULL.
+    Used to run resolution on app start and Refresh. We include end_date = today
+    so that on the last day we attempt resolution (if price data exists); otherwise
+    the card would show "0 days left" but not "Resolved" until the next day.
     """
     today = datetime.utcnow().strftime("%Y-%m-%d")
     conn = get_connection()
     try:
         cur = conn.execute(
             f"SELECT {_TRACKED_PREDICTIONS_SELECT} FROM tracked_predictions "
-            "WHERE end_date < ? AND (resolved_at IS NULL OR resolved_at = '') ORDER BY id",
+            "WHERE end_date <= ? AND (resolved_at IS NULL OR resolved_at = '') ORDER BY id",
             (today,),
         )
         return [dict(row) for row in cur.fetchall()]
