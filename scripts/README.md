@@ -2,6 +2,32 @@
 
 Helper scripts for development and testing. Run from the **project root**. For self-improving context see [docs/HANDOFF-SELF-IMPROVING.md](../docs/HANDOFF-SELF-IMPROVING.md). For tabs and Best Trade (watchlist, Get Best Prediction) see [docs/TABS-BEST-TRADE-PLAN.md](../docs/TABS-BEST-TRADE-PLAN.md).
 
+## backup_and_clear_db.py
+
+Backs up the local SQLite DB and clears **only** prediction data (`tracked_predictions` and `prediction_snapshots`). Watchlist (`symbol_watchlist`) and `price_cache` are left intact. Use after schema or data changes (e.g. strike price) to avoid corruption.
+
+**Run:**
+```bash
+python scripts/backup_and_clear_db.py
+```
+
+**What it does:**
+- Copies `ai_trader_local.db` to `ai_trader_local_backup_YYYY-MM-DD_HHMMSS.db` in the project root
+- Deletes all rows from `prediction_snapshots` and `tracked_predictions`, then runs VACUUM
+- Does not touch `symbol_watchlist` or `price_cache`
+
+**Requires:** Project root so the script can resolve the DB path (same as `ai_trader/db.py`).
+
+---
+
+## run_api.py
+
+Starts the FastAPI server (same as `npm run dev:api`). Sets project root as cwd and on `sys.path` so the API uses the same `ai_trader` package and DB as the rest of the app. Used by the root `npm run dev` to launch the API before the React dev server.
+
+**Run:** `python scripts/run_api.py` (or `npm run dev:api` from project root).
+
+---
+
 ## test_self_improving_backend.py
 
 Verifies the self-improving backend (features storage, archive/list) **without the UI**.

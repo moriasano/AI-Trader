@@ -1,6 +1,7 @@
 /**
- * Types for API responses and card display.
- * DisplayRow shape matches backend build_prediction_display_rows(); see docs/HANDOFF-CARD-DISPLAY.md for card layout.
+ * CENTRAL: API response types and DisplayRow (backend contract).
+ * DisplayRow shape must match backend build_prediction_display_rows(). Add new API types here.
+ * See docs/HANDOFF-CARD-DISPLAY.md, docs/CODEBASE-MAINTENANCE.md.
  */
 
 /** Response from GET /api/predictions */

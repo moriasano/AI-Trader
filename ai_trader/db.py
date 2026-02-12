@@ -1,4 +1,7 @@
 """
+CENTRAL: Horizon options (HORIZON_OPTIONS, HORIZON_DAYS), schema, migrations.
+See docs/PLAN.md. Single source for horizons; API and Streamlit use this; frontend mirrors via getHorizons().
+
 Local SQLite database for cached price data and tracked recommendations.
 DB file is gitignored so it stays local only.
 """

@@ -1,0 +1,72 @@
+# AI Trader — Agent onboarding
+
+**Purpose:** Quick orientation for AI agents (and contributors) working in this repo. Read this and the linked docs before making changes.
+
+---
+
+## 1. Start here
+
+- **Source of truth:** [docs/PLAN.md](PLAN.md) — scope, roadmap, phases, and **doc guide** (§6) that says which doc to open for each area.
+- **Before editing:** Open the HANDOFF that matches your change:
+  - UI, layout, modals, cards → [HANDOFF-UI.md](HANDOFF-UI.md)
+  - Strike price, display, backfill, resolution → [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md)
+  - Model, features, prediction → [HANDOFF-ML.md](HANDOFF-ML.md)
+  - Archive, resolve, accuracy-as-feature → [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md)
+  - Tabs, Best Trade, watchlist → [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md)
+  - Card layout (Predictions / Best Trade) → [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md)
+- **Centralized patterns:** [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) — API, horizons, error handling, toast, design tokens. **Search the repo for `CENTRAL:`** to find single-source entry points.
+
+---
+
+## 2. Single-source patterns (do not duplicate)
+
+| What | Where |
+|------|--------|
+| All API calls | `frontend/src/api.ts` — use `apiJson()`; add new endpoints as exported functions. |
+| Horizon options | Backend: `ai_trader/db.py` (HORIZON_OPTIONS, HORIZON_DAYS). Frontend: `getHorizons()` / DEFAULT_HORIZONS in `api.ts`. |
+| User-facing error from catch | `frontend/src/utils.ts`: `getErrorMessage(e, fallback)` |
+| Success/error feedback | `notify(type, text)` in App.tsx, passed as `onNotify` — no `alert()` or inline errors. |
+| Design tokens (CSS) | `frontend/src/index.css` `:root` — use `var(--font-size-*)`, `var(--color-*)`, `var(--space-*)`. See [STYLE-GUIDE.md](STYLE-GUIDE.md). |
+
+---
+
+## 3. Key entry points
+
+| Path | Role |
+|------|------|
+| `api/main.py` | REST API; thin HTTP layer. Add new endpoints here. |
+| `ai_trader/app_logic.py` | Business logic: create_prediction, refresh, resolve, backfill, Best Trade preview/track. |
+| `ai_trader/db.py` | SQLite schema, horizons, predictions, snapshots, accuracy stats. |
+| `ai_trader/data/` | Data layer: fetch (yfinance), cache (SQLite). |
+| `frontend/src/App.tsx` | React root; toast via `notify()`. |
+| `frontend/src/api.ts` | All frontend→backend requests; horizons. Add new API functions here. |
+| `frontend/src/types.ts` | API response types and DisplayRow (backend contract). Add new types when adding endpoints. |
+| `tests/` | Unit tests (data, db, model). Run: `pytest tests/ -v`. See [tests/README.md](../tests/README.md). |
+
+---
+
+## 4. Terminology
+
+- **direction** vs **recommendation:** Model returns `direction` ("call" | "put"); DB and API use `recommendation`. Same value. See [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) § Terminology.
+
+---
+
+## 5. Adding a new API endpoint
+
+1. **Backend:** Add route and handler in `api/main.py`; call into `ai_trader` only. No business logic in the API layer.
+2. **Frontend:** Add an exported function in `frontend/src/api.ts` that uses `apiJson()`.
+3. **Types:** If the response shape is new, add an interface in `frontend/src/types.ts`. See [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) § Adding a new API endpoint.
+
+---
+
+## 6. Running the app
+
+- **Primary:** `npm run dev` (starts API then React; open http://localhost:5173).
+- **Legacy/debug:** `streamlit run app.py`.
+- **Tests:** `pytest tests/ -v` (uses temporary DB; see `tests/conftest.py`).
+
+---
+
+## 7. Updating these docs
+
+When you add a new centralized pattern, key file, or endpoint convention, update this doc and [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) so the next agent can find it.

@@ -1,5 +1,6 @@
 """
-Data layer: fetch historic prices (Yahoo Finance) and local storage/cache.
+CENTRAL: Data layer (fetch, cache). Fetch from Yahoo; store in SQLite via db.
+See docs/PLAN.md §4. No business logic here.
 """
 
 from ai_trader.data.fetch import fetch_historic_prices

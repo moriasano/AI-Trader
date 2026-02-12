@@ -10,7 +10,7 @@ const DAYS_LEFT_BUCKETS: { max: number; label: string }[] = [
   { max: Infinity, label: "31+ days" },
 ]
 
-const HORIZON_ORDER = ["1w", "2w", "1mo", "2mo", "3mo"] as const
+const HORIZON_ORDER = ["1d", "1w", "2w", "1mo", "2mo", "3mo"] as const
 
 /** Confidence buckets high-first (90–100, 80–90, …). */
 function getConfidenceBucketLabel(conf: number | null | undefined): string {

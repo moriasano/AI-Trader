@@ -8,7 +8,7 @@
 
 ## Checkpoint
 
-**Current model:** Per-symbol, per-horizon RandomForest; horizons 1w, 2w, 1mo, 2mo, 3mo. Features at creation and refresh stored for display. **Strike (chunks 1–8) done:** Stored/display strike = predicted price at expiry (entry + direction + vol); Today's Update = new prediction from today for same expiry (strike from today's close + remaining trading days; model at nearest supported horizon, Option B). **Phase C done:** resolve past-due, ✓/✗, accuracy in Analytics. **Next:** Phase D and D+ (accuracy as model features, point-in-time, learn from each outcome). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) and Remaining work below.
+**Current model:** Per-symbol, per-horizon RandomForest; horizons 1d, 1w, 2w, 1mo, 2mo, 3mo. Features at creation and refresh stored for display. **Strike (chunks 1–8) done:** Stored/display strike = predicted price at expiry (entry + direction + vol); Today's Update = new prediction from today for same expiry (strike from today's close + remaining trading days; model at nearest supported horizon, Option B). **Phase C done:** resolve past-due, ✓/✗, accuracy in Analytics. **Next:** Phase D and D+ (accuracy as model features, point-in-time, learn from each outcome). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) and Remaining work below.
 
 ---
 
@@ -44,11 +44,13 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 1. **Get Best Prediction:** **Done.** Best Trade tab calls `get_best_predictions_preview(horizon)` per horizon (no DB write); same `get_prediction()` per symbol. User clicks **Track** to add one suggestion via `add_tracked_prediction(..., source='best_trade')`. No change to model or features. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md).
 2. **Model optimization (main)** — Improve accuracy: try more/different features, tune hyperparameters (depth, n_estimators), or change model type. Use resolved outcomes (Phase C done; see Analytics) to evaluate.
 3. **Default training window 1 year** — Done: `MIN_TRAINING_DAYS` = 252; app_logic and messaging use 1 year.
-4. **Multiple horizons** — Done: 1w, 2w, 1mo, 2mo, 3mo in labels/train/predict and UI dropdown. Optional: per-horizon threshold or more horizons.
+4. **Multiple horizons** — Done: 1d, 1w, 2w, 1mo, 2mo, 3mo in labels/train/predict and UI dropdown. Optional: per-horizon threshold or more horizons.
 5. **Use predictions-over-time for accuracy** — Phase C done (resolve, ✓/✗, accuracy in UI). Next: accuracy module and optional accuracy features in the model (Phase D). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 6. **Live news / sentiment (later)** — Add a single "good/bad press" style feature (e.g. percent) as extra model input; no commitment to source yet.
 
 **Strike price (chunk 6 done)** — get_prediction() and get_prediction_as_of() return **suggested_strike** (rule-based ATM). App logic uses **compute_predicted_strike()** for the strike that is stored and shown: **predicted price at expiry** (entry + direction + vol-based move). **Confidence** remains P(direction correct) until we train on hit-strike labels. **build_labels_hit_strike()** in labels.py builds binary "hit strike" labels for future P(hit strike) training. **Today's Update** uses remaining **trading days** and nearest supported horizon (Option B). See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
+
+**Best Trade ranking (future):** Right now "best" = highest confidence. A useful improvement is to rank by **expected value** (e.g. confidence × |price delta|) so we surface trades that combine probability with meaningful profit potential. Price delta is already on Best Trade cards; scoring/ranking by it is future work. See PLAN.md §5 TODOs.
 
 ---
 
@@ -62,6 +64,12 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 | [ai_trader/model/labels.py](../ai_trader/model/labels.py) | `build_labels()`; `build_labels_hit_strike()` for hit-strike labels; TRADING_DAYS_1MO, UP_THRESHOLD. |
 | [ai_trader/data/](../ai_trader/data/) | `get_cached_prices`, `fetch_historic_prices`, `cache_prices` — predict.py uses these. |
 | [tests/test_model.py](../tests/test_model.py) | Tests for features, labels, get_prediction (mocked data/cache). |
+
+---
+
+## Constraints
+
+**When to trust the model:** Use the **Analytics** modal (accuracy by symbol, by horizon, strike hit %) to see where the model is strong or weak. Prefer acting on symbols and horizons where historical accuracy is higher.
 
 ---
 

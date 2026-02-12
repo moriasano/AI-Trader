@@ -8,6 +8,7 @@ from typing import Optional, Callable, Dict, Any
 import pandas as pd
 
 from ai_trader.data import get_cached_prices, fetch_historic_prices, cache_prices
+from ai_trader.strike import round_strike_to_increment
 from ai_trader.model.features import build_features, FEATURE_NAMES, FEATURE_SET_VERSION
 from ai_trader.model.labels import HORIZON_TO_FORWARD_DAYS, TRADING_DAYS_1MO
 from ai_trader.model.train import (
@@ -20,15 +21,6 @@ from ai_trader.model.train import (
 # Tickers for external features (market and volatility regime)
 MARKET_TICKER = "SPY"
 VIX_TICKER = "^VIX"
-
-
-def _round_strike_to_increment(price: float) -> float:
-    """Rule-based strike increment: under $200 use $0.50; $200+ use $1. See HANDOFF-STRIKE."""
-    if price <= 0:
-        return price
-    if price < 200:
-        return round(price * 2) / 2.0
-    return round(price)
 
 
 def _ensure_market_and_vix(
@@ -162,7 +154,7 @@ def get_prediction(
     # Suggested strike: rule-based (ATM at last close) for v1. See HANDOFF-STRIKE.
     close_col = "close" if "close" in df.columns else "Close"
     last_close = float(df.iloc[-1][close_col])
-    suggested_strike = _round_strike_to_increment(last_close) if last_close > 0 else None
+    suggested_strike = round_strike_to_increment(last_close) if last_close > 0 else None
 
     return {
         "direction": direction,
@@ -274,7 +266,7 @@ def get_prediction_as_of(
 
     close_col = "close" if "close" in df.columns else "Close"
     last_close = float(df.iloc[-1][close_col])
-    suggested_strike = _round_strike_to_increment(last_close) if last_close > 0 else None
+    suggested_strike = round_strike_to_increment(last_close) if last_close > 0 else None
 
     return {
         "direction": direction,

@@ -14,7 +14,7 @@
 
 ## Purpose
 
-Single reference for: (1) two-tab layout — **Predictions** (default) and **Best Trade**; (2) **symbol watchlist** (DB-backed list on the Best Trade tab); (3) **Get Best** — one button loads 3 suggestions per timeframe (1w, 2w, 1mo, 2mo, 3mo) without writing to the DB; (4) **Track** — user clicks Track on a card to add that suggestion to the Predictions tab (source=best_trade). Performance dashboard shows only tracked Best Trade predictions.
+Single reference for: (1) two-tab layout — **Predictions** (default) and **Best Trade**; (2) **symbol watchlist** (DB-backed list on the Best Trade tab); (3) **Get Best** — one button loads 3 suggestions per timeframe (1d, 1w, 2w, 1mo, 2mo, 3mo) without writing to the DB; (4) **Track** — user clicks Track on a card to add that suggestion to the Predictions tab (source=best_trade). Performance dashboard shows only tracked Best Trade predictions.
 
 ---
 
@@ -46,15 +46,15 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 
 ### Get Best (preview, no DB write)
 
-- **Input:** None (single button). Horizons fixed: 1w, 2w, 1mo, 2mo, 3mo.
+- **Input:** None (single button). Horizons fixed: 1d, 1w, 2w, 1mo, 2mo, 3mo.
 - **Behavior:** For each horizon in order, frontend calls `POST /api/best-prediction/preview` with `{ horizon }`. Backend: run predictions for watchlist, sort by confidence, take top 3, **do not** call `add_tracked_prediction`. Return synthetic display rows (same shape as cards) plus `recommendation`, `horizon`, `confidence`, `features`, `feature_set_version` for the Track API. No 1 run/day check.
-- **API:** `POST /api/best-prediction/preview` body `{ "horizon": "1w" }` (or 2w, 1mo, 2mo, 3mo). Returns `{ "rows": [ ... ], "symbol_names": { ... } }`.
+- **API:** `POST /api/best-prediction/preview` body `{ "horizon": "1w" }` (or 1d, 2w, 1mo, 2mo, 3mo). Returns `{ "rows": [ ... ], "symbol_names": { ... } }`.
 
 ### Track (add one to Predictions)
 
 - **Trigger:** User clicks **Track** on a card.
 - **Behavior:** Frontend calls `POST /api/best-prediction/track` with body `{ symbol, recommendation, confidence, horizon, features?, feature_set_version? }`. Backend: `add_tracked_prediction(..., source='best_trade')`. Return new id and optional display row. Frontend marks card as tracked (disable button / show "Tracked"), persists tracked key to sessionStorage, refetches predictions list and dashboard.
-- **API:** `POST /api/best-prediction/track`. Validation: symbol, recommendation (call/put), confidence, horizon in allowed list (1w, 2w, 1mo, 2mo, 3mo).
+- **API:** `POST /api/best-prediction/track`. Validation: symbol, recommendation (call/put), confidence, horizon in allowed list (1d, 1w, 2w, 1mo, 2mo, 3mo).
 
 ### SessionStorage persistence
 
@@ -80,6 +80,12 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 | **Track** | POST `/api/best-prediction/track` { symbol, recommendation, confidence, horizon, ... }. add_tracked_prediction(..., source='best_trade'). | Done |
 | **Latest (dashboard only)** | GET `/api/best-prediction/latest` returns dashboard (total, correct, wrong, pending, accuracy_pct); rows always []. | Done |
 | **Performance / Analytics** | get_accuracy_stats(source='best_trade'); only tracked predictions count. | Done |
+
+---
+
+## Future
+
+- **Ranking by expected value:** Right now "best" = top 3 by confidence. A useful improvement is to rank by **expected value** (e.g. confidence × |price delta|) so we surface trades that combine probability with meaningful profit potential. Price delta is already on Best Trade cards; scoring/ranking by it is future work. See PLAN.md §5 and HANDOFF-ML.md.
 
 ---
 

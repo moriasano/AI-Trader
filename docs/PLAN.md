@@ -9,6 +9,8 @@
 ### Goal
 Build a **local** research tool that suggests options-oriented direction (put/call) and confidence. The user executes any trades elsewhere. Over time the system should: (1) track every prediction vs outcome and keep historical accuracy, (2) use that accuracy as a model input so suggestions improve from past performance, and (3) eventually scan the options chain and surface the most promising ideas (and optionally rank by opportunity size). No order execution in the app.
 
+**What makes this useful (product lens):** The app is built so that (1) you get a **direction and strike** to choose options that pay if you're right, (2) **accuracy is tracked** so you can see whether the system is reliable, and (3) we aim to **rank by opportunity size** (confidence × payoff) so you can focus on trades that can make meaningful money—not just the most likely outcome.
+
 ### Non-goals (for now)
 - Real brokerage integration or order execution
 - High-frequency or real-time trading
@@ -154,6 +156,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 **Requirement:** Every component, feature, and non-trivial module must be **well documented**. This helps future agents (and you) understand what is happening and how pieces connect.
 
+**For agents:** Start with this plan and the doc guide below; open the HANDOFF that matches the area you're editing (UI, strike, ML, self-improving, etc.).
+
 **Doc guide (which to use when)**
 
 | When you need… | Use |
@@ -167,8 +171,10 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | Model, features, labels | **HANDOFF-ML.md** |
 | API surface, React structure | **REACT-MIGRATION-PLAN.md** (reference; migration complete) |
 | Resolution logic (how Phase C works) | **PHASE-C-PLAN.md** (reference; Phase C done) |
+| Agent onboarding (first stop for AI) | **AGENTS.md** |
 | Centralized patterns, toast, API | **CODEBASE-MAINTENANCE.md** |
 | Design tokens, CSS | **STYLE-GUIDE.md** |
+| Glossary (put, call, strike, etc.) | **GLOSSARY.md** |
 
 We keep handoffs separate by concern (UI, strike, self-improving, etc.) so each stays focused. No need to merge them.
 
@@ -254,6 +260,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-11 | **Resolved card (dedicated component).** ResolvedPredictionCard with Results: label, Entry/Close, price chart (period + strike overlay), outcome message in green/red bubble at bottom. Chart stretches; message rooted to bottom; side padding on chart. Shared CardShared (CardStatus, CardDaysLeft, CardTitleHeader, CardMetaBlock, CardActionsPredictions). Backend: suggested_strike, end_close, outcome on display row. Resolution: end_date <= today so last-day predictions resolve. HANDOFF-CARD-DISPLAY updated. |
 | 2025-02-11 | **UI and backend tweaks.** Result filter: added **Resolved** option (all finished ✓/✗). View Archived: **Advanced (📊)** button per row opens detail modal then closes Log. Manual Prediction: **1 day** horizon option (db + labels + frontend fallback) for faster debug. Duplicate/similar prediction protection: TODO in PLAN §5 and in app_logic at add_tracked_prediction call sites. HANDOFF-UI, HANDOFF-CARD-DISPLAY, PLAN updated. |
 | 2025-02-11 | **Today's Update = new prediction from today for same expiry.** Strike from **today's close** + vol scaled to **remaining trading days** (exact). Direction/confidence from model at **nearest supported horizon** (Option B: no model per integer day). **0 trading days left** = skip update (no more runs). All "days" = **trading days**; UI: "X trading days left" / "1 trading day left". Helpers: `trading_days_remaining()`, `remaining_trading_days_to_horizon()`, `compute_predicted_strike(..., forward_days=...)`. Docs: HANDOFF-STRIKE, HANDOFF-ML, HANDOFF-CARD-DISPLAY updated; TODO for improving horizon mapping later. |
+| 2025-02-11 | **Repo maintenance (docs + agents + refactor).** Docs: backup script comments fixed; direction vs recommendation in CODEBASE-MAINTENANCE; HANDOFF-SELF-IMPROVING checkpoint 2025-02-11; scripts/README for backup_and_clear_db; PLAN §6 "For agents" + doc guide row for AGENTS.md and GLOSSARY.md. Agents: docs/AGENTS.md added; CENTRAL comments in db.py and app_logic.py; backend horizon row in CODEBASE-MAINTENANCE. Consistency: horizon list 1d everywhere (TABS-BEST-TRADE, HANDOFF-ML, api). Refactors: _run_predictions_for_watchlist() shared by get_best_predictions and get_best_predictions_preview; predict.py uses round_strike_to_increment from strike.py; HANDOFF-STRIKE note on snapshot backfill and suggested_strike. Impact: Best Trade ranking by expected value documented (HANDOFF-ML, TABS-BEST-TRADE). Finance: docs/GLOSSARY.md (put, call, strike, etc.); PLAN §1 "What makes this useful"; HANDOFF-ML "When to trust the model" (Analytics). Optional: README agents pointer to AGENTS.md, tests/README.md, PLAN doc guide Agent onboarding. |
+| 2025-02-11 | **Repo maintenance (pass 2).** CENTRAL: api/main.py, frontend/src/types.ts, ai_trader/data/__init__.py. CODEBASE-MAINTENANCE: API response types row, "Adding a new API endpoint" section, Markers for api/main, data, types.ts; Related docs AGENTS + GLOSSARY. AGENTS.md: key entry points (types.ts, data/, tests/), §5 Adding a new API endpoint, §7 Updating these docs. README: project layout (app_logic description, scripts/, docs list, tests/README). Consistency: HORIZON_ORDER in predictionSortUtils includes 1d. Model __init__ docstring references HANDOFF-ML. scripts/README: run_api.py documented. |
 
 ---
 

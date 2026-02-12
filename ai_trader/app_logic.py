@@ -1,8 +1,9 @@
 """
-Application business logic used by both Streamlit (app.py) and the REST API (api/main.py).
+CENTRAL: Business logic (create_prediction, refresh, resolve, backfill). See docs/PLAN.md, HANDOFF-UI.md.
 
+Application business logic used by both Streamlit (app.py) and the REST API (api/main.py).
 Cache refresh, create_prediction, Best Trade preview/track, and refresh_data_for_symbols live here.
-Keeps UI layers thin; no UI-specific logic. See docs/PLAN.md and docs/HANDOFF-UI.md for scope and key files.
+Keeps UI layers thin; no UI-specific logic.
 """
 
 from datetime import date, datetime, timedelta, timezone
@@ -124,6 +125,54 @@ def create_prediction(
     }
 
 
+def _run_predictions_for_watchlist(
+    horizon: str,
+    top_n: int,
+    status_callback: Optional[Callable[[str], None]] = None,
+) -> tuple[bool, str, List[Dict[str, Any]]]:
+    """
+    Run predictions for all watchlist symbols, sort by confidence, return top_n result dicts.
+    Each dict has: symbol, confidence, direction, features, feature_set_version.
+    Returns (success, message, list_of_results).
+    """
+    symbols = list_watchlist_symbols()
+    if not symbols:
+        return (False, "Watchlist is empty. Add symbols to the watchlist first.", [])
+
+    def report(msg: str) -> None:
+        if status_callback:
+            status_callback(msg)
+
+    results: List[Dict[str, Any]] = []
+    for sym in symbols:
+        cached = get_cached_prices(sym)
+        if cached is None or cached.empty or len(cached) < MIN_CACHED_DAYS:
+            report(f"Fetching data for {sym}…")
+            df = fetch_historic_prices(sym, period="2y")
+            if df is None or df.empty:
+                continue
+            cache_prices(sym, df)
+        result = get_prediction(sym, horizon=horizon, status_callback=report)
+        if result:
+            results.append({
+                "symbol": sym,
+                "confidence": result["confidence"],
+                "direction": result["direction"],
+                "features": result.get("features"),
+                "feature_set_version": result.get("feature_set_version"),
+            })
+
+    if not results:
+        return (
+            False,
+            "No predictions could be run for watchlist symbols (insufficient data or model failed).",
+            [],
+        )
+    results.sort(key=lambda x: float(x["confidence"]), reverse=True)
+    top = results[:top_n]
+    return (True, f"Top {len(top)} for {horizon}.", top)
+
+
 def get_best_predictions(
     horizon: str = "1mo",
     top_n: int = 3,
@@ -149,50 +198,10 @@ def get_best_predictions(
             "rows": [],
         }
 
-    symbols = list_watchlist_symbols()
-    if not symbols:
-        return {
-            "success": False,
-            "message": "Watchlist is empty. Add symbols to the watchlist first.",
-            "rows": [],
-        }
+    success, message, top = _run_predictions_for_watchlist(horizon, top_n, status_callback)
+    if not success:
+        return {"success": False, "message": message, "rows": []}
 
-    def report(msg: str) -> None:
-        if status_callback:
-            status_callback(msg)
-
-    # Run prediction for each symbol (ensure data, then get_prediction); skip failures.
-    results: List[Dict[str, Any]] = []  # [{symbol, confidence, direction, ...}, ...]
-    for sym in symbols:
-        cached = get_cached_prices(sym)
-        if cached is None or cached.empty or len(cached) < MIN_CACHED_DAYS:
-            report(f"Fetching data for {sym}…")
-            df = fetch_historic_prices(sym, period="2y")
-            if df is None or df.empty:
-                continue
-            cache_prices(sym, df)
-        result = get_prediction(sym, horizon=horizon, status_callback=report)
-        if result:
-            results.append({
-                "symbol": sym,
-                "confidence": result["confidence"],
-                "direction": result["direction"],
-                "features": result.get("features"),
-                "feature_set_version": result.get("feature_set_version"),
-            })
-
-    if not results:
-        return {
-            "success": False,
-            "message": "No predictions could be run for watchlist symbols (insufficient data or model failed).",
-            "rows": [],
-        }
-
-    # Sort by confidence descending, take top_n
-    results.sort(key=lambda x: float(x["confidence"]), reverse=True)
-    top = results[:top_n]
-
-    # Add each to DB with source='best_trade' and collect ids
     created_at = datetime.utcnow().strftime("%Y-%m-%d")
     ids_added: List[int] = []
     for r in top:
@@ -217,7 +226,6 @@ def get_best_predictions(
         )
         ids_added.append(pid)
 
-    # Build display rows for the 3 we just added (same shape as API list_predictions_display)
     preds = [get_tracked_prediction(pid) for pid in ids_added]
     preds = [p for p in preds if p is not None]
     rows = build_prediction_display_rows(preds) if preds else []
@@ -284,46 +292,9 @@ def get_best_predictions_preview(
         - rows: list of dicts with display fields plus recommendation, horizon,
           confidence, features, feature_set_version for the Track API (id=0).
     """
-    symbols = list_watchlist_symbols()
-    if not symbols:
-        return {
-            "success": False,
-            "message": "Watchlist is empty. Add symbols to the watchlist first.",
-            "rows": [],
-        }
-
-    def report(msg: str) -> None:
-        if status_callback:
-            status_callback(msg)
-
-    results: List[Dict[str, Any]] = []
-    for sym in symbols:
-        cached = get_cached_prices(sym)
-        if cached is None or cached.empty or len(cached) < MIN_CACHED_DAYS:
-            report(f"Fetching data for {sym}…")
-            df = fetch_historic_prices(sym, period="2y")
-            if df is None or df.empty:
-                continue
-            cache_prices(sym, df)
-        result = get_prediction(sym, horizon=horizon, status_callback=report)
-        if result:
-            results.append({
-                "symbol": sym,
-                "confidence": result["confidence"],
-                "direction": result["direction"],
-                "features": result.get("features"),
-                "feature_set_version": result.get("feature_set_version"),
-            })
-
-    if not results:
-        return {
-            "success": False,
-            "message": "No predictions could be run for watchlist symbols (insufficient data or model failed).",
-            "rows": [],
-        }
-
-    results.sort(key=lambda x: float(x["confidence"]), reverse=True)
-    top = results[:top_n]
+    success, message, top = _run_predictions_for_watchlist(horizon, top_n, status_callback)
+    if not success:
+        return {"success": False, "message": message, "rows": []}
 
     created_at = datetime.utcnow().strftime("%Y-%m-%d")
     rows = []
@@ -350,7 +321,7 @@ def get_best_predictions_preview(
 
     return {
         "success": True,
-        "message": f"Top {len(rows)} for {horizon}.",
+        "message": message,
         "rows": rows,
     }
 

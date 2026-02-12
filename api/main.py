@@ -1,6 +1,7 @@
 """
-AI Trader REST API. Run with: uvicorn api.main:app --reload --port 8000
-All business logic lives in ai_trader; this module is a thin HTTP layer.
+CENTRAL: REST API entry; add new endpoints here. All business logic in ai_trader.
+Run: uvicorn api.main:app --reload --port 8000 (or npm run dev:api).
+See docs/CODEBASE-MAINTENANCE.md and docs/AGENTS.md.
 """
 
 from contextlib import asynccontextmanager
@@ -298,12 +299,12 @@ def delete_watchlist_symbol(symbol: str):
 # Best Prediction (Best Trade tab: preview per horizon, track one, dashboard)
 # ---------------------------------------------------------------------------
 
-ALLOWED_HORIZONS = set(HORIZON_DAYS.keys())  # 1w, 2w, 1mo, 2mo, 3mo
+ALLOWED_HORIZONS = set(HORIZON_DAYS.keys())  # 1d, 1w, 2w, 1mo, 2mo, 3mo
 
 
 @app.post("/api/best-prediction/preview")
 def post_best_prediction_preview(body: BestPredictionRequest):
-    """Return top 3 suggestions for one horizon without writing to DB. Frontend calls once per horizon (1w, 2w, 1mo, 2mo, 3mo) for progressive load."""
+    """Return top 3 suggestions for one horizon without writing to DB. Frontend calls once per horizon (1d, 1w, 2w, 1mo, 2mo, 3mo) for progressive load."""
     result = get_best_predictions_preview(
         horizon=body.horizon or "1mo",
         top_n=3,
