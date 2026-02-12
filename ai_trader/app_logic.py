@@ -100,6 +100,7 @@ def create_prediction(
         )
         if suggested_strike is None and starting_price:
             suggested_strike = _round_strike_to_increment(starting_price)
+        # TODO: Check for duplicate/similar active prediction (e.g. same symbol+horizon) before adding; warn or block. See PLAN.md §5.
         add_tracked_prediction(
             symbol,
             result["direction"],
@@ -250,6 +251,7 @@ def track_best_trade_prediction(
     )
     if suggested_strike is None and starting_price:
         suggested_strike = _round_strike_to_increment(starting_price)
+    # TODO: Check for duplicate/similar active prediction (e.g. same symbol+horizon) before adding; warn or block. See PLAN.md §5.
     return add_tracked_prediction(
         symbol,
         recommendation,

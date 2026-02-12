@@ -294,6 +294,11 @@ export default function App() {
             notify("success", "Prediction restored.")
           }}
           onNotify={notify}
+          onOpenAdvanced={(id, symbol) => {
+            setShowLog(false)
+            setModalAdvancedId(id)
+            setModalAdvancedSymbol(symbol)
+          }}
         />
       )}
       <ToastBar toasts={toasts} onDismiss={dismissToast} />

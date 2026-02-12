@@ -19,6 +19,7 @@ const SORT_LABELS: Record<SortByOption, string> = {
 const RESULT_OPTIONS: { value: ResultFilter; label: string }[] = [
   { value: "all", label: "All results" },
   { value: "pending", label: "Pending" },
+  { value: "resolved", label: "Resolved" },
   { value: "correct", label: "Correct (✓)" },
   { value: "wrong", label: "Wrong (✗)" },
 ]

@@ -87,9 +87,9 @@
 
 **Layout:** Predictions tab order: **Sort & filter pane** (top) → **Cards** (grouped by chosen sort) → spacing → **Manual Prediction** (single-row widget: label left, ticker + timeframe + Predict; extra margin above) → **Footer**.
 
-**Sort (one active):** "Sort by" controls how cards are grouped. The chosen dimension becomes the **collapsible section headers**: **Ticker** (one section per symbol), **Days left** (buckets: 0–7, 8–14, 15–30, 31+ days), **Timeframe** (1 wk, 2 wk, 1 mo, 2 mo, 3 mo), **Confidence** (10% buckets high-first: 90–100%, 80–90%, …). Within each group: order by **effective** days left ↑ then confidence ↓. **Resolved** predictions (✓/✗) count as **0 days left** for grouping and ordering so they appear first; backend sends `Days remaining = 0` for resolved, and frontend `getEffectiveDaysRemaining()` treats Result ✓/✗ as 0. Default sort = Ticker.
+**Sort (one active):** "Sort by" controls how cards are grouped. The chosen dimension becomes the **collapsible section headers**: **Ticker** (one section per symbol), **Days left** (buckets: 0–7, 8–14, 15–30, 31+ days), **Timeframe** (1 d, 1 wk, 2 wk, 1 mo, 2 mo, 3 mo), **Confidence** (10% buckets high-first: 90–100%, 80–90%, …). Within each group: order by **effective** days left ↑ then confidence ↓. **Resolved** predictions (✓/✗) count as **0 days left** for grouping and ordering so they appear first; backend sends `Days remaining = 0` for resolved, and frontend `getEffectiveDaysRemaining()` treats Result ✓/✗ as 0. Default sort = Ticker.
 
-**Filters:** Result (All / Pending / Correct ✓ / Wrong ✗), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Multiple filters combine (AND). Display rows include `recommendation`, `source`, and `Result` for filtering. Optional date range filter can be added later.
+**Filters:** Result (All / Pending / Resolved / Correct ✓ / Wrong ✗), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Resolved = all finished predictions (✓ or ✗). Multiple filters combine (AND). Display rows include `recommendation`, `source`, and `Result` for filtering. Optional date range filter can be added later.
 
 ---
 

@@ -24,9 +24,11 @@ interface ModalLogProps {
   onClose: () => void
   onRestored: () => void
   onNotify: (type: ToastType, text: string) => void
+  /** Open Advanced (detail) modal for an archived prediction; typically closes Log and opens Advanced. */
+  onOpenAdvanced?: (id: number, symbol: string) => void
 }
 
-export function ModalLog({ onClose, onRestored, onNotify }: ModalLogProps) {
+export function ModalLog({ onClose, onRestored, onNotify, onOpenAdvanced }: ModalLogProps) {
   const [page, setPage] = useState(0)
   const [data, setData] = useState<ArchivedPage | null>(null)
   const [loading, setLoading] = useState(true)
@@ -108,6 +110,9 @@ export function ModalLog({ onClose, onRestored, onNotify }: ModalLogProps) {
                         <span>{(p.recommendation || "").toUpperCase()} {p.confidence}%</span>
                         <span>{p.resolved_at != null && p.outcome != null ? (p.outcome === 1 ? "✓" : "✗") : "—"}</span>
                         <div className="actions">
+                          {onOpenAdvanced != null && (
+                            <button type="button" onClick={() => onOpenAdvanced(p.id, p.symbol ?? "")} data-tooltip="Advanced" aria-label="Advanced">📊</button>
+                          )}
                           <button type="button" onClick={() => handleRestore(p.id)} data-tooltip="Restore to watchlist">Restore</button>
                           <button type="button" className="danger" onClick={() => setDeleteConfirmId(p.id)} data-tooltip="Permanently delete this prediction">Delete</button>
                         </div>

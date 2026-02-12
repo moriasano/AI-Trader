@@ -130,7 +130,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Export watchlist (TODO):** Export predictions table to CSV or copy to clipboard.
 - **View modal: date range on chart (TODO):** Draw prediction date range (created_at → end_date) on the price chart.
 - **Best Trade ranking (TODO):** Use price delta alongside confidence so "best" can mean more than "most likely to happen" — surface trades that combine high probability with meaningful profit potential (expected value: e.g. confidence × |price delta|). Price delta is already shown on Best Trade cards; ranking or scoring by it is future work.
-- **Predictions filters:** **Done.** Result (All / Pending / Correct / Wrong), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Optional date range filter can be added later.
+- **Duplicate / similar prediction protection (TODO):** Before adding a prediction (Manual or Best Trade Track), check for an existing active prediction that is too similar (e.g. same symbol + same horizon, or same symbol + overlapping end_date). Optionally warn or block to avoid duplicate/ near-duplicate entries. See add_tracked_prediction call sites in app_logic (create_prediction, track_best_trade_prediction).
+- **Predictions filters:** **Done.** Result (All / Pending / Resolved / Correct / Wrong), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Optional date range filter can be added later.
 
 ---
 
@@ -251,6 +252,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-11 | **Manual Prediction layout.** Single-row widget (label left, ticker + timeframe + Predict right); extra margin above from cards. HANDOFF-UI, HANDOFF-CARD-DISPLAY, REACT-MIGRATION-PLAN updated. |
 | 2025-02-11 | **Resolved card display and sort.** Resolved predictions: show **"Resolved"** instead of "X days left"; remove duplicate ✓/✗ from bottom of card (status circle only). Backend: `Days remaining = 0` for resolved in build_prediction_display_rows. Frontend: getEffectiveDaysRemaining() treats ✓/✗ as 0 so resolved cards sort first within groups. HANDOFF-CARD-DISPLAY, HANDOFF-UI updated. |
 | 2025-02-11 | **Resolved card (dedicated component).** ResolvedPredictionCard with Results: label, Entry/Close, price chart (period + strike overlay), outcome message in green/red bubble at bottom. Chart stretches; message rooted to bottom; side padding on chart. Shared CardShared (CardStatus, CardDaysLeft, CardTitleHeader, CardMetaBlock, CardActionsPredictions). Backend: suggested_strike, end_close, outcome on display row. Resolution: end_date <= today so last-day predictions resolve. HANDOFF-CARD-DISPLAY updated. |
+| 2025-02-11 | **UI and backend tweaks.** Result filter: added **Resolved** option (all finished ✓/✗). View Archived: **Advanced (📊)** button per row opens detail modal then closes Log. Manual Prediction: **1 day** horizon option (db + labels + frontend fallback) for faster debug. Duplicate/similar prediction protection: TODO in PLAN §5 and in app_logic at add_tracked_prediction call sites. HANDOFF-UI, HANDOFF-CARD-DISPLAY, PLAN updated. |
 
 ---
 
@@ -265,4 +267,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-11 (Resolved card: dedicated component, Results + chart + bubble; docs updated).*
+*Last updated: 2025-02-11 (Resolved filter, Advanced from archive, 1d horizon, duplicate-prediction TODO; docs updated).*

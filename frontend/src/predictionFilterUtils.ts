@@ -2,7 +2,7 @@
 
 import type { DisplayRow } from "./types"
 
-export type ResultFilter = "all" | "pending" | "correct" | "wrong"
+export type ResultFilter = "all" | "pending" | "resolved" | "correct" | "wrong"
 export type SourceFilter = "all" | "manual" | "best_trade"
 export type DirectionFilter = "all" | "call" | "put"
 
@@ -25,6 +25,7 @@ export function applyPredictionsFilters(
   return rows.filter((row) => {
     const r = row.Result ?? ""
     if (filters.result === "pending" && r !== "" && r !== "—") return false
+    if (filters.result === "resolved" && r !== "✓" && r !== "✗") return false
     if (filters.result === "correct" && r !== "✓") return false
     if (filters.result === "wrong" && r !== "✗") return false
 
