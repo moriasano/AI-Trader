@@ -42,6 +42,8 @@ interface PredictionsSortFilterProps {
   filters: PredictionsFilters
   onFiltersChange: (f: PredictionsFilters) => void
   disabled?: boolean
+  expandCollapseLabel?: string
+  onExpandCollapseAll?: () => void
 }
 
 export function PredictionsSortFilter({
@@ -50,6 +52,8 @@ export function PredictionsSortFilter({
   filters,
   onFiltersChange,
   disabled = false,
+  expandCollapseLabel,
+  onExpandCollapseAll,
 }: PredictionsSortFilterProps) {
   return (
     <section className="sort-filter-pane" aria-label="Sort and filter predictions">
@@ -121,6 +125,15 @@ export function PredictionsSortFilter({
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
+
+        {expandCollapseLabel != null && onExpandCollapseAll != null && (
+          <>
+            <span className="sort-filter-divider" aria-hidden />
+            <button type="button" onClick={onExpandCollapseAll} data-tooltip={expandCollapseLabel} className="sort-filter-expand-collapse">
+              {expandCollapseLabel}
+            </button>
+          </>
+        )}
       </div>
     </section>
   )

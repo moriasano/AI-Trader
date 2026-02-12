@@ -207,6 +207,8 @@ export default function App() {
             filters={filters}
             onFiltersChange={setFilters}
             disabled={loading}
+            expandCollapseLabel={rows.length > 0 ? (allExpanded ? "Collapse all" : "Expand all") : undefined}
+            onExpandCollapseAll={rows.length > 0 ? handleExpandCollapseAll : undefined}
           />
 
           <div className="predictions-pane">
@@ -261,8 +263,6 @@ export default function App() {
             onBackfill={handleBackfill}
             refreshing={refreshing}
             backfilling={backfilling}
-            expandCollapseLabel={rows.length > 0 ? (allExpanded ? "Collapse all" : "Expand all") : undefined}
-            onExpandCollapseAll={rows.length > 0 ? handleExpandCollapseAll : undefined}
           />
         </>
       )}
