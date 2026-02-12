@@ -22,7 +22,8 @@
 | **Strike format** | **Standard increments** (e.g. $0.50 or $1 by symbol/price tier) for storage and display. |
 | **Starting price + strike** | **Entry** = price at creation (last close on or before created_at). **Strike** = predicted price at end of horizon (where we think price will be). Both stored and displayed; strike derived from entry + direction + expected move (vol-based). |
 | **Confidence meaning** | **Single confidence = probability we hit the suggested strike** (Option B). So "Call @ $150, 75%" means 75% chance close ≥ $150. One score; direction + strike + confidence tell one story. Model (or later phase) should be trained/derived to predict "hit strike" (or we derive from current model and document). |
-| **Updated prediction** | **Updated** = current model run with **today’s** data (new information). It is **not** as-of creation date. **Updated strike** is derived from **entry** (starting_price) and the model’s **direction** so it is always consistent: CALL → strike above entry, PUT → strike below entry. Implemented via `compute_predicted_strike(entry, direction, …)` in `table.py`; the model’s raw suggested_strike is not used for Updated display. |
+| **Updated prediction (Today's Update)** | **Strike** = today's close + remaining trading days; direction/confidence from nearest supported horizon (Option B). 0 trading days left = skip update. Implemented via `compute_predicted_strike(today_close, …, forward_days=remaining)` in `table.py` (`trading_days_remaining`, `remaining_trading_days_to_horizon`). All "days" = trading days; UI shows "X trading days left" / "1 trading day left". |
+| **Days** | All "days" in this feature are **trading days** (business days). |
 | **Red/green bubble (Updated)** | Current logic: green = more confident in *original* direction, red = less or flipped. Colors match expected behavior; not yet optimized for latest semantics (Updated = today’s prediction, strike relative to entry). Deferred; see Chunk 9. |
 
 ---
@@ -61,7 +62,7 @@
 - **Chunk 6 (Model) — Done:** get_prediction() and get_prediction_as_of() return **suggested_strike** (rule-based ATM at last close). Stored/display strike comes from app_logic's `compute_predicted_strike`, not the model. labels.py: **build_labels_hit_strike()** for future P(hit strike) training. Confidence remains P(direction); P(hit strike) training is future work. See HANDOFF-ML.
 - **Chunk 7 (Resolution) — Done:** resolve_past_due_predictions() is strike-aware (end only): when suggested_strike is present, outcome = correct if (call and end_close ≥ strike) or (put and end_close ≤ strike). When suggested_strike is missing, fall back to direction-only (return vs UP_THRESHOLD).
 - **Chunk 8 (Analytics) — Done:** get_accuracy_stats_strike() in db.py; API analytics includes accuracy_strike; ModalAnalytics shows "Strike hit %" (resolved predictions that had suggested_strike).
-- **Strike in snapshots — Done:** `prediction_snapshots` has optional `suggested_strike` (migration in db.py). At refresh, `table.py` computes the **entry-relative** strike (via `compute_predicted_strike(entry, direction, …)`) for the Updated run and passes it to `add_prediction_snapshot(..., suggested_strike=...)`. `get_prediction_snapshots_by_day()` returns `suggested_strike` (first of day). Enables Strike-over-time chart in Advanced.
+- **Strike in snapshots — Done:** `prediction_snapshots` has optional `suggested_strike` (migration in db.py). At refresh, `table.py` computes the **today's-close-relative** strike (via `compute_predicted_strike(today_close, direction, …, forward_days=remaining_trading_days)`) for the Updated run and passes it to `add_prediction_snapshot(..., suggested_strike=...)`. `get_prediction_snapshots_by_day()` returns `suggested_strike` (first of day). Enables Strike-over-time chart in Advanced.
 - **Resolution prices — Done:** `tracked_predictions` has optional `start_close`, `end_close` (migrations). `resolve_prediction(..., start_close=..., end_close=...)` stores them at resolution; `resolve_past_due_predictions()` in app_logic passes the computed closes. Enables ML and Resolution detail in Advanced.
 - **Advanced: Strike tab — Done:** ModalAdvanced has a **Strike** tab: line chart of suggested_strike and confidence over time (from snapshots). Shown when snapshots have suggested_strike.
 - **Advanced: Resolution tab — Done:** For resolved predictions, a **Resolution** tab shows Strike, End close, Outcome (Hit/Miss). Uses stored suggested_strike, end_close, outcome from get_tracked_prediction.
@@ -72,6 +73,7 @@
 ## TODO (later)
 
 - **Red/green bubble (chunk 9):** Deferred. Current behaviour is kept; optional later: redefine so green = more confident we hit strike, red = less, once optimized for Updated semantics.
+- **Today's Update horizon mapping (Option B):** We map remaining trading days to the **nearest supported model horizon** (1d, 1w, 2w, 1mo, 2mo, 3mo) so we don't train/cache a model per integer day. Tie-break: prefer longer horizon (e.g. 3 days → 1w). **Improvement area:** add more horizons (e.g. 2d, 3d, 4d) or support true N-day model so direction/confidence match exact remaining days instead of rounding. See `remaining_trading_days_to_horizon()` in `labels.py`.
 
 ---
 
@@ -81,7 +83,8 @@
 |------|--------|
 | DB | `ai_trader/db.py` — migrations for suggested_strike, period_high, period_low, **starting_price**, **start_close**, **end_close** (tracked_predictions), **suggested_strike** (prediction_snapshots). resolve_prediction(..., start_close, end_close). |
 | App logic | `ai_trader/app_logic.py` — **compute_starting_price()** (entry), **compute_predicted_strike()** (predicted price at expiry). **create_prediction / track_best_trade_prediction / get_best_predictions_preview** use both. **backfill_strike_for_predictions** point-in-time backfill. **resolve_past_due_predictions** passes start_close, end_close to resolve_prediction (done). |
-| Display rows | `ai_trader/ui/table.py` — **strike_display**, Initial/Updated format $X PUT/CALL N%; **add_prediction_snapshot(..., suggested_strike=...)** when building rows (done). |
+| Dates | `ai_trader/dates.py` — **trading_days_remaining(today_str, end_date_str)** for "X trading days left" and Today's Update remaining horizon. |
+| Display rows | `ai_trader/ui/table.py` — **strike_display**, Initial/Updated format $X PUT/CALL N%; **Days remaining** = trading days; Today's Update uses today's close + **remaining_trading_days_to_horizon()** (labels.py); **add_prediction_snapshot(..., suggested_strike=...)** when building rows (done). |
 | API | `api/main.py` — display row shape includes strike_display; GET prediction/:id returns start_close, end_close (done). |
 | React cards | `frontend/src/PredictionCard.tsx` — Predictions: Entry line, Initial/Updated. Best Trade: title = ticker + strike + CALL/PUT, Entry line, Accuracy bubble (% only) (done). |
 | Advanced modal | `frontend/src/ModalAdvanced.tsx` — **Strike** tab (strike + confidence over time); **Resolution** tab (Strike, End close, Outcome) when resolved (done). |

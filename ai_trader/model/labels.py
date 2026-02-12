@@ -27,6 +27,25 @@ HORIZON_TO_FORWARD_DAYS = {
     "3mo": TRADING_DAYS_3MO,
 }
 
+# Supported model horizons (trading days). Used to map "remaining trading days" to a cached model.
+# See HANDOFF-STRIKE.md: Today's Update uses nearest supported horizon (Option B); TODO improve.
+SUPPORTED_FORWARD_DAYS = sorted(HORIZON_TO_FORWARD_DAYS.values())
+
+
+def remaining_trading_days_to_horizon(remaining_days: int) -> str:
+    """
+    Map remaining trading days to the nearest supported model horizon key.
+    Tie-break: prefer the longer horizon (e.g. 3 days -> 1w not 1d).
+    Used for Today's Update so we don't train/cache a model per integer day.
+    """
+    if remaining_days <= 0:
+        return "1d"
+    best = min(
+        SUPPORTED_FORWARD_DAYS,
+        key=lambda h: (abs(h - remaining_days), -h),
+    )
+    return next(k for k, v in HORIZON_TO_FORWARD_DAYS.items() if v == best)
+
 # Threshold: ignore tiny moves; "up" only if forward return > this
 UP_THRESHOLD = 0.01  # 1%
 

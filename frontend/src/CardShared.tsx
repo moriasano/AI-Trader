@@ -30,9 +30,13 @@ export function CardDaysLeft({
   resolved: boolean
   displayDays: string
 }) {
+  const daysLabel =
+    displayDays === "1"
+      ? "1 trading day left"
+      : `${displayDays} trading days left`
   return (
     <div className="card-days-left">
-      {resolved ? "Resolved" : `${displayDays} days left`}
+      {resolved ? "Resolved" : daysLabel}
     </div>
   )
 }

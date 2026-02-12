@@ -253,6 +253,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 | 2025-02-11 | **Resolved card display and sort.** Resolved predictions: show **"Resolved"** instead of "X days left"; remove duplicate ✓/✗ from bottom of card (status circle only). Backend: `Days remaining = 0` for resolved in build_prediction_display_rows. Frontend: getEffectiveDaysRemaining() treats ✓/✗ as 0 so resolved cards sort first within groups. HANDOFF-CARD-DISPLAY, HANDOFF-UI updated. |
 | 2025-02-11 | **Resolved card (dedicated component).** ResolvedPredictionCard with Results: label, Entry/Close, price chart (period + strike overlay), outcome message in green/red bubble at bottom. Chart stretches; message rooted to bottom; side padding on chart. Shared CardShared (CardStatus, CardDaysLeft, CardTitleHeader, CardMetaBlock, CardActionsPredictions). Backend: suggested_strike, end_close, outcome on display row. Resolution: end_date <= today so last-day predictions resolve. HANDOFF-CARD-DISPLAY updated. |
 | 2025-02-11 | **UI and backend tweaks.** Result filter: added **Resolved** option (all finished ✓/✗). View Archived: **Advanced (📊)** button per row opens detail modal then closes Log. Manual Prediction: **1 day** horizon option (db + labels + frontend fallback) for faster debug. Duplicate/similar prediction protection: TODO in PLAN §5 and in app_logic at add_tracked_prediction call sites. HANDOFF-UI, HANDOFF-CARD-DISPLAY, PLAN updated. |
+| 2025-02-11 | **Today's Update = new prediction from today for same expiry.** Strike from **today's close** + vol scaled to **remaining trading days** (exact). Direction/confidence from model at **nearest supported horizon** (Option B: no model per integer day). **0 trading days left** = skip update (no more runs). All "days" = **trading days**; UI: "X trading days left" / "1 trading day left". Helpers: `trading_days_remaining()`, `remaining_trading_days_to_horizon()`, `compute_predicted_strike(..., forward_days=...)`. Docs: HANDOFF-STRIKE, HANDOFF-ML, HANDOFF-CARD-DISPLAY updated; TODO for improving horizon mapping later. |
 
 ---
 
@@ -267,4 +268,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-11 (Resolved filter, Advanced from archive, 1d horizon, duplicate-prediction TODO; docs updated).*
+*Last updated: 2025-02-11 (Today's Update from today's close + remaining trading days; Option B horizon mapping; trading days in UI; docs updated).*

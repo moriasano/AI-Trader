@@ -6,8 +6,11 @@ Uses model and DB; no Streamlit dependency.
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
+from ai_trader.data import get_cached_prices
 from ai_trader.db import HORIZON_DAYS, HORIZON_DISPLAY_SHORT, add_prediction_snapshot
 from ai_trader.model import get_prediction
+from ai_trader.dates import trading_days_remaining
+from ai_trader.model.labels import remaining_trading_days_to_horizon
 from ai_trader.strike import compute_predicted_strike
 from ai_trader.ui.formatting import format_date_range
 
@@ -77,13 +80,14 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
             end_date = "—"
 
         try:
-            days_remaining = max(
-                0,
-                (datetime.strptime(end_date, "%Y-%m-%d") - datetime.strptime(today, "%Y-%m-%d")).days,
+            days_remaining = (
+                trading_days_remaining(today, end_date)
+                if end_date != "—"
+                else 0
             )
         except Exception:
-            days_remaining = "—"
-        # Resolved predictions always show 0 days left (frontend will display "Resolved")
+            days_remaining = 0
+        # Resolved predictions always show 0 trading days left (frontend will display "Resolved")
         if p.get("resolved_at") and p.get("outcome") is not None:
             days_remaining = 0
 
@@ -106,25 +110,34 @@ def build_prediction_display_rows(predictions: List[Dict[str, Any]]) -> List[Dic
         )
         starting_price_display = _format_starting_price_display(p.get("starting_price"))
 
-        # Updated = new prediction with current information (today's model run).
-        # Display strike relative to entry so CALL/PUT are consistent (CALL = above entry, PUT = below).
-        updated_result = get_prediction(p["symbol"], horizon=horizon or "1mo")
+        # Today's Update = new prediction from TODAY for the same expiry (remaining trading days).
+        # Strike from today's close; direction/confidence from model at nearest supported horizon (Option B).
+        # When 0 trading days left we skip update (effectively resolved / no more runs).
+        updated_result = None
+        if days_remaining > 0:
+            mapped_horizon = remaining_trading_days_to_horizon(days_remaining)
+            updated_result = get_prediction(p["symbol"], horizon=mapped_horizon)
         if updated_result:
             updated_dir = (updated_result.get("direction") or "call").lower()
             updated_conf = float(updated_result.get("confidence") or 0)
-            entry = p.get("starting_price")
+            # Today's close as anchor for updated strike (same expiry, shorter horizon)
+            today_close = None
+            df = get_cached_prices((p.get("symbol") or "").strip().upper())
+            if df is not None and not df.empty:
+                close_col = "close" if "close" in df.columns else "Close"
+                if close_col in df.columns:
+                    today_close = float(df.iloc[-1][close_col])
             updated_strike = None
-            if entry is not None:
+            if today_close is not None and today_close > 0:
                 try:
-                    entry_f = float(entry)
-                    if entry_f > 0:
-                        updated_strike = compute_predicted_strike(
-                            entry_f,
-                            updated_dir,
-                            horizon or "1mo",
-                            p["symbol"],
-                            prices_df=None,
-                        )
+                    updated_strike = compute_predicted_strike(
+                        today_close,
+                        updated_dir,
+                        mapped_horizon,
+                        p["symbol"],
+                        prices_df=None,
+                        forward_days=days_remaining,
+                    )
                 except (TypeError, ValueError):
                     pass
             if updated_strike is None:
@@ -253,12 +266,9 @@ def build_synthetic_display_row(
     end_date = end_dt.strftime("%Y-%m-%d")
     created = today
     try:
-        days_remaining = max(
-            0,
-            (datetime.strptime(end_date, "%Y-%m-%d") - datetime.strptime(today, "%Y-%m-%d")).days,
-        )
+        days_remaining = trading_days_remaining(today, end_date)
     except Exception:
-        days_remaining = "—"
+        days_remaining = 0
     date_range_str = format_date_range(created, end_date)
     horizon_label = HORIZON_DISPLAY.get(horizon, horizon)
     strike_display = _format_strike_display(suggested_strike)

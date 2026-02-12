@@ -8,7 +8,7 @@
 
 ## Checkpoint
 
-**Current model:** Per-symbol, per-horizon RandomForest; horizons 1w, 2w, 1mo, 2mo, 3mo. Features at creation and refresh stored for display. **Strike (chunks 1–8) done:** Stored/display strike = predicted price at expiry (entry + direction + vol); Updated = today’s prediction, display strike entry-relative. **Phase C done:** resolve past-due, ✓/✗, accuracy in Analytics. **Next:** Phase D and D+ (accuracy as model features, point-in-time, learn from each outcome). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) and Remaining work below.
+**Current model:** Per-symbol, per-horizon RandomForest; horizons 1w, 2w, 1mo, 2mo, 3mo. Features at creation and refresh stored for display. **Strike (chunks 1–8) done:** Stored/display strike = predicted price at expiry (entry + direction + vol); Today's Update = new prediction from today for same expiry (strike from today's close + remaining trading days; model at nearest supported horizon, Option B). **Phase C done:** resolve past-due, ✓/✗, accuracy in Analytics. **Next:** Phase D and D+ (accuracy as model features, point-in-time, learn from each outcome). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) and Remaining work below.
 
 ---
 
@@ -33,7 +33,7 @@
 | labels.py | TRADING_DAYS_1MO | 21 | Forward window for 1‑month label. |
 | labels.py | UP_THRESHOLD | 0.01 | Min return to count as "up" (1%). |
 
-**Horizons:** Supported: `1w`, `2w`, `1mo`, `2mo`, `3mo`. `labels.py` defines `HORIZON_TO_FORWARD_DAYS` (5, 10, 21, 42, 63 trading days). `predict.py` and `train.py` use this mapping; one model per (symbol, horizon) is cached.
+**Horizons:** Supported: `1d`, `1w`, `2w`, `1mo`, `2mo`, `3mo`. `labels.py` defines `HORIZON_TO_FORWARD_DAYS` (1, 5, 10, 21, 42, 63 trading days). `predict.py` and `train.py` use this mapping; one model per (symbol, horizon) is cached. **Today's Update:** For remaining trading days we use **nearest supported horizon** (Option B) via `remaining_trading_days_to_horizon()` so we don't train/cache a model per integer day. TODO: add more horizons or true N-day model later. See HANDOFF-STRIKE.
 
 ---
 
@@ -48,7 +48,7 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 5. **Use predictions-over-time for accuracy** — Phase C done (resolve, ✓/✗, accuracy in UI). Next: accuracy module and optional accuracy features in the model (Phase D). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 6. **Live news / sentiment (later)** — Add a single "good/bad press" style feature (e.g. percent) as extra model input; no commitment to source yet.
 
-**Strike price (chunk 6 done)** — get_prediction() and get_prediction_as_of() return **suggested_strike** (rule-based ATM). App logic uses **compute_predicted_strike()** for the strike that is stored and shown: **predicted price at expiry** (entry + direction + vol-based move). **Confidence** remains P(direction correct) until we train on hit-strike labels. **build_labels_hit_strike()** in labels.py builds binary "hit strike" labels for future P(hit strike) training. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
+**Strike price (chunk 6 done)** — get_prediction() and get_prediction_as_of() return **suggested_strike** (rule-based ATM). App logic uses **compute_predicted_strike()** for the strike that is stored and shown: **predicted price at expiry** (entry + direction + vol-based move). **Confidence** remains P(direction correct) until we train on hit-strike labels. **build_labels_hit_strike()** in labels.py builds binary "hit strike" labels for future P(hit strike) training. **Today's Update** uses remaining **trading days** and nearest supported horizon (Option B). See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 
 ---
 
