@@ -8,7 +8,7 @@
 
 ## 1. Resolved PUT marked correct when close was above strike (strike-aware resolution + message)
 
-**Date:** 2026-02-18
+**Date:** 2025-02-18
 
 **Symptom:** A resolved prediction card showed:
 - SPY $673 PUT, Entry $681.27, Close $681.75

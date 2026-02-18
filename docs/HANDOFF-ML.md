@@ -76,14 +76,7 @@ From [PLAN.md](PLAN.md) §5 and §5.1:
 
 **When to trust the model:** Use the **Analytics** modal (accuracy by symbol, by horizon, strike hit %) to see where the model is strong or weak. Prefer acting on symbols and horizons where historical accuracy is higher.
 
----
-
-## Constraints
-
-- **Local only:** No cloud; models and data stay on disk.
-- **Per-symbol, per-horizon:** One trained model per (symbol, horizon); cache key is symbol + horizon.
-- **Retrain when new data:** `load_cached_model(symbol, horizon, last_data_date)` returns None if cache is older than current data, so caller trains again.
-- **No execution:** Model only outputs direction + confidence; no trading.
+**Technical:** Local only (no cloud); one model per (symbol, horizon); cache key = symbol + horizon. Retrain when new data: `load_cached_model(...)` returns None if cache is older than current data. No execution — model only outputs direction + confidence.
 
 ---
 

@@ -46,7 +46,7 @@
 - **Target:** Optimized for **desktop web**. No requirement for mobile or narrow viewports in this handoff.
 - **Row structure:** For each symbol, a section: row label (full name + ticker) then a **toggle button** (▶/▼) then the scrollable card row. Per-symbol collapse/expand; default all expanded. **Expand all / Collapse all** lives in the footer (single button, label toggles).
 - **Scroll container:** `overflow-x: auto`; scrollbar hidden by default, shown on `.symbol-row:hover`. Cards fixed width; multiple cards in a horizontal flex row.
-- **Card size:** Fixed width **272px** (`.prediction-card` in `frontend/src/index.css`); overflow triggers the row scroll.
+- **Card size:** Fixed width **272px** (`.prediction-card` in `frontend/src/index.css`); ResolvedPredictionCard uses 240px. Overflow triggers the row scroll.
 - **Bubbles:** Today's Update bubble (Predictions) is centered (`.card-changes-pill-wrap`). Delta rows use label left, value right.
 - **Card font:** Ticker symbol, horizon (e.g. 1wk/2wk), and days left use `--font-family-card` (General Sans); rest of app uses `--font-family` (system). See [STYLE-GUIDE.md](STYLE-GUIDE.md) § Typography.
 - **Card actions:** Inset divider line above the action buttons (does not touch card edges).

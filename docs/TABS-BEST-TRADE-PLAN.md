@@ -14,7 +14,7 @@
 
 ## Purpose
 
-Single reference for: (1) two-tab layout — **Predictions** (default) and **Best Trade**; (2) **symbol watchlist** (DB-backed list on the Best Trade tab); (3) **Get Best** — one button loads 3 suggestions per timeframe (1d, 1w, 2w, 1mo) without writing to the DB; (4) **Track** — user clicks Track on a card to add that suggestion to the Predictions tab (source=best_trade). Performance dashboard shows only tracked Best Trade predictions.
+Single reference for: (1) two-tab layout — **Predictions** and **Best Trade** (default); (2) **symbol watchlist** (DB-backed list on the Best Trade tab); (3) **Get Best** — one button loads 3 suggestions per timeframe (1d, 1w, 2w, 1mo) without writing to the DB; (4) **Track** — user clicks Track on a card to add that suggestion to the Predictions tab (source=best_trade). Performance dashboard shows only tracked Best Trade predictions.
 
 ---
 
@@ -22,8 +22,8 @@ Single reference for: (1) two-tab layout — **Predictions** (default) and **Bes
 
 | Tab | Label | Default | Content |
 |-----|--------|---------|---------|
-| **Tab 1** | Predictions | Yes | Create Prediction (manual ticker + timeframe), full PredictionCards list, Footer (Expand/Collapse, View Archived, Analytics, Refresh, Backfill). No dashboards on page; metrics in Analytics modal (Best Trade–only + All). |
-| **Tab 2** | Best Trade | No | **Performance** → **Today's Predictions** (4 rows × 3 cards: 1d, 1w, 2w, 1mo; Get Best/Refresh at bottom) → **Watchlist** (narrow, centered). Track on each card adds to Predictions. |
+| **Tab 1** | Predictions | No | Create Prediction (manual ticker + timeframe), full PredictionCards list, Footer (Expand/Collapse, View Archived, Analytics, Refresh, Backfill). No dashboards on page; metrics in Analytics modal (Best Trade–only + All). |
+| **Tab 2** | Best Trade | Yes | **Performance** → **Today's Predictions** (4 rows × 3 cards: 1d, 1w, 2w, 1mo; Get Best/Refresh at bottom) → **Watchlist** (narrow, centered). Track on each card adds to Predictions. |
 
 - **Shared data:** All predictions live in `tracked_predictions` with **source** (`best_trade` | `manual`). Only rows added via Track have source=best_trade. Best Trade tab grid comes from sessionStorage + preview API (not from DB).
 

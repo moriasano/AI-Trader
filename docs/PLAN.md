@@ -32,7 +32,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Dynamic ticker input** | Single field with autocomplete: suggestions appear after typing 1 character (React Create Prediction; GET /api/symbols/search). | **Done** |
 | **Archive + Log** | Archive predictions to Log; paginated Log modal with Restore/Delete. | **Done** |
 | **Self-improving (Phases A+B+C)** | Features at creation/refresh, Advanced shows them; archive/log; **Phase C done:** resolve past-due, ✓/✗ in table and Log, accuracy in Analytics. **Next:** Phase D and D+ (accuracy as model feature, point-in-time, learn from each outcome). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | **Done (A+B+C); D/D+ next** |
-| **Tabs** | React app: **Predictions** (default), **Best Trade** (watchlist + Get Best + Track). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
+| **Tabs** | React app: **Predictions**, **Best Trade** (default; watchlist + Get Best + Track). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
 | **Symbol watchlist** | DB-backed list on Best Trade tab; add/remove via TickerInput. | Done |
 | **Best Trade** | Tab 2: watchlist (DB) + Get Best (single button; 3 suggestions per timeframe 1d–1mo, progressive load). User clicks **Track** on a card to add to Predictions (source=best_trade). Grid + tracked state in sessionStorage. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
 | **Best Trade performance dashboard** | At top of Best Trade tab: **tracked** suggestions count, % right (only predictions user chose to track), raw counts. Data: source=best_trade only. | Done |
@@ -107,7 +107,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Notification / messaging** — React: toast system (`notify()`); all success/error via toasts. See HANDOFF-UI.md § Notifications.
 - **Symbol validation** — Before Get prediction, validate symbol via quick yfinance check (`validate_symbol()` in ai_trader/symbols.py); invalid symbols return clear error (toast). Reuse for Best Trade watchlist when adding symbols.
 
-**Completed (Tabs + Best Trade):** React has two tabs **Predictions** | **Best Trade** (default = Predictions). Best Trade: Performance (tracked only) → Get Best → Suggestions by timeframe (4 rows: 1d, 1w, 2w, 1mo × 3 cards, Track) → Watchlist. `source` (`best_trade` | `manual`) on tracked_predictions; Analytics modal: Best Trade–only + All. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit: legacy/debug; Best Trade tab is an optional follow-up.
+**Completed (Tabs + Best Trade):** React has two tabs **Predictions** | **Best Trade** (default = Best Trade). Best Trade: Performance (tracked only) → Get Best → Suggestions by timeframe (4 rows: 1d, 1w, 2w, 1mo × 3 cards, Track) → Watchlist. `source` (`best_trade` | `manual`) on tracked_predictions; Analytics modal: Best Trade–only + All. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit: legacy/debug; Best Trade tab is an optional follow-up.
 
 **Strike price (chunks 1–8 done)** — Implemented per [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md): schema, creation/backfill, display, cards, model suggested_strike, resolution strike-aware, Analytics Strike hit %. Remaining: see TODOs below.
 
@@ -192,6 +192,8 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 | Date | Change |
 |------|--------|
+| 2025-02-18 | **Resolution recompute.** When suggested_strike was missing at resolution, outcome used direction-only fallback and could be wrong. Now we derive strike at resolution when possible and run `recompute_resolved_outcomes()` on startup, Refresh, and Backfill. Resolved card derives hit/message from end_close vs strike so display is correct even before recompute. See [BUGS-FIXED.md](BUGS-FIXED.md) #1. |
+| 2025-02-18 | **Doc audit.** Default tab (Best Trade), card widths (272px / 240px), timeframe copy (1d–1mo), BUGS-FIXED date, HANDOFF-ML Constraints merge; docs/README.md and doc map in AGENTS.md. |
 | 2025-02-18 | **Horizons, training window, hybrid model.** Removed 2mo/3mo from active horizons (backend: db.py HORIZON_OPTIONS, labels.py; API ALLOWED_HORIZONS; frontend DEFAULT_HORIZONS, predictionSortUtils). Legacy DB rows with 2mo/3mo still display. Training: use up to 2 years when available (MAX_TRAINING_DAYS=504, fetch period=2y, train slices to last 504 rows); min remains 252. **Hybrid model** added to plan: Option A = weighted blend of ticker model + generalized model (trained on resolved predictions); Option B = meta-model when enough resolved predictions. All docs updated (PLAN, HANDOFF-ML, HANDOFF-STRIKE, HANDOFF-SELF-IMPROVING, TABS-BEST-TRADE-PLAN, ARCHITECTURE, CODEBASE-MAINTENANCE, GLOSSARY). |
 | 2025-02-18 | **Architecture doc.** Added docs/ARCHITECTURE.md: big picture, layer diagram (Mermaid), request-flow examples, directory map, data stores, runtime. PLAN §4 now points to it; §6 doc guide + AGENTS.md + README + CODEBASE-MAINTENANCE updated so agents reference ARCHITECTURE for orientation. |
 | 2025-02-05 | Initial living plan created. Captured goal, features, open questions (tech stack, UI, options depth, time spans, options chain display). |
@@ -280,4 +282,4 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 ---
 
-*Last updated: 2025-02-11 (Today's Update from today's close + remaining trading days; Option B horizon mapping; trading days in UI; docs updated).*
+*Last updated: 2025-02-18 (resolution recompute, doc audit).*

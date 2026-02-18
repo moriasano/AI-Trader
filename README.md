@@ -7,6 +7,7 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 The app has **two tabs**: **Predictions** (sort by Ticker/Days left/Timeframe/Confidence, filters by Result/Source/Direction, manual add below cards, ticker autocomplete, prediction cards with Entry, Initial/Updated, Advanced/Archive/Remove, Refresh, View Archived, Analytics) and **Best Trade** (watchlist, Get Best → 3 per timeframe, Track, performance dashboard). **Strike price** is in place (entry, predicted strike, strike-aware resolution). **Next focus:** Phase D and D+ (accuracy as model input so the system self-improves). See [docs/PLAN.md](docs/PLAN.md) and [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md).
 
 - **Scope, roadmap, doc guide:** [docs/PLAN.md](docs/PLAN.md) — §6 lists which doc to use when
+- **Docs index (one-line per doc):** [docs/README.md](docs/README.md)
 - **Architecture (big picture):** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — layers, request flow, directory map
 - **Agent onboarding:** [docs/AGENTS.md](docs/AGENTS.md) — first stop for AI agents
 - **Glossary:** [docs/GLOSSARY.md](docs/GLOSSARY.md) — put, call, strike, confidence, etc.

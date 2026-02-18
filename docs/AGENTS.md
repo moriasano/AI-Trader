@@ -6,6 +6,8 @@
 
 ## 1. Start here
 
+**Doc map (quick lookup):** Scope → PLAN. Architecture → ARCHITECTURE. TODOs → TODO-INDEX. UI → HANDOFF-UI. Cards → HANDOFF-CARD-DISPLAY. Strike → HANDOFF-STRIKE. ML → HANDOFF-ML. Self-improving → HANDOFF-SELF-IMPROVING. Tabs/Best Trade → TABS-BEST-TRADE-PLAN. Full log → PROPOSAL-BEST-TRADE-FULL-LOG. Patterns → CODEBASE-MAINTENANCE. Style → STYLE-GUIDE. Terms → GLOSSARY. Bugs → BUGS-FIXED. Full table: [PLAN.md §6](PLAN.md#6-documentation).
+
 - **Source of truth:** [docs/PLAN.md](PLAN.md) — scope, roadmap, phases, and **doc guide** (§6) that says which doc to open for each area.
 - **Big picture:** [ARCHITECTURE.md](ARCHITECTURE.md) — layers, request flow, directory map, data stores. Use it to see how the system fits together before diving into a HANDOFF.
 - **Before editing:** Open the HANDOFF that matches your change:
