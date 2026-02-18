@@ -21,8 +21,10 @@ from ai_trader.db import (
     has_best_trade_run_today,
     list_tracked_predictions,
     list_predictions_past_due_unresolved,
+    list_resolved_with_strike,
     list_watchlist_symbols,
     resolve_prediction,
+    update_prediction_outcome,
     update_prediction_strike,
 )
 from ai_trader.model import get_prediction, get_prediction_as_of
@@ -455,6 +457,36 @@ def resolve_past_due_predictions() -> Dict[str, Any]:
             unresolvable.append((pid, symbol))
             continue
 
+        # If strike missing at resolution time, derive from starting_price so we use
+        # strike-aware logic (put = end <= strike, call = end >= strike) instead of
+        # direction-only. Avoids marking PUTs as correct when close is above strike.
+        if (suggested_strike is None or suggested_strike <= 0) and df is not None and not df.empty:
+            starting_price = p.get("starting_price")
+            if starting_price is not None:
+                try:
+                    starting_price = float(starting_price)
+                except (TypeError, ValueError):
+                    starting_price = None
+            if starting_price is not None and starting_price > 0:
+                try:
+                    ts = pd.Timestamp(created_at[:10])
+                    df_safe = df[df.index <= ts]
+                    if not df_safe.empty:
+                        horizon_str = (p.get("horizon") or "1mo").strip() or "1mo"
+                        derived = compute_predicted_strike(
+                            starting_price,
+                            recommendation,
+                            horizon_str,
+                            symbol,
+                            prices_df=df_safe,
+                        )
+                        if derived is not None and derived > 0:
+                            suggested_strike = derived
+                except Exception:
+                    pass
+                if suggested_strike is None:
+                    suggested_strike = _round_strike_to_increment(starting_price)
+
         if suggested_strike is not None and suggested_strike > 0:
             # Strike-aware (end only): call → end >= strike, put → end <= strike
             if recommendation == "call":
@@ -479,6 +511,36 @@ def resolve_past_due_predictions() -> Dict[str, Any]:
         resolved_count += 1
 
     return {"resolved": resolved_count, "unresolvable": unresolvable}
+
+
+def recompute_resolved_outcomes() -> Dict[str, Any]:
+    """
+    For resolved predictions that have suggested_strike and end_close, recompute outcome
+    from strike rules (call: end >= strike, put: end <= strike) and update if different.
+    Fixes rows that were resolved with wrong outcome (e.g. direction-only when strike was missing).
+    Returns {"updated": count}.
+    """
+    rows = list_resolved_with_strike()
+    updated = 0
+    for p in rows:
+        pid = p["id"]
+        recommendation = (p.get("recommendation") or "").lower()
+        try:
+            strike = float(p["suggested_strike"])
+            end_close = float(p["end_close"])
+        except (TypeError, ValueError):
+            continue
+        if strike <= 0:
+            continue
+        if recommendation == "call":
+            correct_outcome = 1 if end_close >= strike else 0
+        else:
+            correct_outcome = 1 if end_close <= strike else 0
+        current = p.get("outcome")
+        if current is not None and int(current) != correct_outcome:
+            update_prediction_outcome(pid, correct_outcome)
+            updated += 1
+    return {"updated": updated}
 
 
 def backfill_strike_for_predictions(

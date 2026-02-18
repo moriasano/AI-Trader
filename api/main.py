@@ -39,6 +39,7 @@ from ai_trader.app_logic import (
     refresh_data_for_symbols,
     refresh_watchlist_cache,
     resolve_past_due_predictions,
+    recompute_resolved_outcomes,
     backfill_predictions_for_missing_days,
     backfill_strike_for_predictions,
     track_best_trade_prediction,
@@ -65,7 +66,12 @@ async def lifespan(app: FastAPI):
     ensure_db()
     refresh_watchlist_cache()
     result = resolve_past_due_predictions()
-    _startup_result = {"resolved": result["resolved"], "unresolvable": len(result["unresolvable"])}
+    recompute = recompute_resolved_outcomes()
+    _startup_result = {
+        "resolved": result["resolved"],
+        "unresolvable": len(result["unresolvable"]),
+        "outcomes_updated": recompute["updated"],
+    }
     yield
     _startup_result = None
 
@@ -398,23 +404,31 @@ def get_analytics():
 
 @app.post("/api/refresh")
 def post_refresh():
-    """Re-fetch data for active symbols and resolve past-due predictions."""
+    """Re-fetch data for active symbols, resolve past-due predictions, and recompute resolved outcomes."""
     predictions = list_tracked_predictions()
     symbols = list({p["symbol"] for p in predictions})
     refresh_data_for_symbols(symbols)
     result = resolve_past_due_predictions()
-    return {"ok": True, "resolved": result["resolved"], "unresolvable": len(result["unresolvable"])}
+    recompute = recompute_resolved_outcomes()
+    return {
+        "ok": True,
+        "resolved": result["resolved"],
+        "unresolvable": len(result["unresolvable"]),
+        "outcomes_updated": recompute["updated"],
+    }
 
 
 @app.post("/api/backfill")
 def post_backfill():
-    """Backfill strike (point-in-time) then missing snapshot days for all tracked predictions."""
+    """Backfill strike (point-in-time), missing snapshot days, then recompute resolved outcomes."""
     strike_result = backfill_strike_for_predictions(status_callback=None)
     result = backfill_predictions_for_missing_days(status_callback=None)
+    recompute = recompute_resolved_outcomes()
     return {
         "ok": True,
         "strike_updated": strike_result["updated"],
         "strike_errors": strike_result["errors"],
         "backfilled": result["backfilled"],
         "errors": result["errors"],
+        "outcomes_updated": recompute["updated"],
     }

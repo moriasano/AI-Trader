@@ -171,6 +171,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | Model, features, labels | **HANDOFF-ML.md** |
 | API surface, React structure | **REACT-MIGRATION-PLAN.md** (reference; migration complete) |
 | Resolution logic (how Phase C works) | **PHASE-C-PLAN.md** (reference; Phase C done) |
+| Bugs we've fixed (root cause, context) | **BUGS-FIXED.md** |
 | Agent onboarding (first stop for AI) | **AGENTS.md** |
 | Centralized patterns, toast, API | **CODEBASE-MAINTENANCE.md** |
 | Design tokens, CSS | **STYLE-GUIDE.md** |

@@ -407,6 +407,33 @@ def list_predictions_past_due_unresolved() -> List[dict]:
         conn.close()
 
 
+def list_resolved_with_strike() -> List[dict]:
+    """
+    Return resolved predictions that have suggested_strike and end_close (for recomputing outcome).
+    Each row: id, recommendation, suggested_strike, end_close, outcome.
+    """
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "SELECT id, recommendation, suggested_strike, end_close, outcome FROM tracked_predictions "
+            "WHERE resolved_at IS NOT NULL AND resolved_at != '' "
+            "AND suggested_strike IS NOT NULL AND suggested_strike > 0 AND end_close IS NOT NULL"
+        )
+        return [dict(row) for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def update_prediction_outcome(prediction_id: int, outcome: int) -> None:
+    """Update only the outcome (1=correct, 0=wrong) for a resolved prediction. Used when recomputing."""
+    conn = get_connection()
+    try:
+        conn.execute("UPDATE tracked_predictions SET outcome = ? WHERE id = ?", (outcome, prediction_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def get_accuracy_stats(source: Optional[str] = None) -> dict:
     """
     Return accuracy stats from resolved predictions (for analytics).

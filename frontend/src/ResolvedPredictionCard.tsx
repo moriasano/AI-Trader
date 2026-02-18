@@ -24,26 +24,30 @@ function parseInitialFallback(
 }
 
 function buildResultsPrimaryLine(row: DisplayRow): { text: string; hit: boolean } {
-  const outcome = row.outcome
   const strike = row.suggested_strike
   const endClose = row.end_close
   const rec = (row.recommendation ?? "call").toLowerCase()
   const isCall = rec === "call"
 
   if (strike == null || strike <= 0 || endClose == null) {
-    return { text: "Strike or close not recorded", hit: false }
+    return { text: "Strike or close not recorded", hit: row.outcome === 1 }
   }
 
-  const hit = outcome === 1
-  const aboveDollar = (endClose - strike).toFixed(2)
-  const belowDollar = (strike - endClose).toFixed(2)
+  // Derive hit and message from actual close vs strike (not stored outcome), so display
+  // is always correct and we never show a negative dollar amount with "below".
+  const aboveAmount = endClose - strike
+  const belowAmount = strike - endClose
+  const aboveDollar = Math.abs(aboveAmount).toFixed(2)
+  const belowDollar = Math.abs(belowAmount).toFixed(2)
 
   if (isCall) {
+    const hit = endClose >= strike
     if (hit) {
       return { text: `Closed $${aboveDollar} above strike`, hit: true }
     }
     return { text: `Closed $${belowDollar} below strike`, hit: false }
   } else {
+    const hit = endClose <= strike
     if (hit) {
       return { text: `Closed $${belowDollar} below strike`, hit: true }
     }
@@ -132,8 +136,9 @@ export function ResolvedPredictionCard({
   showDateRange = true,
   showHorizon = true,
 }: ResolvedPredictionCardProps) {
-  const result = (row.Result ?? "").trim()
-  const status = result === "✓" ? "correct" : "wrong"
+  const primary = buildResultsPrimaryLine(row)
+  // Use derived hit (close vs strike) for status so card is correct even if stored outcome was wrong
+  const status = primary.hit ? "correct" : "wrong"
   const daysRemaining = row["Days remaining"]
   const displayDays = typeof daysRemaining === "number" ? String(daysRemaining) : daysRemaining
 
@@ -145,8 +150,6 @@ export function ResolvedPredictionCard({
     initialFallback?.direction ?? (row.recommendation === "put" ? "PUT" : "CALL")
   const initialConfidenceDisplay = initialFallback?.confidencePct ?? "—"
   const entryDisplay = (row.starting_price_display ?? row.strike_display ?? "—").trim() || "—"
-
-  const primary = buildResultsPrimaryLine(row)
   const strike = row.suggested_strike
   const endClose = row.end_close
   const startDate = (row.created_at ?? "").slice(0, 10)
@@ -174,7 +177,7 @@ export function ResolvedPredictionCard({
     <div className="prediction-card prediction-card--resolved">
       <CardStatus
         statusClass={`card-status--${status}`}
-        statusContent={result === "✓" ? "✓" : "✗"}
+        statusContent={primary.hit ? "✓" : "✗"}
         title={status === "correct" ? "Correct" : "Incorrect"}
         ariaLabel={status === "correct" ? "Correct" : "Incorrect"}
       />

@@ -15,6 +15,7 @@
   - Tabs, Best Trade, watchlist → [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md)
   - Card layout (Predictions / Best Trade) → [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md)
 - **Centralized patterns:** [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) — API, horizons, error handling, toast, design tokens. **Search the repo for `CENTRAL:`** to find single-source entry points.
+- **Bugs fixed (root cause + context):** [BUGS-FIXED.md](BUGS-FIXED.md) — log of non-trivial bugs and how they were fixed (for similar issues later).
 
 ---
 
