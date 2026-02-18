@@ -70,6 +70,7 @@ export function getGroupKeys(rows: DisplayRow[], sortBy: SortByOption): string[]
     }
     case "timeframe": {
       const labelToHorizon: Record<string, string> = {
+        "1 d": "1d",
         "1 wk": "1w",
         "2 wk": "2w",
         "1 mo": "1mo",

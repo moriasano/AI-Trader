@@ -59,14 +59,14 @@ python scripts/test_self_improving_backend.py
 | **B** | Archive + Log | **Done.** |
 | **C** | Resolve past-due predictions; mark completed; show ✓/✗ | **Done.** Resolution at start and Refresh; ✓/✗ in table, Log, cards; Analytics shows accuracy. |
 | **D** | Accuracy module + optional accuracy features in model | **Done.** get_accuracy_* with as_of_date/source; four accuracy features; wire in predict/train. |
-| **D+** | Use only past info (point-in-time accuracy); learn from each outcome (resolved rows as training data) | **Done.** Point-in-time in all accuracy calls; list_resolved_for_training; _build_resolved_XY with backfill; concatenate in train_model (equal weight). |
+| **D+** | Use only past info (point-in-time accuracy); learn from each outcome (resolved rows as training data) | **Done.** Point-in-time in all accuracy calls; list_resolved_for_training + list_resolved_from_log_for_training; _build_resolved_XY merges and dedupes (prefer tracked); concatenate in train_model (equal weight). |
 | **E** | (Optional) Point-in-time accuracy for backtest | Later. |
 
 ---
 
 ## Remaining work
 
-Phases A, B, C, D, and D+ are **done**. **Next:** Best Trade full log (proposal), Phase E (backtest) optional.
+Phases A, B, C, D, and D+ are **done**. **Best Trade full log done:** best_trade_log table, write on preview, resolve_past_due_log, Performance from log, View log modal, Phase D+ from log + tracked with dedupe. **Next:** Phase E (backtest) optional.
 
 | # | Capability | Phase | Notes |
 |---|------------|--------|--------|
@@ -84,7 +84,7 @@ Phases A, B, C, D, and D+ are **done**. **Next:** Best Trade full log (proposal)
 **What Phase D and D+ use for training**
 
 - **Phase D (accuracy as features):** Accuracy is computed from **resolved** rows only: `resolved_at`, `outcome`, `symbol`, `horizon` on `tracked_predictions`. No snapshot data is used.
-- **Phase D+ (learn from each outcome):** Training examples are **creation-time** data plus **outcome**: each resolved row’s `features_json` and `feature_set_version` (stored at creation) and `outcome` (set at resolution). Again, no data from `prediction_snapshots` is used for training.
+- **Phase D+ (learn from each outcome):** Training examples are **creation-time** data plus **outcome**: each resolved row’s `features_json` and `feature_set_version` (stored at creation) and `outcome` (set at resolution). Resolved rows come from **tracked_predictions** and **best_trade_log** (excluded_from_training=0), deduped by (symbol, horizon, date); tracked preferred when duplicate. No data from `prediction_snapshots` is used for training.
 
 **What changed (display/snapshots only)**
 
@@ -123,7 +123,7 @@ With the new requirements (watchlist, performance dashboard, **source** on predi
 
 | Path | Purpose |
 |------|--------|
-| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions (features_json, feature_set_version, archived, archived_at, outcome, resolved_at, start_close, end_close); prediction_snapshots (features_json, feature_set_version, suggested_strike); add_prediction_snapshot; resolve_prediction; list_tracked_predictions, list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction. **Phase D/D+:** get_accuracy_global, get_accuracy_for_symbol, get_accuracy_for_symbol_horizon (as_of_date, source); list_resolved_for_training (also used by Hybrid Option A generalized model). |
+| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions; prediction_snapshots; **best_trade_log** (Best Trade full log: upsert_best_trade_log_row, list_best_trade_log, set_log_entry_excluded, resolve_log_entry, get_accuracy_stats_log, list_resolved_from_log_for_training). **Phase D/D+:** get_accuracy_*; list_resolved_for_training + list_resolved_from_log_for_training (Hybrid Option A and ticker training). |
 | [ai_trader/model/predict.py](../ai_trader/model/predict.py) | Returns features (4 dp) + feature_set_version; add_tracked_prediction persists at creation; table.py passes them and suggested_strike to add_prediction_snapshot at refresh. **Hybrid Option A:** blend with generalized model in get_prediction and get_prediction_as_of. |
 | [scripts/test_self_improving_backend.py](../scripts/test_self_improving_backend.py) | Test backend without UI. See [scripts/README.md](../scripts/README.md). |
 
@@ -157,4 +157,5 @@ With the new requirements (watchlist, performance dashboard, **source** on predi
 | 2025-02-09 | Phase C complete: resolve_past_due_predictions at start and Refresh; ✓/✗ in table, Log, and React cards; get_accuracy_stats in Analytics. Remaining work table updated: A and C marked done; only D, D+, E remain. |
 | 2025-02-09 | **Preemptive considerations** added (§ Best Trade / watchlist / metrics): source field, Phase D accuracy source (global vs Best Trade–only), accuracy API with source + by_horizon, as_of_date for point-in-time, optional run_id, Phase D+ weighting by source, watchlist future. Decisions table: accuracy source and training weight by source (open; recommendations given). |
 | 2025-02-11 | **Resolution prices and strike in snapshots:** tracked_predictions.start_close, end_close stored at resolution (resolve_prediction(..., start_close, end_close)); prediction_snapshots.suggested_strike (add_prediction_snapshot, get_prediction_snapshots_by_day returns it). Enables Phase D+ (stored end_close for training) and Advanced Strike + Resolution tabs. |
+| 2025-02-18 | **Best Trade full log.** best_trade_log table; upsert on preview; compute_resolution_for_row shared; resolve_past_due_log; get_accuracy_stats_log; list_resolved_from_log_for_training. _build_resolved_XY merges tracked + log with dedupe (prefer tracked). Performance (all suggestions) from log; View log modal. See PROPOSAL-BEST-TRADE-FULL-LOG.md. |
 | 2025-02-18 | **Phase D and D+:** Accuracy module in db.py (_accuracy_ratio, get_accuracy_global, get_accuracy_for_symbol, get_accuracy_for_symbol_horizon with as_of_date and source). FEATURE_NAMES + four accuracy features; FEATURE_SET_VERSION bumped to "2". build_features accepts accuracy_* kwargs; predict and get_prediction_as_of pass point-in-time accuracy. train_model: point-in-time accuracy per row; list_resolved_for_training + _build_resolved_XY (backfill for old feature_set_version); concat resolved rows into training (equal weight). Analytics modal: short line that accuracy is used as model input. ensure_schema in _accuracy_ratio and list_resolved_for_training for temp DB (tests). |

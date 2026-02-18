@@ -108,7 +108,7 @@ sequenceDiagram
 - Frontend: `POST /api/refresh` → `refresh_data_for_symbols()` (re-fetch cache for all tracked symbols) and `resolve_past_due_predictions()` + `recompute_resolved_outcomes()`.
 - Startup (API lifespan): `ensure_db()`, `refresh_watchlist_cache()`, `resolve_past_due_predictions()`, `recompute_resolved_outcomes()`.
 
-**Best Trade:** Watchlist from DB → Get Best calls `get_best_predictions_preview(horizon)` (no DB write); Track calls `track_best_trade_prediction()` → `add_tracked_prediction(source='best_trade')`. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). **Planned:** Best Trade full log; see [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md).
+**Best Trade:** Watchlist from DB → Get Best calls `get_best_predictions_preview(horizon)` (writes to best_trade_log); Track calls `track_best_trade_prediction()` → `add_tracked_prediction(source='best_trade')`. Performance from log ("all suggestions"); View log modal. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md) and [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md).
 
 ---
 

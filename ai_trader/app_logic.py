@@ -6,8 +6,9 @@ Cache refresh, create_prediction, Best Trade preview/track, and refresh_data_for
 Keeps UI layers thin; no UI-specific logic.
 """
 
+import json
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
 
@@ -19,13 +20,17 @@ from ai_trader.db import (
     get_prediction_snapshots_by_day,
     get_tracked_prediction,
     has_best_trade_run_today,
-    list_tracked_predictions,
+    list_past_due_unresolved_log,
     list_predictions_past_due_unresolved,
     list_resolved_with_strike,
+    list_tracked_predictions,
     list_watchlist_symbols,
+    resolve_log_entry,
     resolve_prediction,
     update_prediction_outcome,
     update_prediction_strike,
+    upsert_best_trade_log_row,
+    HORIZON_DAYS,
 )
 from ai_trader.model import get_prediction, get_prediction_as_of
 from ai_trader.model.labels import UP_THRESHOLD, HORIZON_TO_FORWARD_DAYS
@@ -275,6 +280,38 @@ def track_best_trade_prediction(
     )
 
 
+def write_best_trade_log_rows(rows: List[Dict[str, Any]], created_at: str) -> None:
+    """
+    Write the given preview rows to best_trade_log (one-per-day per symbol, horizon).
+    created_at: full timestamp (e.g. YYYY-MM-DDTHH:MM:SSZ) for this run. end_date computed per row from created_at + HORIZON_DAYS[horizon].
+    """
+    try:
+        created_dt = datetime.strptime(created_at[:10], "%Y-%m-%d") if len(created_at) >= 10 else datetime.utcnow()
+    except ValueError:
+        created_dt = datetime.utcnow()
+
+    for row in rows:
+        symbol = (row.get("symbol") or "").strip().upper()
+        horizon = row.get("horizon") or "1mo"
+        days = HORIZON_DAYS.get(horizon, 30)
+        end_dt = created_dt + timedelta(days=days)
+        end_date = end_dt.strftime("%Y-%m-%d")
+        features = row.get("features")
+        features_json = json.dumps(features) if isinstance(features, dict) else (features if isinstance(features, str) else None)
+        upsert_best_trade_log_row(
+            symbol=symbol,
+            horizon=horizon,
+            created_at=created_at,
+            recommendation=row.get("recommendation") or "call",
+            confidence=float(row.get("confidence") or 0),
+            end_date=end_date,
+            features_json=features_json,
+            feature_set_version=row.get("feature_set_version"),
+            starting_price=float(row["starting_price"]) if row.get("starting_price") is not None else None,
+            suggested_strike=float(row["suggested_strike"]) if row.get("suggested_strike") is not None else None,
+        )
+
+
 def get_best_predictions_preview(
     horizon: str = "1mo",
     top_n: int = 3,
@@ -286,7 +323,7 @@ def get_best_predictions_preview(
     "Get Best" flow: frontend calls this once per horizon and shows suggestions;
     user clicks "Track" to add a suggestion via the track endpoint.
 
-    Does not check has_best_trade_run_today() and does not call add_tracked_prediction.
+    Also writes the 3 rows to best_trade_log (one-per-day per symbol, horizon). See PROPOSAL-BEST-TRADE-FULL-LOG.md.
 
     Returns:
         - success: bool
@@ -298,10 +335,11 @@ def get_best_predictions_preview(
     if not success:
         return {"success": False, "message": message, "rows": []}
 
-    created_at = datetime.utcnow().strftime("%Y-%m-%d")
+    created_at = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    created_at_date = created_at[:10]
     rows = []
     for r in top:
-        starting_price = compute_starting_price(r["symbol"], created_at)
+        starting_price = compute_starting_price(r["symbol"], created_at_date)
         suggested_strike = (
             compute_predicted_strike(starting_price, r["direction"], horizon, r["symbol"])
             if starting_price
@@ -320,6 +358,8 @@ def get_best_predictions_preview(
             starting_price=starting_price,
         )
         rows.append(row)
+
+    write_best_trade_log_rows(rows, created_at)
 
     return {
         "success": True,
@@ -419,11 +459,76 @@ def _get_close_at(df: pd.DataFrame, date_str: str, on_or_after: bool) -> Optiona
         return None
 
 
+def compute_resolution_for_row(row: dict, df: Optional[pd.DataFrame]) -> Optional[Tuple[int, float, float]]:
+    """
+    Shared resolution: given a row (symbol, recommendation, created_at, end_date, suggested_strike,
+    starting_price, horizon) and price DataFrame, compute (outcome, start_close, end_close).
+    Returns None if unresolvable (missing data). Used for both tracked_predictions and best_trade_log.
+    """
+    symbol = (row.get("symbol") or "").strip().upper()
+    created_at = (row.get("created_at") or "")[:10]
+    end_date = (row.get("end_date") or "")[:10]
+    recommendation = (row.get("recommendation") or "").lower()
+    suggested_strike = row.get("suggested_strike")
+    if suggested_strike is not None:
+        try:
+            suggested_strike = float(suggested_strike)
+        except (TypeError, ValueError):
+            suggested_strike = None
+
+    if not created_at or not end_date or df is None or df.empty:
+        return None
+
+    start_close = _get_close_at(df, created_at, on_or_after=True)
+    end_close = _get_close_at(df, end_date, on_or_after=False)
+    if start_close is None or end_close is None or start_close <= 0:
+        return None
+
+    if (suggested_strike is None or suggested_strike <= 0):
+        starting_price = row.get("starting_price")
+        if starting_price is not None:
+            try:
+                starting_price = float(starting_price)
+            except (TypeError, ValueError):
+                starting_price = None
+        if starting_price is not None and starting_price > 0:
+            try:
+                ts = pd.Timestamp(created_at[:10])
+                df_safe = df[df.index <= ts]
+                if not df_safe.empty:
+                    horizon_str = (row.get("horizon") or "1mo").strip() or "1mo"
+                    derived = compute_predicted_strike(
+                        starting_price,
+                        recommendation,
+                        horizon_str,
+                        symbol,
+                        prices_df=df_safe,
+                    )
+                    if derived is not None and derived > 0:
+                        suggested_strike = derived
+            except Exception:
+                pass
+            if suggested_strike is None:
+                suggested_strike = _round_strike_to_increment(starting_price)
+
+    if suggested_strike is not None and suggested_strike > 0:
+        if recommendation == "call":
+            outcome = 1 if end_close >= suggested_strike else 0
+        else:
+            outcome = 1 if end_close <= suggested_strike else 0
+    else:
+        actual_return = (end_close - start_close) / start_close
+        actual_direction = 1 if actual_return > UP_THRESHOLD else 0
+        predicted_direction = 1 if recommendation == "call" else 0
+        outcome = 1 if actual_direction == predicted_direction else 0
+
+    return (outcome, float(start_close), float(end_close))
+
+
 def resolve_past_due_predictions() -> Dict[str, Any]:
     """
     Resolve all past-due predictions (end_date <= today, resolved_at IS NULL).
-    End-only: when suggested_strike is present, correct = (call and end_close >= strike) or (put and end_close <= strike).
-    When suggested_strike is missing, fall back to direction-only (return vs UP_THRESHOLD). See HANDOFF-STRIKE.
+    Uses compute_resolution_for_row for strike-aware outcome. See HANDOFF-STRIKE.
 
     Returns:
         {"resolved": n, "unresolvable": [(id, symbol), ...]} for UI message.
@@ -435,79 +540,40 @@ def resolve_past_due_predictions() -> Dict[str, Any]:
     for p in unresolved:
         pid = p["id"]
         symbol = (p.get("symbol") or "").strip().upper()
-        created_at = (p.get("created_at") or "")[:10]
-        end_date = (p.get("end_date") or "")[:10]
-        recommendation = (p.get("recommendation") or "").lower()
-        suggested_strike = p.get("suggested_strike")
-        if suggested_strike is not None:
-            try:
-                suggested_strike = float(suggested_strike)
-            except (TypeError, ValueError):
-                suggested_strike = None
-
-        if not created_at or not end_date:
-            unresolvable.append((pid, symbol))
-            continue
-
         df = get_cached_prices(symbol)
-        start_close = _get_close_at(df, created_at, on_or_after=True) if df is not None else None
-        end_close = _get_close_at(df, end_date, on_or_after=False) if df is not None else None
-
-        if start_close is None or end_close is None or start_close <= 0:
+        result = compute_resolution_for_row(p, df)
+        if result is None:
             unresolvable.append((pid, symbol))
             continue
-
-        # If strike missing at resolution time, derive from starting_price so we use
-        # strike-aware logic (put = end <= strike, call = end >= strike) instead of
-        # direction-only. Avoids marking PUTs as correct when close is above strike.
-        if (suggested_strike is None or suggested_strike <= 0) and df is not None and not df.empty:
-            starting_price = p.get("starting_price")
-            if starting_price is not None:
-                try:
-                    starting_price = float(starting_price)
-                except (TypeError, ValueError):
-                    starting_price = None
-            if starting_price is not None and starting_price > 0:
-                try:
-                    ts = pd.Timestamp(created_at[:10])
-                    df_safe = df[df.index <= ts]
-                    if not df_safe.empty:
-                        horizon_str = (p.get("horizon") or "1mo").strip() or "1mo"
-                        derived = compute_predicted_strike(
-                            starting_price,
-                            recommendation,
-                            horizon_str,
-                            symbol,
-                            prices_df=df_safe,
-                        )
-                        if derived is not None and derived > 0:
-                            suggested_strike = derived
-                except Exception:
-                    pass
-                if suggested_strike is None:
-                    suggested_strike = _round_strike_to_increment(starting_price)
-
-        if suggested_strike is not None and suggested_strike > 0:
-            # Strike-aware (end only): call → end >= strike, put → end <= strike
-            if recommendation == "call":
-                outcome = 1 if end_close >= suggested_strike else 0
-            else:
-                outcome = 1 if end_close <= suggested_strike else 0
-        else:
-            # Fallback: direction-only (return vs threshold) for rows without strike
-            actual_return = (end_close - start_close) / start_close
-            actual_direction = 1 if actual_return > UP_THRESHOLD else 0  # 1 = call, 0 = put
-            predicted_direction = 1 if recommendation == "call" else 0
-            outcome = 1 if actual_direction == predicted_direction else 0
-
+        outcome, start_close, end_close = result
         resolved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        resolve_prediction(
-            pid,
-            outcome,
-            resolved_at,
-            start_close=float(start_close),
-            end_close=float(end_close),
-        )
+        resolve_prediction(pid, outcome, resolved_at, start_close=start_close, end_close=end_close)
+        resolved_count += 1
+
+    return {"resolved": resolved_count, "unresolvable": unresolvable}
+
+
+def resolve_past_due_log() -> Dict[str, Any]:
+    """
+    Resolve all past-due best_trade_log entries (end_date <= today, resolved_at IS NULL).
+    Uses same compute_resolution_for_row as tracked_predictions. Called at startup and on Refresh.
+    Returns {"resolved": n, "unresolvable": [(id, symbol), ...]}.
+    """
+    unresolved = list_past_due_unresolved_log()
+    resolved_count = 0
+    unresolvable: List[tuple] = []
+
+    for p in unresolved:
+        log_id = p["id"]
+        symbol = (p.get("symbol") or "").strip().upper()
+        df = get_cached_prices(symbol)
+        result = compute_resolution_for_row(p, df)
+        if result is None:
+            unresolvable.append((log_id, symbol))
+            continue
+        outcome, start_close, end_close = result
+        resolved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        resolve_log_entry(log_id, outcome, resolved_at, start_close=start_close, end_close=end_close)
         resolved_count += 1
 
     return {"resolved": resolved_count, "unresolvable": unresolvable}

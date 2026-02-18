@@ -15,6 +15,7 @@ import type { ToastType } from "./Toast"
 import { PredictionCard } from "./PredictionCard"
 import { TickerInput } from "./TickerInput"
 import { ExpandableSection } from "./ExpandableSection"
+import { ModalBestTradeLog } from "./ModalBestTradeLog"
 import { getErrorMessage } from "./utils"
 
 const SESSION_STORAGE_KEY = "bestTradeSuggestions"
@@ -80,6 +81,7 @@ export function BestTradeTab({
   const [loadingBest, setLoadingBest] = useState(false)
   const [loadingLatest, setLoadingLatest] = useState(true)
   const [horizonOrder, setHorizonOrder] = useState(DEFAULT_HORIZONS)
+  const [logModalOpen, setLogModalOpen] = useState(false)
 
   useEffect(() => {
     getHorizons().then(setHorizonOrder).catch(() => setHorizonOrder(DEFAULT_HORIZONS))
@@ -193,22 +195,34 @@ export function BestTradeTab({
 
   return (
     <div className="best-trade-tab">
-      {/* 1. Performance (tracked Best Trade predictions only) */}
+      {/* 1. Performance (all suggestions from log, excluding excluded) */}
       <section className="best-trade-section best-trade-dashboard">
-        <h2 className="best-trade-section-title">Performance</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+          <h2 className="best-trade-section-title">Performance (all suggestions)</h2>
+          <button type="button" className="button-sm" onClick={() => setLogModalOpen(true)}>
+            View log
+          </button>
+        </div>
         {loadingLatest ? (
           <p>Loading…</p>
         ) : dashboard ? (
           <p>
-            <strong>{dashboard.total}</strong> tracked · {(dashboard.correct + dashboard.wrong) > 0 ? `${dashboard.accuracy_pct}%` : "—"} right
+            <strong>{dashboard.total}</strong> suggestions · {(dashboard.correct + dashboard.wrong) > 0 ? `${dashboard.accuracy_pct}%` : "—"} right
             <small className="text-caption" style={{ display: "block" }}>
               {dashboard.correct} right, {dashboard.wrong} wrong, {dashboard.pending} pending
             </small>
           </p>
         ) : (
-          <p className="text-muted">No tracked suggestions yet. Click Track on a card to add to Predictions.</p>
+          <p className="text-muted">No suggestions yet. Click Get Best to record suggestions.</p>
         )}
       </section>
+      {logModalOpen && (
+        <ModalBestTradeLog
+          onClose={() => setLogModalOpen(false)}
+          onNotify={onNotify}
+          onDashboardRefetch={fetchLatest}
+        />
+      )}
 
       {/* 2. Today's Predictions (5 rows × 3 cards; each card has Track); Get Best / Refresh at bottom */}
       <section className="best-trade-section best-trade-cards">

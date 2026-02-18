@@ -47,15 +47,17 @@ def _low_series(df: pd.DataFrame) -> pd.Series:
 
 # Canonical list of feature column names (order must match build_features output).
 # Used to invalidate cached models when the feature set changes.
+# Phase D: accuracy_* are from resolved predictions (point-in-time when as_of_date set). See HANDOFF-SELF-IMPROVING.
 FEATURE_NAMES = [
     "return_5d", "return_10d", "return_20d", "volatility_20d",
     "volume_ratio", "volume_trend", "ma_crossover", "dist_ma20",
     "rsi_14d", "hl_range_20d",
     "spy_return_20d", "vix_level", "relative_strength_20d",
+    "accuracy_global", "accuracy_best_trade", "accuracy_symbol", "accuracy_symbol_horizon",
 ]
 
 # Bump when the feature set or semantics change; stored with each prediction for backtest/compare.
-FEATURE_SET_VERSION = "1"
+FEATURE_SET_VERSION = "2"
 
 
 def _series_from_df_or_series(
@@ -78,11 +80,15 @@ def build_features(
     lookback_days: int = 20,
     market_close: Optional[Union[pd.DataFrame, pd.Series]] = None,
     vix_close: Optional[Union[pd.DataFrame, pd.Series]] = None,
+    accuracy_global: float = 0.5,
+    accuracy_best_trade: float = 0.5,
+    accuracy_symbol: float = 0.5,
+    accuracy_symbol_horizon: float = 0.5,
 ) -> Optional[pd.DataFrame]:
     """
-    Build a feature matrix from OHLCV history and optional market/VIX data.
+    Build a feature matrix from OHLCV history, optional market/VIX data, and accuracy features.
 
-    Features (all over lookback_days where applicable):
+    OHLCV features (all over lookback_days where applicable):
     - return_5d, return_10d, return_20d: past returns
     - volatility_20d: std of daily returns over lookback
     - volume_ratio, volume_trend: volume ratios
@@ -91,12 +97,18 @@ def build_features(
     - spy_return_20d: SPY 20d return (market); 0 if market_close not provided
     - vix_level: VIX level; 0 if vix_close not provided
     - relative_strength_20d: stock 20d return minus SPY 20d return
+    Phase D: accuracy_global, accuracy_best_trade, accuracy_symbol, accuracy_symbol_horizon
+    (broadcast to every row; caller passes point-in-time values from db).
 
     Args:
         df: DataFrame with DatetimeIndex and OHLCV columns (close, volume).
         lookback_days: Number of trading days used for rolling features.
         market_close: Optional SPY (or market) close prices (DataFrame or Series) for spy_return_20d.
         vix_close: Optional VIX close (DataFrame or Series) for vix_level.
+        accuracy_global: Global accuracy [0,1] (default 0.5 when no history).
+        accuracy_best_trade: Best Trade–only accuracy [0,1].
+        accuracy_symbol: Per-symbol accuracy [0,1].
+        accuracy_symbol_horizon: Per-symbol, per-horizon accuracy [0,1].
 
     Returns:
         DataFrame with same index (where computable) and feature columns,
@@ -177,6 +189,10 @@ def build_features(
             "spy_return_20d": spy_return_20d,
             "vix_level": vix_level,
             "relative_strength_20d": relative_strength_20d,
+            "accuracy_global": accuracy_global,
+            "accuracy_best_trade": accuracy_best_trade,
+            "accuracy_symbol": accuracy_symbol,
+            "accuracy_symbol_horizon": accuracy_symbol_horizon,
         },
         index=df.index,
     )

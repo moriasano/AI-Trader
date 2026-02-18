@@ -114,6 +114,10 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
               )}
             </div>
 
+            <p className="text-caption text-muted" style={{ marginTop: "var(--space-sm)" }}>
+              Accuracy is used as a model input so suggestions can improve over time (Phase D).
+            </p>
+
             {!hasPredictions && (
               <p className="text-muted" style={{ marginTop: "var(--space-md)" }}>No predictions yet. Create some to see analytics.</p>
             )}

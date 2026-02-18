@@ -35,7 +35,7 @@ Single reference for: (1) two-tab layout — **Predictions** and **Best Trade** 
 
 Section order: **Performance** → **Today's Predictions** → **Watchlist**. Each section in a bubble-style box.
 
-- **Performance:** Dashboard (total tracked, % right, raw counts). Data: `get_accuracy_stats(source='best_trade')` and `count_best_trade_predictions()`. Only predictions the user chose to track from this page are counted.
+- **Performance:** Dashboard labeled **"Performance (all suggestions)"**. Data: `get_accuracy_stats_log(exclude_excluded=True)` and `count_best_trade_log(include_excluded=False)` — all log entries (excluding excluded). "View log" button opens full log modal.
 - **Today's Predictions:** Four rows (1 day, 1 week, 2 weeks, 1 month). Each row: long label then 3 cards (1st / 2nd / 3rd choice). Rank badges: **gold** (1st), **silver** (2nd), **bronze** (3rd). Each card: title = ticker + strike + CALL/PUT; Entry line; Initial (confidence); **Track** / **Tracked** button (fixed width). No Updated bubble; no Advanced/Archive/Remove (use Predictions tab). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). **Get Best** / **Refresh** at bottom of pane; on Get Best: clear grid and tracked state; for each horizon call `POST /api/best-prediction/preview`; append rows; persist to sessionStorage.
 - **Watchlist:** Narrow (~2 cards width), centered. TickerInput + Add; expandable table of symbols with remove. Hint when empty.
 
@@ -47,7 +47,7 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 ### Get Best (preview, no DB write)
 
 - **Input:** None (single button). Horizons fixed: 1d, 1w, 2w, 1mo.
-- **Behavior:** For each horizon in order, frontend calls `POST /api/best-prediction/preview` with `{ horizon }`. Backend: run predictions for watchlist, sort by confidence, take top 3, **do not** call `add_tracked_prediction`. Return synthetic display rows (same shape as cards) plus `recommendation`, `horizon`, `confidence`, `features`, `feature_set_version` for the Track API. No 1 run/day check.
+- **Behavior:** For each horizon in order, frontend calls `POST /api/best-prediction/preview` with `{ horizon }`. Backend: run predictions for watchlist, sort by confidence, take top 3, **write the 3 rows to `best_trade_log`** (one-per-day per symbol, horizon), do not call `add_tracked_prediction`. Return synthetic display rows (same shape as cards) plus track payload. No 1 run/day check.
 - **API:** `POST /api/best-prediction/preview` body `{ "horizon": "1w" }` (or 1d, 2w, 1mo). Returns `{ "rows": [ ... ], "symbol_names": { ... } }`.
 
 ### Track (add one to Predictions)
@@ -78,14 +78,15 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 | **Watchlist API** | GET/POST/DELETE `/api/watchlist`. | Done |
 | **Preview** | POST `/api/best-prediction/preview` { horizon }. Top 3 per horizon, no DB write; returns rows with display + track payload. | Done |
 | **Track** | POST `/api/best-prediction/track` { symbol, recommendation, confidence, horizon, ... }. add_tracked_prediction(..., source='best_trade'). | Done |
-| **Latest (dashboard only)** | GET `/api/best-prediction/latest` returns dashboard (total, correct, wrong, pending, accuracy_pct); rows always []. | Done |
-| **Performance / Analytics** | get_accuracy_stats(source='best_trade'); only tracked predictions count. | Done |
+| **Latest (dashboard only)** | GET `/api/best-prediction/latest` returns dashboard from **log** (total, correct, wrong, pending, accuracy_pct); rows always []. | Done |
+| **Performance / Analytics** | Best Trade Performance = get_accuracy_stats_log (all suggestions, excluding excluded). Analytics still has accuracy_best_trade (tracked). | Done |
+| **Best Trade full log** | GET `/api/best-trade-log`, POST `/api/best-trade-log/exclude`; View log modal with pagination and exclude from training. | Done |
 
 ---
 
 ## Future
 
-- **Best Trade full log (planned):** Record every suggestion (12 per run, one per symbol+horizon+day), full log in a modal with “exclude from training,” Performance widget from log (“all suggestions”), and Phase D+ training from log + tracked_predictions. Full spec: [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md).
+- **Best Trade full log:** **Done.** Record every suggestion (12 per run, one per symbol+horizon+day), full log in a modal with “exclude from training,” Performance widget from log (“all suggestions”), Phase D+ from log + tracked with dedupe. Full spec: [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md).
 - **Ranking by expected value:** Right now "best" = top 3 by confidence. A useful improvement is to rank by **expected value** (e.g. confidence × |price delta|) so we surface trades that combine probability with meaningful profit potential. Price delta is already on Best Trade cards; scoring/ranking by it is future work. See PLAN.md §5 and HANDOFF-ML.md.
 
 ---

@@ -22,7 +22,7 @@
 | Item | Where | Doc ref |
 |------|--------|---------|
 | **Phase D then D+** | **Done.** D: accuracy module + wire into model. D+: point-in-time; resolved rows as training data. | [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) |
-| **Best Trade full log** | Record every suggestion (one per symbol+horizon+day), log modal, Performance from log, shared resolution helper, Phase D+ from log + dedupe | [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md), [PLAN.md](PLAN.md) §5 |
+| **Best Trade full log** | **Done.** best_trade_log, write on preview, resolve log, Performance (all suggestions), View log modal, Phase D+ from log + tracked with dedupe. | [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md), [PLAN.md](PLAN.md) §5 |
 | **Hybrid model (Option A → B)** | **Option A done:** generalized model + blend in get_prediction/get_prediction_as_of. Option B: meta-model when enough resolved (e.g. 300+). | [HANDOFF-ML.md](HANDOFF-ML.md), [PLAN.md](PLAN.md) §5 |
 
 ### Best Trade / Predictions UX
@@ -64,6 +64,7 @@
 
 | Item | Where | Doc ref |
 |------|--------|---------|
+| **UI polish (next)** | Align UI with recent functionality: Best Trade full log (Performance “all suggestions,” View log modal), Hybrid Option A, Phase D+ from log. Polish Advanced modal, Analytics modal, Best Trade log modal styling, layout/copy. | [PLAN.md](PLAN.md) §5 Next work |
 | **UI layout cleanup** | 3 stacked sections (Make prediction, Watchlist, Footer); React has this; Streamlit align | [PLAN.md](PLAN.md) §5 |
 | **Non-blocking refresh with per-row progress** | Spinner or progress per row when refreshing many predictions | [PLAN.md](PLAN.md) §5 |
 

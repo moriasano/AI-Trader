@@ -166,6 +166,32 @@ export interface BestTradeSuggestionRow extends DisplayRow {
   tracked?: boolean
 }
 
+/** One row from GET /api/best-trade-log (Best Trade full log modal) */
+export interface BestTradeLogRow {
+  id: number
+  symbol: string
+  horizon: string
+  recommendation: string
+  confidence: number
+  created_at: string
+  end_date: string
+  resolved_at: string | null
+  outcome: number | null
+  start_close: number | null
+  end_close: number | null
+  excluded_from_training: number
+  features_json?: string | null
+  feature_set_version?: string | null
+  starting_price?: number | null
+  suggested_strike?: number | null
+}
+
+/** Response from GET /api/best-trade-log */
+export interface BestTradeLogResponse {
+  rows: BestTradeLogRow[]
+  total: number
+}
+
 export interface ArchivedPage {
   items: Prediction[]
   total: number

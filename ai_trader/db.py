@@ -142,6 +142,31 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     """)
     conn.commit()
 
+    # Best Trade full log: every suggestion (12 per run), one per (symbol, horizon, date). See PROPOSAL-BEST-TRADE-FULL-LOG.md.
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS best_trade_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            symbol TEXT NOT NULL,
+            recommendation TEXT NOT NULL,
+            confidence REAL NOT NULL,
+            created_at TEXT NOT NULL,
+            end_date TEXT NOT NULL,
+            horizon TEXT NOT NULL,
+            features_json TEXT,
+            feature_set_version TEXT,
+            starting_price REAL,
+            suggested_strike REAL,
+            resolved_at TEXT,
+            outcome INTEGER,
+            start_close REAL,
+            end_close REAL,
+            excluded_from_training INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_best_trade_log_symbol_horizon_date
+            ON best_trade_log(symbol, horizon, date(created_at));
+    """)
+    conn.commit()
+
 
 def ensure_db() -> None:
     """Ensure DB file and schema exist. Safe to call at startup."""
@@ -533,6 +558,387 @@ def get_accuracy_stats_strike(source: Optional[str] = None) -> dict:
         "by_symbol": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_symbol.items()},
         "by_horizon": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_horizon.items()},
     }
+
+
+def _accuracy_ratio(
+    source: Optional[str] = None,
+    as_of_date: Optional[str] = None,
+    symbol: Optional[str] = None,
+    horizon: Optional[str] = None,
+) -> float:
+    """
+    Return correct/total for resolved predictions as a float in [0, 1].
+    Uses only rows with end_date < as_of_date when as_of_date is set (point-in-time).
+    Returns 0.5 when there are no matching rows (no history). Used by Phase D/D+.
+    """
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        sql = (
+            "SELECT outcome FROM tracked_predictions "
+            "WHERE resolved_at IS NOT NULL AND outcome IS NOT NULL"
+        )
+        params: list = []
+        if source is not None:
+            sql += " AND source = ?"
+            params.append(source)
+        if as_of_date is not None:
+            sql += " AND end_date < ?"
+            params.append(as_of_date)
+        if symbol is not None:
+            sql += " AND symbol = ?"
+            params.append(symbol)
+        if horizon is not None:
+            sql += " AND horizon = ?"
+            params.append(horizon)
+        cur = conn.execute(sql, tuple(params))
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+    if not rows:
+        return 0.5
+    total = len(rows)
+    correct = sum(1 for r in rows if r[0] == 1)
+    return correct / total
+
+
+def get_accuracy_global(
+    as_of_date: Optional[str] = None,
+    source: Optional[str] = None,
+) -> float:
+    """
+    Global accuracy (all resolved or filtered by source) as float in [0, 1].
+    When as_of_date is set, only resolutions with end_date < as_of_date (point-in-time).
+    Returns 0.5 when no history. Phase D/D+. See HANDOFF-SELF-IMPROVING.
+    """
+    return _accuracy_ratio(source=source, as_of_date=as_of_date)
+
+
+def get_accuracy_for_symbol(
+    symbol: str,
+    as_of_date: Optional[str] = None,
+    source: Optional[str] = None,
+) -> float:
+    """
+    Per-symbol accuracy as float in [0, 1]. Point-in-time when as_of_date set.
+    Returns 0.5 when no history. Phase D/D+.
+    """
+    if not (symbol or "").strip():
+        return 0.5
+    return _accuracy_ratio(
+        symbol=(symbol or "").strip().upper(),
+        as_of_date=as_of_date,
+        source=source,
+    )
+
+
+def get_accuracy_for_symbol_horizon(
+    symbol: str,
+    horizon: str,
+    as_of_date: Optional[str] = None,
+    source: Optional[str] = None,
+) -> float:
+    """
+    Per-symbol, per-horizon accuracy as float in [0, 1]. Point-in-time when as_of_date set.
+    Returns 0.5 when no history. Phase D/D+.
+    """
+    if not (symbol or "").strip():
+        return 0.5
+    return _accuracy_ratio(
+        symbol=(symbol or "").strip().upper(),
+        horizon=horizon or "1mo",
+        as_of_date=as_of_date,
+        source=source,
+    )
+
+
+def list_resolved_for_training(feature_set_version: Optional[str] = None) -> List[dict]:
+    """
+    Return resolved predictions for Phase D+ training (learn from each outcome).
+
+    Each row has: symbol, horizon, created_at, features_json, outcome, feature_set_version.
+    Filter: resolved_at IS NOT NULL, outcome IS NOT NULL.
+    If feature_set_version is set, only rows with that version are returned; otherwise all resolved.
+
+    Returns:
+        List of dicts with keys symbol, horizon, created_at, features_json, outcome, feature_set_version.
+    """
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        sql = (
+            "SELECT symbol, horizon, created_at, features_json, outcome, feature_set_version "
+            "FROM tracked_predictions "
+            "WHERE resolved_at IS NOT NULL AND outcome IS NOT NULL AND features_json IS NOT NULL"
+        )
+        params: tuple = ()
+        if feature_set_version is not None:
+            sql += " AND feature_set_version = ?"
+            params = (feature_set_version,)
+        cur = conn.execute(sql, params)
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+    return [
+        {
+            "symbol": r[0],
+            "horizon": r[1] or "1mo",
+            "created_at": r[2],
+            "features_json": r[3],
+            "outcome": r[4],
+            "feature_set_version": r[5],
+        }
+        for r in rows
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Best Trade full log (PROPOSAL-BEST-TRADE-FULL-LOG.md)
+# ---------------------------------------------------------------------------
+
+
+def upsert_best_trade_log_row(
+    symbol: str,
+    horizon: str,
+    created_at: str,
+    recommendation: str,
+    confidence: float,
+    end_date: str,
+    features_json: Optional[str],
+    feature_set_version: Optional[str],
+    starting_price: Optional[float],
+    suggested_strike: Optional[float],
+) -> None:
+    """
+    Insert or replace one row in best_trade_log. One-per-day per (symbol, horizon):
+    if a row exists for (symbol, horizon, date(created_at)), update it (preserve excluded_from_training;
+    clear resolved_at/outcome/start_close/end_close). Else insert. Set excluded_from_training=0 on insert.
+    """
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        # created_at may be full timestamp; date(created_at) in SQLite gives YYYY-MM-DD
+        cur = conn.execute(
+            "SELECT id FROM best_trade_log WHERE symbol = ? AND horizon = ? AND date(created_at) = date(?)",
+            (symbol.strip().upper(), horizon, created_at),
+        )
+        row = cur.fetchone()
+        if row:
+            log_id = row[0]
+            conn.execute(
+                """UPDATE best_trade_log SET
+                   recommendation = ?, confidence = ?, created_at = ?, end_date = ?,
+                   features_json = ?, feature_set_version = ?, starting_price = ?, suggested_strike = ?,
+                   resolved_at = NULL, outcome = NULL, start_close = NULL, end_close = NULL
+                   WHERE id = ?""",
+                (
+                    recommendation.lower(),
+                    confidence,
+                    created_at,
+                    end_date,
+                    features_json,
+                    feature_set_version,
+                    starting_price,
+                    suggested_strike,
+                    log_id,
+                ),
+            )
+        else:
+            conn.execute(
+                """INSERT INTO best_trade_log
+                   (symbol, recommendation, confidence, created_at, end_date, horizon,
+                    features_json, feature_set_version, starting_price, suggested_strike, excluded_from_training)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)""",
+                (
+                    symbol.strip().upper(),
+                    recommendation.lower(),
+                    confidence,
+                    created_at,
+                    end_date,
+                    horizon,
+                    features_json,
+                    feature_set_version,
+                    starting_price,
+                    suggested_strike,
+                ),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def list_best_trade_log(
+    limit: int = 50,
+    offset: int = 0,
+    include_excluded: bool = True,
+) -> List[dict]:
+    """Return log rows for modal (paginated). Order by created_at DESC. include_excluded: include rows with excluded_from_training=1."""
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        sql = (
+            "SELECT id, symbol, horizon, recommendation, confidence, created_at, end_date, "
+            "resolved_at, outcome, start_close, end_close, excluded_from_training, "
+            "features_json, feature_set_version, starting_price, suggested_strike "
+            "FROM best_trade_log "
+        )
+        if not include_excluded:
+            sql += "WHERE excluded_from_training = 0 "
+        sql += "ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
+        params = (limit, offset)
+        cur = conn.execute(sql, params)
+        rows = cur.fetchall()
+        keys = [
+            "id", "symbol", "horizon", "recommendation", "confidence", "created_at", "end_date",
+            "resolved_at", "outcome", "start_close", "end_close", "excluded_from_training",
+            "features_json", "feature_set_version", "starting_price", "suggested_strike",
+        ]
+        return [dict(zip(keys, r)) for r in rows]
+    finally:
+        conn.close()
+
+
+def count_best_trade_log(include_excluded: bool = True) -> int:
+    """Total count of log rows (for pagination)."""
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        sql = "SELECT COUNT(*) FROM best_trade_log"
+        if not include_excluded:
+            sql += " WHERE excluded_from_training = 0"
+        cur = conn.execute(sql)
+        return cur.fetchone()[0]
+    finally:
+        conn.close()
+
+
+def set_log_entry_excluded(log_id: int, excluded: bool) -> None:
+    """Set excluded_from_training = 1 or 0 for a log row."""
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE best_trade_log SET excluded_from_training = ? WHERE id = ?",
+            (1 if excluded else 0, log_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def list_past_due_unresolved_log() -> List[dict]:
+    """Return log rows where end_date <= today and resolved_at IS NULL (for resolution at startup/Refresh)."""
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        cur = conn.execute(
+            """SELECT id, symbol, horizon, recommendation, created_at, end_date, suggested_strike, starting_price
+               FROM best_trade_log
+               WHERE end_date <= ? AND (resolved_at IS NULL OR resolved_at = '')
+               ORDER BY id""",
+            (today,),
+        )
+        rows = cur.fetchall()
+        keys = ["id", "symbol", "horizon", "recommendation", "created_at", "end_date", "suggested_strike", "starting_price"]
+        return [dict(zip(keys, r)) for r in rows]
+    finally:
+        conn.close()
+
+
+def resolve_log_entry(
+    log_id: int,
+    outcome: int,
+    resolved_at: str,
+    start_close: Optional[float] = None,
+    end_close: Optional[float] = None,
+) -> None:
+    """Set outcome and resolved_at for a log row (and optionally start_close, end_close)."""
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE best_trade_log SET outcome = ?, resolved_at = ?, start_close = ?, end_close = ? WHERE id = ?",
+            (outcome, resolved_at, start_close, end_close, log_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_accuracy_stats_log(exclude_excluded: bool = True) -> dict:
+    """
+    Return accuracy stats from best_trade_log (same shape as get_accuracy_stats).
+    When exclude_excluded=True, only rows with excluded_from_training=0.
+    """
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        sql = (
+            "SELECT symbol, horizon, outcome FROM best_trade_log "
+            "WHERE resolved_at IS NOT NULL AND outcome IS NOT NULL"
+        )
+        if exclude_excluded:
+            sql += " AND excluded_from_training = 0"
+        cur = conn.execute(sql)
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+
+    total = len(rows)
+    correct = sum(1 for r in rows if r[2] == 1)
+    by_symbol: dict = {}
+    by_horizon: dict = {}
+    for symbol, horizon, outcome in rows:
+        by_symbol.setdefault(symbol, {"total": 0, "correct": 0})
+        by_symbol[symbol]["total"] += 1
+        by_symbol[symbol]["correct"] += 1 if outcome == 1 else 0
+        by_horizon.setdefault(horizon or "—", {"total": 0, "correct": 0})
+        by_horizon[horizon or "—"]["total"] += 1
+        by_horizon[horizon or "—"]["correct"] += 1 if outcome == 1 else 0
+
+    def pct(c, t):
+        return round(100.0 * c / t, 1) if t else 0
+
+    return {
+        "total_resolved": total,
+        "correct": correct,
+        "accuracy_pct": pct(correct, total),
+        "by_symbol": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_symbol.items()},
+        "by_horizon": {k: {"total": v["total"], "correct": v["correct"], "pct": pct(v["correct"], v["total"])} for k, v in by_horizon.items()},
+    }
+
+
+def list_resolved_from_log_for_training(feature_set_version: Optional[str] = None) -> List[dict]:
+    """
+    Return resolved log rows for Phase D+ training (same shape as list_resolved_for_training).
+    Filter: resolved_at IS NOT NULL, outcome IS NOT NULL, features_json IS NOT NULL, excluded_from_training = 0.
+    """
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        sql = (
+            "SELECT symbol, horizon, created_at, features_json, outcome, feature_set_version "
+            "FROM best_trade_log "
+            "WHERE resolved_at IS NOT NULL AND outcome IS NOT NULL AND features_json IS NOT NULL AND excluded_from_training = 0"
+        )
+        params: tuple = ()
+        if feature_set_version is not None:
+            sql += " AND feature_set_version = ?"
+            params = (feature_set_version,)
+        cur = conn.execute(sql, params)
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+    return [
+        {
+            "symbol": r[0],
+            "horizon": r[1] or "1mo",
+            "created_at": r[2],
+            "features_json": r[3],
+            "outcome": r[4],
+            "feature_set_version": r[5],
+        }
+        for r in rows
+    ]
 
 
 # ---------------------------------------------------------------------------

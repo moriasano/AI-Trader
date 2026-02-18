@@ -1,18 +1,26 @@
 """
 Per-symbol model training and cache.
 Retrain when there is new price data; otherwise reuse cached model.
+Phase D+: point-in-time accuracy columns; resolved rows as extra training examples.
 """
 
-import os
+import json
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Tuple
 
 import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 
-from ai_trader.model.features import build_features
+from ai_trader.db import (
+    get_accuracy_global,
+    get_accuracy_for_symbol,
+    get_accuracy_for_symbol_horizon,
+    list_resolved_for_training,
+    list_resolved_from_log_for_training,
+)
+from ai_trader.model.features import build_features, FEATURE_NAMES, FEATURE_SET_VERSION
 from ai_trader.model.labels import build_labels, TRADING_DAYS_1MO
 
 # Minimum trading days of history (1 year ~= 252)
@@ -45,6 +53,81 @@ def _last_data_date_from_df(df: pd.DataFrame) -> str:
         return ""
     idx = df.index[-1]
     return pd.Timestamp(idx).strftime("%Y-%m-%d")
+
+
+def _build_resolved_XY() -> Tuple[Optional[pd.DataFrame], Optional[pd.Series]]:
+    """
+    Build (X_extra, y_extra) from resolved predictions for Phase D+ (learn from each outcome).
+    Merges resolved rows from tracked_predictions and best_trade_log (excluded_from_training=0),
+    deduped by (symbol, horizon, date(created_at)); when duplicate, prefer tracked_predictions.
+    Uses only past info: accuracy backfilled as of each row's created_at.
+    Returns (None, None) if no resolved rows.
+    """
+    tracked = list_resolved_for_training(feature_set_version=None)
+    log_rows = list_resolved_from_log_for_training(feature_set_version=None)
+    seen: set = set()
+    merged: List[dict] = []
+    for r in tracked:
+        key = (
+            (r.get("symbol") or "").strip().upper(),
+            r.get("horizon") or "1mo",
+            (r.get("created_at") or "")[:10],
+        )
+        if key not in seen:
+            seen.add(key)
+            merged.append(r)
+    for r in log_rows:
+        key = (
+            (r.get("symbol") or "").strip().upper(),
+            r.get("horizon") or "1mo",
+            (r.get("created_at") or "")[:10],
+        )
+        if key not in seen:
+            seen.add(key)
+            merged.append(r)
+    rows = merged
+    if not rows:
+        return (None, None)
+
+    X_rows: List[dict] = []
+    y_list: List[int] = []
+
+    for r in rows:
+        try:
+            parsed = json.loads(r["features_json"]) if isinstance(r["features_json"], str) else r["features_json"]
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(parsed, dict):
+            continue
+
+        created_at = r["created_at"]
+        as_of = created_at[:10] if isinstance(created_at, str) else pd.Timestamp(created_at).strftime("%Y-%m-%d")
+        symbol = (r.get("symbol") or "").strip().upper()
+        horizon = r.get("horizon") or "1mo"
+
+        row_vec = {}
+        for name in FEATURE_NAMES:
+            if name in parsed:
+                row_vec[name] = float(parsed[name])
+            elif name == "accuracy_global":
+                row_vec[name] = get_accuracy_global(as_of_date=as_of, source=None)
+            elif name == "accuracy_best_trade":
+                row_vec[name] = get_accuracy_global(as_of_date=as_of, source="best_trade")
+            elif name == "accuracy_symbol":
+                row_vec[name] = get_accuracy_for_symbol(symbol, as_of_date=as_of, source=None)
+            elif name == "accuracy_symbol_horizon":
+                row_vec[name] = get_accuracy_for_symbol_horizon(symbol, horizon, as_of_date=as_of, source=None)
+            else:
+                row_vec[name] = 0.5
+
+        X_rows.append(row_vec)
+        y_list.append(int(r["outcome"]))
+
+    if not X_rows:
+        return (None, None)
+    X_extra = pd.DataFrame(X_rows, columns=FEATURE_NAMES)
+    y_extra = pd.Series(y_list, dtype=int)
+    return (X_extra, y_extra)
 
 
 def train_model(
@@ -106,8 +189,24 @@ def train_model(
     common = X.index.intersection(y.index)
     if len(common) < 10:
         return None
-    X = X.loc[common]
+    X = X.loc[common].copy()
     y = y.loc[common]
+
+    # Phase D+: point-in-time accuracy per row (only past resolutions).
+    for date in X.index:
+        d = pd.Timestamp(date).strftime("%Y-%m-%d")
+        X.loc[date, "accuracy_global"] = get_accuracy_global(as_of_date=d, source=None)
+        X.loc[date, "accuracy_best_trade"] = get_accuracy_global(as_of_date=d, source="best_trade")
+        X.loc[date, "accuracy_symbol"] = get_accuracy_for_symbol(symbol, as_of_date=d, source=None)
+        X.loc[date, "accuracy_symbol_horizon"] = get_accuracy_for_symbol_horizon(
+            symbol, horizon, as_of_date=d, source=None
+        )
+
+    # Phase D+: add resolved predictions as extra training examples (equal weight).
+    X_extra, y_extra = _build_resolved_XY()
+    if X_extra is not None and len(X_extra) > 0:
+        X = pd.concat([X, X_extra], axis=0, ignore_index=True)
+        y = pd.concat([y, y_extra], axis=0, ignore_index=True)
 
     report("Training model…")
     clf = RandomForestClassifier(

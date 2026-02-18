@@ -19,18 +19,22 @@ from ai_trader.db import (
     HORIZON_OPTIONS,
     add_watchlist_symbol,
     archive_prediction,
+    count_best_trade_log,
     count_best_trade_predictions,
     delete_tracked_prediction,
     get_accuracy_stats,
+    get_accuracy_stats_log,
     get_accuracy_stats_strike,
     get_last_best_trade_predictions,
     get_prediction_snapshots_by_day,
     get_tracked_prediction,
     list_archived_predictions,
+    list_best_trade_log,
     list_tracked_predictions,
     list_watchlist_symbols,
     remove_watchlist_symbol,
     restore_prediction,
+    set_log_entry_excluded,
 )
 from ai_trader.app_logic import (
     aggregate_predictions_for_analytics,
@@ -38,6 +42,7 @@ from ai_trader.app_logic import (
     get_best_predictions_preview,
     refresh_data_for_symbols,
     refresh_watchlist_cache,
+    resolve_past_due_log,
     resolve_past_due_predictions,
     recompute_resolved_outcomes,
     backfill_predictions_for_missing_days,
@@ -66,10 +71,12 @@ async def lifespan(app: FastAPI):
     ensure_db()
     refresh_watchlist_cache()
     result = resolve_past_due_predictions()
+    result_log = resolve_past_due_log()
     recompute = recompute_resolved_outcomes()
     _startup_result = {
         "resolved": result["resolved"],
         "unresolvable": len(result["unresolvable"]),
+        "resolved_log": result_log["resolved"],
         "outcomes_updated": recompute["updated"],
     }
     yield
@@ -355,9 +362,9 @@ def post_best_prediction_track(body: BestPredictionTrackRequest):
 
 @app.get("/api/best-prediction/latest")
 def get_best_prediction_latest():
-    """Return dashboard only (total, correct, wrong, pending, accuracy_pct) for Best Trade Performance section. Cards come from sessionStorage + preview."""
-    total = count_best_trade_predictions()
-    acc = get_accuracy_stats(source="best_trade")
+    """Return dashboard for Best Trade Performance (all suggestions from log, excluding excluded). Cards come from sessionStorage + preview."""
+    total = count_best_trade_log(include_excluded=False)
+    acc = get_accuracy_stats_log(exclude_excluded=True)
     resolved = acc["total_resolved"]
     correct = acc["correct"]
     wrong = resolved - correct
@@ -370,6 +377,30 @@ def get_best_prediction_latest():
         "accuracy_pct": acc["accuracy_pct"],
     }
     return {"rows": [], "symbol_names": {}, "dashboard": dashboard}
+
+
+# ---------------------------------------------------------------------------
+# Best Trade full log (PROPOSAL-BEST-TRADE-FULL-LOG.md)
+# ---------------------------------------------------------------------------
+
+@app.get("/api/best-trade-log")
+def get_best_trade_log(limit: int = 20, offset: int = 0, include_excluded: bool = True):
+    """Paginated list of best_trade_log entries for the View log modal."""
+    rows = list_best_trade_log(limit=limit, offset=offset, include_excluded=include_excluded)
+    total = count_best_trade_log(include_excluded=include_excluded)
+    return {"rows": rows, "total": total}
+
+
+class BestTradeLogExcludeRequest(BaseModel):
+    id: int
+    excluded: bool
+
+
+@app.post("/api/best-trade-log/exclude")
+def post_best_trade_log_exclude(body: BestTradeLogExcludeRequest):
+    """Set excluded_from_training for a log entry (exclude from training / include again)."""
+    set_log_entry_excluded(body.id, body.excluded)
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------------------
@@ -405,16 +436,18 @@ def get_analytics():
 
 @app.post("/api/refresh")
 def post_refresh():
-    """Re-fetch data for active symbols, resolve past-due predictions, and recompute resolved outcomes."""
+    """Re-fetch data for active symbols, resolve past-due predictions and log entries, and recompute resolved outcomes."""
     predictions = list_tracked_predictions()
     symbols = list({p["symbol"] for p in predictions})
     refresh_data_for_symbols(symbols)
     result = resolve_past_due_predictions()
+    result_log = resolve_past_due_log()
     recompute = recompute_resolved_outcomes()
     return {
         "ok": True,
         "resolved": result["resolved"],
         "unresolvable": len(result["unresolvable"]),
+        "resolved_log": result_log["resolved"],
         "outcomes_updated": recompute["updated"],
     }
 

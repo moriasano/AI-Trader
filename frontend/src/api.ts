@@ -162,3 +162,20 @@ export async function postBestPredictionTrack(payload: import("./types").BestTra
     body: JSON.stringify(payload),
   })
 }
+
+export async function getBestTradeLog(
+  limit: number = 20,
+  offset: number = 0,
+  includeExcluded: boolean = true
+): Promise<import("./types").BestTradeLogResponse> {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset), include_excluded: String(includeExcluded) })
+  return apiJson(`/best-trade-log?${params}`)
+}
+
+export async function setLogEntryExcluded(id: number, excluded: boolean): Promise<{ ok: boolean }> {
+  return apiJson("/best-trade-log/exclude", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, excluded }),
+  })
+}

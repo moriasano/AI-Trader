@@ -1,6 +1,6 @@
 # Proposal: Best Trade Full Log and Self-Improving Training
 
-**Status:** Proposed (not yet implemented)  
+**Status:** Implemented (Best Trade full log: table, write on preview, resolve, Performance from log, View log modal, Phase D+ from log + dedupe).  
 **When to use this doc:** Planning or implementing the Best Trade “full log” (record every suggestion, log modal, exclude-from-training), shared resolution helper, and split performance metrics. See also [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md), [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md), and the Cursor plan that references this proposal.
 
 ---
@@ -23,8 +23,8 @@
 | Persistence | Grid + tracked keys in **sessionStorage** only. |
 | Track | Adds one row to `tracked_predictions` with `source='best_trade'`. |
 | Best Trade metrics | Only **tracked** rows (`get_accuracy_stats(source='best_trade')`, `count_best_trade_predictions()`). |
-| Resolution | `resolve_past_due_predictions()` on `tracked_predictions` only. |
-| Training (Phase D+) | Planned from `tracked_predictions` only; not yet wired. |
+| Resolution | `resolve_past_due_predictions()` and `resolve_past_due_log()` at startup and Refresh; shared `compute_resolution_for_row()`. |
+| Training (Phase D+) | `_build_resolved_XY()` merges resolved rows from `tracked_predictions` and `best_trade_log` (excluded=0), deduped; prefer tracked. |
 
 ---
 

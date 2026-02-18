@@ -3,6 +3,7 @@ Tests for Phase 2 prediction model: features, labels, and get_prediction.
 Uses synthetic data and a temp model cache so the real cache is untouched.
 """
 
+import json
 import tempfile
 from pathlib import Path
 
@@ -217,6 +218,50 @@ def test_generalized_model_trains_when_resolved_rows_exist(temp_model_cache, mon
     pred = model.predict_proba(X_fake.iloc[[0]])
     assert pred.shape == (1, 2)
     assert 0 <= pred[0][1] <= 1
+
+
+def test_build_resolved_XY_dedupes_tracked_preferred(temp_model_cache, temp_db, monkeypatch):
+    """When same (symbol, horizon, date) exists in both tracked and log, only tracked row is used."""
+    from ai_trader.model.train import _build_resolved_XY
+    from ai_trader.model.features import FEATURE_NAMES
+
+    # Build two rows with same key (symbol, horizon, date); outcome different so we can tell which was kept
+    created = "2025-02-18T12:00:00Z"
+    features = {n: 0.0 for n in FEATURE_NAMES}
+    row_tracked = {
+        "symbol": "AAPL",
+        "horizon": "1mo",
+        "created_at": created,
+        "features_json": json.dumps(features),
+        "outcome": 1,
+        "feature_set_version": "2",
+    }
+    row_log = {
+        "symbol": "AAPL",
+        "horizon": "1mo",
+        "created_at": created,
+        "features_json": json.dumps(features),
+        "outcome": 0,
+        "feature_set_version": "2",
+    }
+
+    def mock_tracked(*, feature_set_version=None):
+        return [row_tracked]
+
+    def mock_log(*, feature_set_version=None):
+        return [row_log]
+
+    monkeypatch.setattr("ai_trader.model.train.list_resolved_for_training", mock_tracked)
+    monkeypatch.setattr("ai_trader.model.train.list_resolved_from_log_for_training", mock_log)
+    monkeypatch.setattr("ai_trader.model.train.get_accuracy_global", lambda **kw: 0.5)
+    monkeypatch.setattr("ai_trader.model.train.get_accuracy_for_symbol", lambda **kw: 0.5)
+    monkeypatch.setattr("ai_trader.model.train.get_accuracy_for_symbol_horizon", lambda **kw: 0.5)
+
+    X_extra, y_extra = _build_resolved_XY()
+    assert X_extra is not None and y_extra is not None
+    assert len(X_extra) == 1
+    assert len(y_extra) == 1
+    assert int(y_extra.iloc[0]) == 1  # tracked outcome (call correct)
 
 
 def test_get_prediction_no_crash_when_zero_resolved(temp_model_cache, monkeypatch):
