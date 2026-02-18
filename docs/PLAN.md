@@ -34,7 +34,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Self-improving (Phases A+B+C)** | Features at creation/refresh, Advanced shows them; archive/log; **Phase C done:** resolve past-due, ✓/✗ in table and Log, accuracy in Analytics. **Next:** Phase D and D+ (accuracy as model feature, point-in-time, learn from each outcome). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md). | **Done (A+B+C); D/D+ next** |
 | **Tabs** | React app: **Predictions** (default), **Best Trade** (watchlist + Get Best + Track). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
 | **Symbol watchlist** | DB-backed list on Best Trade tab; add/remove via TickerInput. | Done |
-| **Best Trade** | Tab 2: watchlist (DB) + Get Best (single button; 3 suggestions per timeframe 1w–3mo, progressive load). User clicks **Track** on a card to add to Predictions (source=best_trade). Grid + tracked state in sessionStorage. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
+| **Best Trade** | Tab 2: watchlist (DB) + Get Best (single button; 3 suggestions per timeframe 1d–1mo, progressive load). User clicks **Track** on a card to add to Predictions (source=best_trade). Grid + tracked state in sessionStorage. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). | Done |
 | **Best Trade performance dashboard** | At top of Best Trade tab: **tracked** suggestions count, % right (only predictions user chose to track), raw counts. Data: source=best_trade only. | Done |
 | **Get Best / Track** | No run limit. Get Best loads preview only (no DB write). Only Track adds to Predictions; dashboard counts tracked only. | Done |
 | **Analytics: Best Trade + All** | No dashboards on Predictions page; all metrics in **Analytics** modal. Analytics shows (1) Best Trade–only (tracked) and (2) All predictions. | Done |
@@ -102,24 +102,25 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Card display** — React app: row of cards per ticker, per-row scroll, Result ✓/✗; see [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). Streamlit still uses table-in-expanders.
 - **Prediction tracking (Phase C)** — Resolve past-due at start and Refresh; ✓/✗ in table, Log, and cards; accuracy stats in Analytics modal.
 - **Accuracy stats** — Shown in Analytics modal (overall, by symbol, by horizon). Optional later: footer summary.
-- **Expiration duration dropdown** — Timeframe dropdown (1w–3mo); horizon in DB and table/cards.
-- **Default training window 1 year** — MIN_TRAINING_DAYS=252; app_logic and messaging updated.
+- **Expiration duration dropdown** — Timeframe dropdown (1d, 1w, 2w, 1mo); horizon in DB and table/cards. 2mo/3mo removed for now; may return later.
+- **Training window** — Min 1 year (MIN_TRAINING_DAYS=252); when more data is available we use up to 2 years (MAX_TRAINING_DAYS=504). Fetch uses period=2y; train slices to last 504 rows when applicable.
 - **Notification / messaging** — React: toast system (`notify()`); all success/error via toasts. See HANDOFF-UI.md § Notifications.
 - **Symbol validation** — Before Get prediction, validate symbol via quick yfinance check (`validate_symbol()` in ai_trader/symbols.py); invalid symbols return clear error (toast). Reuse for Best Trade watchlist when adding symbols.
 
-**Completed (Tabs + Best Trade):** React has two tabs **Predictions** | **Best Trade** (default = Predictions). Best Trade: Performance (tracked only) → Get Best → Suggestions by timeframe (5 rows × 3 cards, Track) → Watchlist. `source` (`best_trade` | `manual`) on tracked_predictions; Analytics modal: Best Trade–only + All. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit: legacy/debug; Best Trade tab is an optional follow-up.
+**Completed (Tabs + Best Trade):** React has two tabs **Predictions** | **Best Trade** (default = Predictions). Best Trade: Performance (tracked only) → Get Best → Suggestions by timeframe (4 rows: 1d, 1w, 2w, 1mo × 3 cards, Track) → Watchlist. `source` (`best_trade` | `manual`) on tracked_predictions; Analytics modal: Best Trade–only + All. See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit: legacy/debug; Best Trade tab is an optional follow-up.
 
 **Strike price (chunks 1–8 done)** — Implemented per [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md): schema, creation/backfill, display, cards, model suggested_strike, resolution strike-aware, Analytics Strike hit %. Remaining: see TODOs below.
 
 **Next work (priority)**  
 - **Phase D and D+ (self-improving):** Accuracy module + accuracy as model features; point-in-time accuracy; learn from each outcome (resolved rows as training data). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
+- **Hybrid model (Option A):** Combine per-ticker model with a **generalized model** trained only on our resolved predictions (correct/incorrect). At prediction time: weighted average of probabilities, e.g. `p_final = (1 − α) * p_ticker + α * p_generalized`. Start with Option A; when we have enough resolved predictions (e.g. 300+), move to **Option B** (meta-model: small model on p_ticker, p_generalized, and regime features → final probability). See [HANDOFF-ML.md](HANDOFF-ML.md).
 
 **TODOs (remaining work)**
 - **Strike chunk 9 (deferred):** Red/green bubble — current colors match expected behavior; not yet optimized for latest Updated semantics. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) § TODO (later).
 - **Options guidance:** High-level text (+ maybe suggested expiry); no options chain yet.
 - **UI layout cleanup:** Main page: 3 stacked sections — (1) Make a prediction, (2) Watchlist, (3) Footer. React already has this; Streamlit could be aligned.
 - **Non-blocking refresh with per-row progress:** Spinner or progress per row when refreshing many predictions.
-- **Model optimization:** Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)).
+- **Model optimization:** Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)). **Hybrid model:** Option A (weighted blend ticker + generalized) in plan; Option B (meta-model) when enough resolved predictions.
 - **Advanced tab (TODO):** Update Advanced modal to show relevant data based on recent data/semantic changes. Decide what is "relevant" (e.g. features at creation, snapshots, strike/confidence over time, resolution detail; align with Updated = today’s prediction and entry-relative strike).
 - **Analytics tab (TODO):** Update Analytics modal to show useful data based on recent data/semantic changes. Decide what is "useful" (e.g. accuracy by symbol/horizon, strike hit %, Best Trade vs All; consider time-based or breakdowns that help judge system quality).
 - **Performance widget (TODO):** Finish the Performance widget so there is a clear way to measure accuracy of the system over time (e.g. trend, rolling accuracy, or time-bucketed metrics).
@@ -137,6 +138,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Best Trade tab:** **Done.** See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Streamlit Best Trade tab is an optional follow-up.
 - **Strike price:** **Done (chunks 1–8).** Entry and predicted strike at creation; backfill; resolution strike-aware; Analytics Strike hit %. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) and [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md).
 - **Self-improving (Phase D/D+):** See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) for accuracy module, point-in-time accuracy, and using resolved rows as training data. Preemptive considerations (source filter, as_of_date, run_id) documented there.
+- **Hybrid model:** Ticker model (historical OHLCV) + generalized model (trained only on our resolved predictions). Option A = weighted average of probabilities; Option B = meta-model when we have enough resolved predictions. See [HANDOFF-ML.md](HANDOFF-ML.md).
 - **Train model with live news (later):** Single “good/bad press” style feature as extra input. Way later.
 - **News / sentiment (later):** Optional model input from text; no commitment to when or how.
 - **Options chain (later):** Real strikes/expiries from Yahoo or similar as follow-up to rule-based strike. See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
@@ -187,6 +189,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 | Date | Change |
 |------|--------|
+| 2025-02-18 | **Horizons, training window, hybrid model.** Removed 2mo/3mo from active horizons (backend: db.py HORIZON_OPTIONS, labels.py; API ALLOWED_HORIZONS; frontend DEFAULT_HORIZONS, predictionSortUtils). Legacy DB rows with 2mo/3mo still display. Training: use up to 2 years when available (MAX_TRAINING_DAYS=504, fetch period=2y, train slices to last 504 rows); min remains 252. **Hybrid model** added to plan: Option A = weighted blend of ticker model + generalized model (trained on resolved predictions); Option B = meta-model when enough resolved predictions. All docs updated (PLAN, HANDOFF-ML, HANDOFF-STRIKE, HANDOFF-SELF-IMPROVING, TABS-BEST-TRADE-PLAN, ARCHITECTURE, CODEBASE-MAINTENANCE, GLOSSARY). |
 | 2025-02-18 | **Architecture doc.** Added docs/ARCHITECTURE.md: big picture, layer diagram (Mermaid), request-flow examples, directory map, data stores, runtime. PLAN §4 now points to it; §6 doc guide + AGENTS.md + README + CODEBASE-MAINTENANCE updated so agents reference ARCHITECTURE for orientation. |
 | 2025-02-05 | Initial living plan created. Captured goal, features, open questions (tech stack, UI, options depth, time spans, options chain display). |
 | 2025-02-05 | **Decisions:** Streamlit for UI (with brief explanation). Options = high-level + maybe suggested expiry. App picks time frame for "best options to buy." UI = text-only for now; options chain later. **Watchlist** = in-app list of tracked predictions (add when user gets a prediction). **UI flow:** enter stock → put/call + confidence → add to watchlist; show stock graph + indicator if prediction was right. Phases and architecture updated. |

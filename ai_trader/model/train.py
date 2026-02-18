@@ -17,6 +17,8 @@ from ai_trader.model.labels import build_labels, TRADING_DAYS_1MO
 
 # Minimum trading days of history (1 year ~= 252)
 MIN_TRAINING_DAYS = 252
+# Maximum trading days to use when available (2 years ~= 504). Use min(available, MAX_TRAINING_DAYS).
+MAX_TRAINING_DAYS = 504
 
 # Lookback for features (must be <= MIN_TRAINING_DAYS - forward_days for enough rows)
 LOOKBACK_DAYS = 20
@@ -58,8 +60,9 @@ def train_model(
     """
     Train a per-symbol classifier for up/down (call/put).
 
-    Requires at least MIN_TRAINING_DAYS of history. Builds features and labels,
-    then fits a small RandomForest. Saves to .model_cache for reuse.
+    Requires at least MIN_TRAINING_DAYS of history. Uses up to MAX_TRAINING_DAYS
+    (2 years) when more data is available. Builds features and labels, then fits
+    a small RandomForest. Saves to .model_cache for reuse.
 
     Args:
         df: OHLCV DataFrame with DatetimeIndex (close, volume).
@@ -85,6 +88,9 @@ def train_model(
     df = df.copy()
     if "Close" in df.columns and "close" not in df.columns:
         df = df.rename(columns={"Close": "close", "Open": "open", "High": "high", "Low": "low", "Volume": "volume"})
+    # Use at most last 2 years of data when more is available
+    if len(df) > MAX_TRAINING_DAYS:
+        df = df.iloc[-MAX_TRAINING_DAYS:]
 
     X = build_features(
         df,

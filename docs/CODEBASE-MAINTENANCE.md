@@ -15,7 +15,7 @@
 | What | Where | Use instead of |
 |------|--------|----------------|
 | **API calls** | `frontend/src/api.ts` | All fetch to the backend goes through `apiJson()`. Add new endpoints as exported functions. Do not add raw `fetch()` elsewhere. |
-| **Horizon options (frontend)** | `frontend/src/api.ts`: `getHorizons()` + `DEFAULT_HORIZONS` | Prefer `getHorizons()` from the API. When the API fails or before load, use `DEFAULT_HORIZONS`. Do not duplicate the list of horizons (1d, 1w, 2w, 1mo, 2mo, 3mo) in other frontend files. |
+| **Horizon options (frontend)** | `frontend/src/api.ts`: `getHorizons()` + `DEFAULT_HORIZONS` | Prefer `getHorizons()` from the API. When the API fails or before load, use `DEFAULT_HORIZONS`. Do not duplicate the list of horizons (1d, 1w, 2w, 1mo) in other frontend files. |
 | **Horizon options (source of truth)** | `ai_trader/db.py`: `HORIZON_OPTIONS`, `HORIZON_DAYS` | Backend single source; API and Streamlit use these. Frontend mirrors via `getHorizons()`. See CENTRAL comment in db.py. |
 | **User-facing error message from catch** | `frontend/src/utils.ts`: `getErrorMessage(e, fallback)` | In every `catch` that shows a toast or inline error, use `getErrorMessage(e, "Fallback message")`. Do not write `e instanceof Error ? e.message : "..."` in multiple places. |
 | **User feedback (toast)** | `App.tsx`: `notify(type, text)` passed as `onNotify` | All success/error feedback goes through the toast system. Do not use `window.alert()`, inline error text, or one-off messaging. See HANDOFF-UI.md § Notifications. |

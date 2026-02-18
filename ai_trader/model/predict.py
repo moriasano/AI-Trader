@@ -68,7 +68,7 @@ def get_prediction(
 
     Args:
         symbol: Ticker symbol (e.g. AAPL).
-        horizon: Prediction horizon; supported: "1w", "2w", "1mo", "2mo", "3mo" (see labels.HORIZON_TO_FORWARD_DAYS).
+        horizon: Prediction horizon; supported: "1d", "1w", "2w", "1mo" (see labels.HORIZON_TO_FORWARD_DAYS).
         status_callback: Optional callback for status messages (e.g. "Loading data…").
 
     Returns:
@@ -87,7 +87,7 @@ def get_prediction(
     df = get_cached_prices(symbol)
     if df is None or len(df) < MIN_TRAINING_DAYS:
         report("Fetching more history…")
-        df = fetch_historic_prices(symbol, period="1y")
+        df = fetch_historic_prices(symbol, period="2y")
         if df is None or df.empty:
             return None
         cache_prices(symbol, df)
@@ -202,7 +202,7 @@ def get_prediction_as_of(
     df = get_cached_prices(symbol)
     if df is None or len(df) < MIN_TRAINING_DAYS:
         report("Fetching more history…")
-        df = fetch_historic_prices(symbol, period="1y")
+        df = fetch_historic_prices(symbol, period="2y")
         if df is None or df.empty:
             return None
         cache_prices(symbol, df)

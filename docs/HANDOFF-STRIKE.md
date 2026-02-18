@@ -12,7 +12,7 @@
 | **Backfill** | Backfill fills only the fields needed for display and future model use: **starting_price** (entry) and **suggested_strike** per prediction (point-in-time: only data on or before creation date). Snapshot backfill adds missing calendar days using **point-in-time** prediction for each day (data on or before that day). Show **"-"** when there is an error or missing data. **Critical:** No future data in backfill. |
 | **Card display** | **Strike on its own line** on cards. Because we update predicted price each day, show **Initial** and **Updated** on the **Predictions** page. Format: `Initial: $600 PUT 75%` and `Updated: $600 PUT 75%`. On the **Best Trade** tab, show **Initial** only (same format: e.g. `$600 PUT 75%`). |
 | **Strike source v1** | **Predicted price at expiry** (not ATM at creation). App logic derives strike from entry + direction + vol-based expected move; rounded to standard increments. Model still returns ATM for compatibility; caller (app_logic) uses `compute_predicted_strike()`. **Options chain** (e.g. yfinance) later; document as follow-up. |
-| **Expiry** | **Defer** storing/displaying a separate expiry field. Document. For now, the selectable **horizon** (1w, 2w, 1mo, 2mo, 3mo) is the de facto "expiry"; we can swap in real options expiry later. |
+| **Expiry** | **Defer** storing/displaying a separate expiry field. Document. For now, the selectable **horizon** (1d, 1w, 2w, 1mo) is the de facto "expiry"; we can swap in real options expiry later. |
 | **Model** | Model **suggests the strike** — for now that is the **price at expiry** (model output). |
 | **Resolution (✓/✗)** | **End only:** "Did it end at or better than the predicted price?" No peak in resolution logic for now. |
 | **Backtest / metrics** | Add **visual metrics** in v1 (e.g. strike hit % or similar in Analytics). |
@@ -73,7 +73,7 @@
 ## TODO (later)
 
 - **Red/green bubble (chunk 9):** Deferred. Current behaviour is kept; optional later: redefine so green = more confident we hit strike, red = less, once optimized for Updated semantics.
-- **Today's Update horizon mapping (Option B):** We map remaining trading days to the **nearest supported model horizon** (1d, 1w, 2w, 1mo, 2mo, 3mo) so we don't train/cache a model per integer day. Tie-break: prefer longer horizon (e.g. 3 days → 1w). **Improvement area:** add more horizons (e.g. 2d, 3d, 4d) or support true N-day model so direction/confidence match exact remaining days instead of rounding. See `remaining_trading_days_to_horizon()` in `labels.py`.
+- **Today's Update horizon mapping (Option B):** We map remaining trading days to the **nearest supported model horizon** (1d, 1w, 2w, 1mo) so we don't train/cache a model per integer day. Tie-break: prefer longer horizon (e.g. 3 days → 1w). **Improvement area:** add more horizons (e.g. 2d, 3d, 4d) or support true N-day model so direction/confidence match exact remaining days instead of rounding. See `remaining_trading_days_to_horizon()` in `labels.py`.
 
 ---
 

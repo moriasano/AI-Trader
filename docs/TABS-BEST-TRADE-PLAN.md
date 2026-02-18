@@ -8,13 +8,13 @@
 
 **Backend: done.** DB: `source` column, `add_tracked_prediction(source=)` default `manual`, `get_accuracy_stats(source=...)`; symbol_watchlist + list/add/remove; `get_best_predictions_preview(horizon)` (no DB write); POST `/api/best-prediction/preview`, POST `/api/best-prediction/track`, GET `/api/best-prediction/latest` (dashboard only). Performance dashboard counts only predictions the user explicitly tracked (source=best_trade). No 1 run/day limit: user can run Get Best as often as they like; nothing is added to Predictions until they click Track on a card.
 
-**Frontend: done.** Best Trade tab: Performance (tracked only) → **Today's Predictions** (5 rows: 1 week, 2 weeks, 1 month, 2 months, 3 months; 3 cards per row, progressive load; rank badges 1st/2nd/3rd in gold/silver/bronze; **Get Best** / **Refresh** button at bottom of pane) → Watchlist (narrow, ~2 cards width, centered). Each card has **Track** / **Tracked** button (fixed width); only on Track is the suggestion added. Grid + tracked state in sessionStorage (`bestTradeSuggestions`). Analytics modal: Best Trade–only block when present, then All.
+**Frontend: done.** Best Trade tab: Performance (tracked only) → **Today's Predictions** (4 rows: 1 day, 1 week, 2 weeks, 1 month; 3 cards per row, progressive load; rank badges 1st/2nd/3rd in gold/silver/bronze; **Get Best** / **Refresh** button at bottom of pane) → Watchlist (narrow, ~2 cards width, centered). Each card has **Track** / **Tracked** button (fixed width); only on Track is the suggestion added. Grid + tracked state in sessionStorage (`bestTradeSuggestions`). Analytics modal: Best Trade–only block when present, then All.
 
 ---
 
 ## Purpose
 
-Single reference for: (1) two-tab layout — **Predictions** (default) and **Best Trade**; (2) **symbol watchlist** (DB-backed list on the Best Trade tab); (3) **Get Best** — one button loads 3 suggestions per timeframe (1d, 1w, 2w, 1mo, 2mo, 3mo) without writing to the DB; (4) **Track** — user clicks Track on a card to add that suggestion to the Predictions tab (source=best_trade). Performance dashboard shows only tracked Best Trade predictions.
+Single reference for: (1) two-tab layout — **Predictions** (default) and **Best Trade**; (2) **symbol watchlist** (DB-backed list on the Best Trade tab); (3) **Get Best** — one button loads 3 suggestions per timeframe (1d, 1w, 2w, 1mo) without writing to the DB; (4) **Track** — user clicks Track on a card to add that suggestion to the Predictions tab (source=best_trade). Performance dashboard shows only tracked Best Trade predictions.
 
 ---
 
@@ -23,7 +23,7 @@ Single reference for: (1) two-tab layout — **Predictions** (default) and **Bes
 | Tab | Label | Default | Content |
 |-----|--------|---------|---------|
 | **Tab 1** | Predictions | Yes | Create Prediction (manual ticker + timeframe), full PredictionCards list, Footer (Expand/Collapse, View Archived, Analytics, Refresh, Backfill). No dashboards on page; metrics in Analytics modal (Best Trade–only + All). |
-| **Tab 2** | Best Trade | No | **Performance** → **Today's Predictions** (5 rows × 3 cards; Get Best/Refresh at bottom) → **Watchlist** (narrow, centered). Track on each card adds to Predictions. |
+| **Tab 2** | Best Trade | No | **Performance** → **Today's Predictions** (4 rows × 3 cards: 1d, 1w, 2w, 1mo; Get Best/Refresh at bottom) → **Watchlist** (narrow, centered). Track on each card adds to Predictions. |
 
 - **Shared data:** All predictions live in `tracked_predictions` with **source** (`best_trade` | `manual`). Only rows added via Track have source=best_trade. Best Trade tab grid comes from sessionStorage + preview API (not from DB).
 
@@ -36,7 +36,7 @@ Single reference for: (1) two-tab layout — **Predictions** (default) and **Bes
 Section order: **Performance** → **Today's Predictions** → **Watchlist**. Each section in a bubble-style box.
 
 - **Performance:** Dashboard (total tracked, % right, raw counts). Data: `get_accuracy_stats(source='best_trade')` and `count_best_trade_predictions()`. Only predictions the user chose to track from this page are counted.
-- **Today's Predictions:** Five rows (1 week, 2 weeks, 1 month, 2 months, 3 months). Each row: long label then 3 cards (1st / 2nd / 3rd choice). Rank badges: **gold** (1st), **silver** (2nd), **bronze** (3rd). Each card: title = ticker + strike + CALL/PUT; Entry line; Initial (confidence); **Track** / **Tracked** button (fixed width). No Updated bubble; no Advanced/Archive/Remove (use Predictions tab). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). **Get Best** / **Refresh** at bottom of pane; on Get Best: clear grid and tracked state; for each horizon call `POST /api/best-prediction/preview`; append rows; persist to sessionStorage.
+- **Today's Predictions:** Four rows (1 day, 1 week, 2 weeks, 1 month). Each row: long label then 3 cards (1st / 2nd / 3rd choice). Rank badges: **gold** (1st), **silver** (2nd), **bronze** (3rd). Each card: title = ticker + strike + CALL/PUT; Entry line; Initial (confidence); **Track** / **Tracked** button (fixed width). No Updated bubble; no Advanced/Archive/Remove (use Predictions tab). See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md). **Get Best** / **Refresh** at bottom of pane; on Get Best: clear grid and tracked state; for each horizon call `POST /api/best-prediction/preview`; append rows; persist to sessionStorage.
 - **Watchlist:** Narrow (~2 cards width), centered. TickerInput + Add; expandable table of symbols with remove. Hint when empty.
 
 ### Performance dashboard
@@ -46,15 +46,15 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 
 ### Get Best (preview, no DB write)
 
-- **Input:** None (single button). Horizons fixed: 1d, 1w, 2w, 1mo, 2mo, 3mo.
+- **Input:** None (single button). Horizons fixed: 1d, 1w, 2w, 1mo.
 - **Behavior:** For each horizon in order, frontend calls `POST /api/best-prediction/preview` with `{ horizon }`. Backend: run predictions for watchlist, sort by confidence, take top 3, **do not** call `add_tracked_prediction`. Return synthetic display rows (same shape as cards) plus `recommendation`, `horizon`, `confidence`, `features`, `feature_set_version` for the Track API. No 1 run/day check.
-- **API:** `POST /api/best-prediction/preview` body `{ "horizon": "1w" }` (or 1d, 2w, 1mo, 2mo, 3mo). Returns `{ "rows": [ ... ], "symbol_names": { ... } }`.
+- **API:** `POST /api/best-prediction/preview` body `{ "horizon": "1w" }` (or 1d, 2w, 1mo). Returns `{ "rows": [ ... ], "symbol_names": { ... } }`.
 
 ### Track (add one to Predictions)
 
 - **Trigger:** User clicks **Track** on a card.
 - **Behavior:** Frontend calls `POST /api/best-prediction/track` with body `{ symbol, recommendation, confidence, horizon, features?, feature_set_version? }`. Backend: `add_tracked_prediction(..., source='best_trade')`. Return new id and optional display row. Frontend marks card as tracked (disable button / show "Tracked"), persists tracked key to sessionStorage, refetches predictions list and dashboard.
-- **API:** `POST /api/best-prediction/track`. Validation: symbol, recommendation (call/put), confidence, horizon in allowed list (1d, 1w, 2w, 1mo, 2mo, 3mo).
+- **API:** `POST /api/best-prediction/track`. Validation: symbol, recommendation (call/put), confidence, horizon in allowed list (1d, 1w, 2w, 1mo).
 
 ### SessionStorage persistence
 
@@ -64,7 +64,7 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 
 ### Best Trade cards
 
-- **Layout:** 5 rows (one per timeframe), 3 cards per row. Card: rank badge 1st/2nd/3rd (gold/silver/bronze, fixed-size circle), symbol, horizon label, date range, meta block (Entry, Price Δ, Confidence — labels left, values right, edge-to-edge), Track / Tracked button (fixed min-width).
+- **Layout:** 4 rows (one per timeframe: 1d, 1w, 2w, 1mo), 3 cards per row. Card: rank badge 1st/2nd/3rd (gold/silver/bronze, fixed-size circle), symbol, horizon label, date range, meta block (Entry, Price Δ, Confidence — labels left, values right, edge-to-edge), Track / Tracked button (fixed min-width).
 - **Component:** `PredictionCard` with `showUpdated={false}`, `showActions={false}`, `rank`, `initialLabel="Prediction"`, `trackPayload`, `onTrack`, `tracked`.
 
 ---

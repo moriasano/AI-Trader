@@ -143,7 +143,7 @@ Single local SQLite file: **`ai_trader_local.db`** (next to project root, gitign
 | **prediction_snapshots** | Per-prediction, per-day: confidence (and strike) over time; used for charts and Updated bubble. |
 | **symbol_watchlist** | Best Trade tab: list of symbols for “Get Best”. |
 
-Horizons (1d, 1w, 2w, 1mo, 2mo, 3mo) are defined in `ai_trader/db.py` (HORIZON_OPTIONS, HORIZON_DAYS); frontend mirrors via `getHorizons()` from API. See [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md).
+Horizons (1d, 1w, 2w, 1mo) are defined in `ai_trader/db.py` (HORIZON_OPTIONS, HORIZON_DAYS); frontend mirrors via `getHorizons()` from API. 2mo/3mo removed for now; legacy rows may still have them. See [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md).
 
 ---
 

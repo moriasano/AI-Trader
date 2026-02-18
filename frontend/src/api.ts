@@ -4,14 +4,12 @@
  */
 const API = "/api"
 
-/** CENTRAL: Single source for horizon options. Prefer getHorizons() from API; use this when API is unavailable. See docs/CODEBASE-MAINTENANCE.md. */
+/** CENTRAL: Single source for horizon options. Prefer getHorizons() from API; use this when API is unavailable. See docs/CODEBASE-MAINTENANCE.md. 2mo/3mo removed for now. */
 export const DEFAULT_HORIZONS: { label: string; value: string }[] = [
   { label: "1 day", value: "1d" },
   { label: "1 week", value: "1w" },
   { label: "2 weeks", value: "2w" },
   { label: "1 month", value: "1mo" },
-  { label: "2 months", value: "2mo" },
-  { label: "3 months", value: "3mo" },
 ]
 
 function formatErrorDetail(detail: unknown): string {

@@ -305,12 +305,13 @@ def delete_watchlist_symbol(symbol: str):
 # Best Prediction (Best Trade tab: preview per horizon, track one, dashboard)
 # ---------------------------------------------------------------------------
 
-ALLOWED_HORIZONS = set(HORIZON_DAYS.keys())  # 1d, 1w, 2w, 1mo, 2mo, 3mo
+# Active horizons for new predictions (2mo/3mo removed; legacy rows may still have them in DB).
+ALLOWED_HORIZONS = {value for (_label, value) in HORIZON_OPTIONS}
 
 
 @app.post("/api/best-prediction/preview")
 def post_best_prediction_preview(body: BestPredictionRequest):
-    """Return top 3 suggestions for one horizon without writing to DB. Frontend calls once per horizon (1d, 1w, 2w, 1mo, 2mo, 3mo) for progressive load."""
+    """Return top 3 suggestions for one horizon without writing to DB. Frontend calls once per horizon (1d, 1w, 2w, 1mo) for progressive load."""
     result = get_best_predictions_preview(
         horizon=body.horizon or "1mo",
         top_n=3,

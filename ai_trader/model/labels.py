@@ -1,7 +1,7 @@
 """
 Label construction for the prediction model.
 Forward return with 1% threshold: up (call) vs down (put).
-Supports multiple horizons (1d, 1w, 2w, 1mo, 2mo, 3mo).
+Supports horizons: 1d, 1w, 2w, 1mo (2mo/3mo removed for now; may return later).
 """
 
 from typing import Optional
@@ -14,8 +14,6 @@ TRADING_DAYS_1D = 1
 TRADING_DAYS_1W = 5
 TRADING_DAYS_2W = 10
 TRADING_DAYS_1MO = 21
-TRADING_DAYS_2MO = 42
-TRADING_DAYS_3MO = 63
 
 # Horizon string -> forward_days (used by train/predict)
 HORIZON_TO_FORWARD_DAYS = {
@@ -23,8 +21,6 @@ HORIZON_TO_FORWARD_DAYS = {
     "1w": TRADING_DAYS_1W,
     "2w": TRADING_DAYS_2W,
     "1mo": TRADING_DAYS_1MO,
-    "2mo": TRADING_DAYS_2MO,
-    "3mo": TRADING_DAYS_3MO,
 }
 
 # Supported model horizons (trading days). Used to map "remaining trading days" to a cached model.
