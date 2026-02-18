@@ -74,14 +74,19 @@ export default function App() {
     else setExpandedGroups(new Set(groupKeys))
   }
 
-  const fetchPredictions = useCallback(async () => {
-    setLoading(true)
-    setLoadError(null)
+  /** @param options.showLoading - If false, refetch in background without showing full-screen loading (used after archive/remove/refresh/backfill/restore). */
+  const fetchPredictions = useCallback(async (options?: { showLoading?: boolean }) => {
+    const showLoading = options?.showLoading !== false
+    if (showLoading) {
+      setLoading(true)
+      setLoadError(null)
+    }
     try {
       const data = await getPredictions()
       const list = data?.rows
       setRows(Array.isArray(list) ? list : [])
       setSymbolNames(typeof data?.symbol_names === "object" ? data.symbol_names : {})
+      setLoadError(null)
     } catch (e) {
       const message = getErrorMessage(e, "Could not load predictions")
       setLoadError(message)
@@ -89,7 +94,7 @@ export default function App() {
       notify("error", message)
       console.error(e)
     } finally {
-      setLoading(false)
+      if (showLoading) setLoading(false)
     }
   }, [notify])
 
@@ -117,7 +122,7 @@ export default function App() {
     }
     return archivePrediction(id)
       .then(() => {
-        fetchPredictions()
+        fetchPredictions({ showLoading: false })
         notify("success", "Prediction archived.")
       })
       .catch((e) => notify("error", getErrorMessage(e, "Archive failed")))
@@ -127,7 +132,7 @@ export default function App() {
     if (!window.confirm("Remove this prediction and its snapshots? This cannot be undone.")) return
     return deletePrediction(id)
       .then(() => {
-        fetchPredictions()
+        fetchPredictions({ showLoading: false })
         notify("success", "Prediction removed.")
       })
       .catch((e) => notify("error", getErrorMessage(e, "Remove failed")))
@@ -146,7 +151,7 @@ export default function App() {
     setRefreshing(true)
     refresh()
       .then((r) => {
-        fetchPredictions()
+        fetchPredictions({ showLoading: false })
         notify("success", "Data refreshed.")
         const n = r.unresolvable ?? 0
         if (n > 0) {
@@ -161,7 +166,7 @@ export default function App() {
     setBackfilling(true)
     backfill()
       .then((r) => {
-        fetchPredictions()
+        fetchPredictions({ showLoading: false })
         const strikePart = r.strike_updated > 0 ? `${r.strike_updated} strike(s), ` : ""
         const snapPart = `${r.backfilled} snapshot(s)`
         const errCount = (r.strike_errors?.length ?? 0) + (r.errors?.length ?? 0)
@@ -254,7 +259,7 @@ export default function App() {
             )}
           </div>
 
-          <CreatePrediction onCreated={fetchPredictions} onNotify={notify} />
+          <CreatePrediction onCreated={() => fetchPredictions({ showLoading: false })} onNotify={notify} />
 
           <Footer
             onViewArchived={() => setShowLog(true)}
@@ -269,7 +274,7 @@ export default function App() {
 
       {activeTab === "best_trade" && (
         <BestTradeTab
-          onRefetchPredictions={fetchPredictions}
+          onRefetchPredictions={() => fetchPredictions({ showLoading: false })}
           onNotify={notify}
           onAdvanced={handleAdvanced}
           onArchive={handleArchive}
@@ -290,7 +295,7 @@ export default function App() {
         <ModalLog
           onClose={() => setShowLog(false)}
           onRestored={() => {
-            fetchPredictions()
+            fetchPredictions({ showLoading: false })
             notify("success", "Prediction restored.")
           }}
           onNotify={notify}

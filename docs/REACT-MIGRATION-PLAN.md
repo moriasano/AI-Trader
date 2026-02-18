@@ -135,11 +135,11 @@ If running `uvicorn` from npm is awkward (e.g. Windows), alternatives: a small P
 
 ### 3.6 Implemented details (current)
 
-- **Refresh:** Calls `POST /api/refresh` (re-fetch data + resolve past-due), then `GET /api/predictions`; React state updates and cards re-render in place (no page reload).
+- **Refresh:** Calls `POST /api/refresh` (re-fetch data + resolve past-due), then `GET /api/predictions` in the background; list stays visible and updates when done (no full-screen loading, no page reload).
 - **Card actions:** Icon-only buttons (📊 📦 🗑️) with `data-tooltip` (CSS tooltips); compact padding. Card status circle top-right: pending −, correct ✓, wrong ✗.
 - **Advanced modal:** Tab order Price → Confidence → OHLC → Features (default Price). Price tab: prediction-period chart then last 120 days. Confidence: daily avg. OHLC: prediction period. Features by date: Version dropdown (1, 2, 3…) at bottom; date as table title; at prediction + per refresh day. Modal header: title + source badge + × close. Brief description under each tab.
 
-- **Live updates:** All actions (Create Prediction, Archive, Remove, Refresh, Backfill, Restore) refetch predictions and update state only—no full page refresh.
+- **Live updates:** All actions (Create Prediction, Archive, Remove, Refresh, Backfill, Restore) refetch predictions in the background (no full-screen loading); list stays visible and updates when refetch completes—no full page refresh.
 - **Notifications (toast) — messaging standard:** All errors and non-empty feedback use the toast system (top-right, 3s auto-dismiss): yellow for success, red for error. No inline error text or `window.alert` for feedback. See HANDOFF-UI.md § Notifications. New features must use `notify()` for success/error.
 - **Create Prediction section:** Single-row widget (label "Manual Prediction" left, ticker + timeframe + Predict right), outlined with border and padding (`.create-section` in App.css), extra margin above from cards.
 - **Row label / expand:** Full company name (SYMBOL) from API; per-row ▶/▼; Expand all / Collapse all in footer. Row scrollbar on hover. Buttons: `data-tooltip`.
