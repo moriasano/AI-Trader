@@ -180,9 +180,6 @@ export function PredictionCard({
           displayDays={displayDays}
         />
       )}
-      {!isBestTradeCard && showDateRange && row.date_range_short && (
-        <CardDateRange dateRangeShort={row.date_range_short} />
-      )}
       {isBestTradeCard && (
         <>
           <CardTitleHeader
@@ -214,6 +211,9 @@ export function PredictionCard({
             horizonLabel={row.horizon_label}
             showHorizon={showHorizon}
           />
+          {showDateRange && row.date_range_short && (
+            <CardDateRange dateRangeShort={row.date_range_short} />
+          )}
           <CardMetaBlock
             lines={[
               { label: "Entry", value: entryDisplay },

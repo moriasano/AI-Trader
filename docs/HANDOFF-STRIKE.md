@@ -22,7 +22,7 @@
 | **Strike format** | **Standard increments** (e.g. $0.50 or $1 by symbol/price tier) for storage and display. |
 | **Starting price + strike** | **Entry** = price at creation (last close on or before created_at). **Strike** = predicted price at end of horizon (where we think price will be). Both stored and displayed; strike derived from entry + direction + expected move (vol-based). |
 | **Confidence meaning** | **Single confidence = probability we hit the suggested strike** (Option B). So "Call @ $150, 75%" means 75% chance close ≥ $150. One score; direction + strike + confidence tell one story. Model (or later phase) should be trained/derived to predict "hit strike" (or we derive from current model and document). |
-| **Updated prediction (Today's Update)** | **Strike** = today's close + remaining trading days; direction/confidence from nearest supported horizon (Option B). 0 trading days left = skip update. Implemented via `compute_predicted_strike(today_close, …, forward_days=remaining)` in `table.py` (`trading_days_remaining`, `remaining_trading_days_to_horizon`). All "days" = trading days; UI shows "X trading days left" / "1 trading day left". |
+| **Updated prediction (Today's Update)** | **Strike** = today's close + remaining trading days; direction/confidence from nearest supported horizon (Option B). 0 trading days left = skip update. Implemented via `compute_predicted_strike(today_close, …, forward_days=remaining)` in `table.py` (`trading_days_remaining`, `remaining_trading_days_to_horizon`). All "days" = trading days; UI shows "X days left" / "1 day left". |
 | **Days** | All "days" in this feature are **trading days** (business days). |
 | **Red/green bubble (Updated)** | Current logic: green = more confident in *original* direction, red = less or flipped. Colors match expected behavior; not yet optimized for latest semantics (Updated = today’s prediction, strike relative to entry). Deferred; see Chunk 9. |
 
@@ -83,7 +83,7 @@
 |------|--------|
 | DB | `ai_trader/db.py` — migrations for suggested_strike, period_high, period_low, **starting_price**, **start_close**, **end_close** (tracked_predictions), **suggested_strike** (prediction_snapshots). resolve_prediction(..., start_close, end_close). |
 | App logic | `ai_trader/app_logic.py` — **compute_starting_price()** (entry), **compute_predicted_strike()** (predicted price at expiry). **create_prediction / track_best_trade_prediction / get_best_predictions_preview** use both. **backfill_strike_for_predictions** point-in-time backfill. **resolve_past_due_predictions** passes start_close, end_close to resolve_prediction (done). |
-| Dates | `ai_trader/dates.py` — **trading_days_remaining(today_str, end_date_str)** for "X trading days left" and Today's Update remaining horizon. |
+| Dates | `ai_trader/dates.py` — **trading_days_remaining(today_str, end_date_str)** for days-left display and Today's Update remaining horizon. |
 | Display rows | `ai_trader/ui/table.py` — **strike_display**, Initial/Updated format $X PUT/CALL N%; **Days remaining** = trading days; Today's Update uses today's close + **remaining_trading_days_to_horizon()** (labels.py); **add_prediction_snapshot(..., suggested_strike=...)** when building rows (done). |
 | API | `api/main.py` — display row shape includes strike_display; GET prediction/:id returns start_close, end_close (done). |
 | React cards | `frontend/src/PredictionCard.tsx` — Predictions: Entry line, Initial/Updated. Best Trade: title = ticker + strike + CALL/PUT, Entry line, Accuracy bubble (% only) (done). |

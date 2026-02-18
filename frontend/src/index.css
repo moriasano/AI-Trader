@@ -396,7 +396,8 @@ input, select {
   font-family: var(--font-family-card);
   font-size: var(--font-size-md);
   color: var(--color-muted);
-  margin-top: 0.1rem;
+  margin-top: -0.1rem;
+  margin-bottom: var(--space-sm);
 }
 .prediction-card .card-symbol-horizon {
   margin-bottom: 0.15rem;
@@ -428,12 +429,12 @@ input, select {
   margin-left: 0.35em;
 }
 
-/* Card title: "AAPL $261 PUT 1wk" — only timeframe small grey */
+/* Card title: "AAPL $261 PUT 1wk" — only timeframe small grey; date sits just below (tight) */
 .prediction-card .card-title-header {
   display: flex;
   align-items: baseline;
   gap: 0.35em;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0;
 }
 .prediction-card .card-title-main {
   font-family: var(--font-family-card);

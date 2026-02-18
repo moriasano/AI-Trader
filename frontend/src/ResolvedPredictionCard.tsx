@@ -184,9 +184,6 @@ export function ResolvedPredictionCard({
       {showDaysLeft && (
         <CardDaysLeft resolved={true} displayDays={displayDays} />
       )}
-      {showDateRange && row.date_range_short && (
-        <CardDateRange dateRangeShort={row.date_range_short} />
-      )}
       <CardTitleHeader
         symbol={row.symbol}
         strikeDisplay={headerStrike}
@@ -194,6 +191,9 @@ export function ResolvedPredictionCard({
         horizonLabel={row.horizon_label}
         showHorizon={showHorizon}
       />
+      {showDateRange && row.date_range_short && (
+        <CardDateRange dateRangeShort={row.date_range_short} />
+      )}
 
       <div className="card-results">
         <div className="card-results-label">Results</div>
