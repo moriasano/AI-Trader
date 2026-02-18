@@ -134,7 +134,7 @@ export function PredictionCard({
       : "—"
   const priceDelta =
     initialParsed && updatedParsed
-      ? updatedParsed.strike - initialParsed.strike
+      ? Math.round(updatedParsed.strike) - Math.round(initialParsed.strike)
       : null
   const confidenceDelta =
     initialParsed && updatedParsed
