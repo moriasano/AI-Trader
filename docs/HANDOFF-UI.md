@@ -79,7 +79,7 @@ All typography, color, and spacing use **CSS custom properties** in `frontend/sr
 
 When doing UI or backend work:
 
-- **Keep APIs good and encapsulated.** Business logic and data access live in `ai_trader` (app_logic, db, model, ui); `app.py` (Streamlit) and `api/main.py` (FastAPI) are thin wiring layers. Core operations are callable from both UIs with no UI-specific logic in ai_trader.
+- **Keep APIs good and encapsulated.** Business logic and data access live in `ai_trader` (app_logic, db, model, ui); `app.py` (Streamlit) and `api/main.py` (FastAPI) are thin wiring layers. Core operations are callable from both UIs with no UI-specific logic in ai_trader. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full picture.
 - **Avoid UI-specific logic in core modules.** Formatting for display (e.g. bubble_style, build_prediction_display_rows) can stay in ui/; core operations (create_prediction, list_tracked_predictions, resolve_past_due_predictions) should be callable from an API with no Streamlit dependency.
 
 ---

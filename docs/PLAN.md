@@ -80,14 +80,9 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 
 ## 4. High-level architecture
 
-```
-[Data layer]        ← Yahoo Finance (yfinance) → local cache/DB (price_cache)
-[ML / prediction]   ← Features from history → model(s) → put/call + confidence; strike = predicted price at expiry (entry + direction + vol)
-[Tracking]         ← tracked_predictions (watchlist; source=best_trade|manual) + prediction_snapshots (confidence/strike over time)
-[UI]               ← React (frontend/) + API (api/main.py) primary; two tabs (Predictions | Best Trade). Streamlit (app.py) legacy/debug.
-```
+**See [ARCHITECTURE.md](ARCHITECTURE.md)** for the big picture: layer diagram, request flows, directory map, data stores, and runtime. That doc is the single place for architecture; agents and contributors should use it for orientation.
 
-- All components run **locally**. No auth for v1. Primary run path: `npm run dev` (API + React).
+- All components run **locally**. No auth for v1. Primary run: `npm run dev` (API + React).
 - **Strike:** Entry = price at creation; stored strike = predicted price at expiry (vol-based). **Updated** = today’s prediction; display strike is entry-relative (CALL above, PUT below). See [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 
 ---
@@ -163,6 +158,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | When you need… | Use |
 |----------------|-----|
 | Scope, roadmap, next work | **PLAN.md** (this file) |
+| Big picture, layers, request flow, directory map | **ARCHITECTURE.md** |
 | UI layout, modals, tokens, key files | **HANDOFF-UI.md** |
 | Card layout (Predictions / Best Trade) | **HANDOFF-CARD-DISPLAY.md** |
 | Strike price, backfill, Updated semantics | **HANDOFF-STRIKE.md** |
@@ -191,6 +187,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 | Date | Change |
 |------|--------|
+| 2025-02-18 | **Architecture doc.** Added docs/ARCHITECTURE.md: big picture, layer diagram (Mermaid), request-flow examples, directory map, data stores, runtime. PLAN §4 now points to it; §6 doc guide + AGENTS.md + README + CODEBASE-MAINTENANCE updated so agents reference ARCHITECTURE for orientation. |
 | 2025-02-05 | Initial living plan created. Captured goal, features, open questions (tech stack, UI, options depth, time spans, options chain display). |
 | 2025-02-05 | **Decisions:** Streamlit for UI (with brief explanation). Options = high-level + maybe suggested expiry. App picks time frame for "best options to buy." UI = text-only for now; options chain later. **Watchlist** = in-app list of tracked predictions (add when user gets a prediction). **UI flow:** enter stock → put/call + confidence → add to watchlist; show stock graph + indicator if prediction was right. Phases and architecture updated. |
 | 2025-02-05 | **Documentation:** Added §6 — every component/feature must be well documented (docstrings, README/docs, feature docs, PLAN updates). Helps future agents and human understanding. §8: handoff note for dev agents (start Phase 1, document as you go). |

@@ -7,6 +7,7 @@ A **local** research tool that suggests options-oriented direction (put/call) an
 The app has **two tabs**: **Predictions** (sort by Ticker/Days left/Timeframe/Confidence, filters by Result/Source/Direction, manual add below cards, ticker autocomplete, prediction cards with Entry, Initial/Updated, Advanced/Archive/Remove, Refresh, View Archived, Analytics) and **Best Trade** (watchlist, Get Best → 3 per timeframe, Track, performance dashboard). **Strike price** is in place (entry, predicted strike, strike-aware resolution). **Next focus:** Phase D and D+ (accuracy as model input so the system self-improves). See [docs/PLAN.md](docs/PLAN.md) and [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md).
 
 - **Scope, roadmap, doc guide:** [docs/PLAN.md](docs/PLAN.md) — §6 lists which doc to use when
+- **Architecture (big picture):** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — layers, request flow, directory map
 - **Agent onboarding:** [docs/AGENTS.md](docs/AGENTS.md) — first stop for AI agents
 - **Glossary:** [docs/GLOSSARY.md](docs/GLOSSARY.md) — put, call, strike, confidence, etc.
 - **Tabs + Best Trade:** [docs/TABS-BEST-TRADE-PLAN.md](docs/TABS-BEST-TRADE-PLAN.md) — Predictions | Best Trade, watchlist, top 3
@@ -17,7 +18,7 @@ The app has **two tabs**: **Predictions** (sort by Ticker/Days left/Timeframe/Co
 - **Strike price:** [docs/HANDOFF-STRIKE.md](docs/HANDOFF-STRIKE.md) — strike decisions, display, backfill, model (confidence = P(hit strike))
 - **Self-improving:** [docs/HANDOFF-SELF-IMPROVING.md](docs/HANDOFF-SELF-IMPROVING.md) — archive/log, resolve, accuracy-as-feature. **Next:** Phase D (accuracy as model input) and Phase D+ (point-in-time, learn from each outcome).
 
-**For agents:** Before changing UI, model, or self-improving behavior, open the matching handoff and docs/PLAN.md for current scope and remaining work. For full onboarding, see [docs/AGENTS.md](docs/AGENTS.md). For centralized patterns and styling, see CODEBASE-MAINTENANCE.md and STYLE-GUIDE.md.
+**For agents:** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the big picture, then [docs/AGENTS.md](docs/AGENTS.md) for onboarding. Before changing UI, model, or self-improving behavior, open the matching handoff and docs/PLAN.md for scope and remaining work. For centralized patterns and styling, see CODEBASE-MAINTENANCE.md and STYLE-GUIDE.md.
 
 ---
 
@@ -78,7 +79,7 @@ The app has **two tabs**: **Predictions** (sort by Ticker/Days left/Timeframe/Co
 | `ai_trader/ui/` | Display helpers: formatting (date range, bubble CSS), build_prediction_display_rows for table |
 | `ai_trader/symbols.py` | Ticker autocomplete (suggestions after 1 character in Create Prediction) |
 | `scripts/` | backup_and_clear_db.py, test_self_improving_backend.py, run_api.py. See [scripts/README.md](scripts/README.md). |
-| `docs/` | PLAN.md (§6 doc guide), AGENTS.md, GLOSSARY.md, HANDOFF-*.md, TABS-BEST-TRADE-PLAN.md, CODEBASE-MAINTENANCE.md, STYLE-GUIDE.md, REACT-MIGRATION-PLAN.md, PHASE-C-PLAN.md (reference) |
+| `docs/` | PLAN.md (§6 doc guide), ARCHITECTURE.md (big picture), AGENTS.md, GLOSSARY.md, HANDOFF-*.md, TABS-BEST-TRADE-PLAN.md, CODEBASE-MAINTENANCE.md, STYLE-GUIDE.md, REACT-MIGRATION-PLAN.md, PHASE-C-PLAN.md (reference) |
 | `tests/` | Unit tests (data, DB, model). See [tests/README.md](tests/README.md). |
 
 **Local DB:** `ai_trader_local.db` is created next to the project when you first fetch data. It’s **gitignored** so you can keep it locally without committing.

@@ -7,6 +7,7 @@
 ## 1. Start here
 
 - **Source of truth:** [docs/PLAN.md](PLAN.md) — scope, roadmap, phases, and **doc guide** (§6) that says which doc to open for each area.
+- **Big picture:** [ARCHITECTURE.md](ARCHITECTURE.md) — layers, request flow, directory map, data stores. Use it to see how the system fits together before diving into a HANDOFF.
 - **Before editing:** Open the HANDOFF that matches your change:
   - UI, layout, modals, cards → [HANDOFF-UI.md](HANDOFF-UI.md)
   - Strike price, display, backfill, resolution → [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md)
@@ -32,6 +33,8 @@
 ---
 
 ## 3. Key entry points
+
+For the full map (including data stores and request flow), see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Path | Role |
 |------|------|
@@ -70,4 +73,4 @@
 
 ## 7. Updating these docs
 
-When you add a new centralized pattern, key file, or endpoint convention, update this doc and [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) so the next agent can find it.
+When you add a new centralized pattern, key file, or endpoint convention, update this doc and [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) so the next agent can find it. When you add a new major component or layer, update [ARCHITECTURE.md](ARCHITECTURE.md) so the big picture stays accurate.

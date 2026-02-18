@@ -53,6 +53,7 @@ When you add a new centralized helper or constant, add a short **CENTRAL:** comm
 
 ## Related docs
 
+- **Big picture (layers, request flow, directory map):** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Agent onboarding:** [AGENTS.md](AGENTS.md)
 - **Glossary (put, call, strike, etc.):** [GLOSSARY.md](GLOSSARY.md)
 - **UI and layout:** [HANDOFF-UI.md](HANDOFF-UI.md)
