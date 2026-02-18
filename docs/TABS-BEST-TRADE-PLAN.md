@@ -85,6 +85,7 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 
 ## Future
 
+- **Best Trade full log (planned):** Record every suggestion (12 per run, one per symbol+horizon+day), full log in a modal with “exclude from training,” Performance widget from log (“all suggestions”), and Phase D+ training from log + tracked_predictions. Full spec: [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md).
 - **Ranking by expected value:** Right now "best" = top 3 by confidence. A useful improvement is to rank by **expected value** (e.g. confidence × |price delta|) so we surface trades that combine probability with meaningful profit potential. Price delta is already on Best Trade cards; scoring/ranking by it is future work. See PLAN.md §5 and HANDOFF-ML.md.
 
 ---

@@ -1,0 +1,83 @@
+# AI Trader — TODO index
+
+**Purpose:** Single place for big-ticket feature TODOs (from docs) and code-level pointers. For full context open the linked docs. See [PLAN.md](PLAN.md) §5 for next-work priority.
+
+---
+
+## Conflicts and consolidation
+
+**No conflicts.** All TODOs are compatible. A few notes:
+
+- **Performance widget vs Best Trade full log:** The full log changes *what data* Best Trade Performance uses (log = “all suggestions”). The “Performance widget” TODO is about *how* we show it (trend, rolling, time-bucketed). Do full log first (data + label), then add trend/rolling as a separate enhancement.
+- **Phase D+ vs Best Trade full log:** Complementary. Phase D+ = “learn from resolved rows”; full log = add a second source (best_trade_log) and dedupe. Implement Phase D+ to consume tracked_predictions first; full log then adds log + dedupe.
+
+**Collapsed below:** Duplicate/similar items are single entries with “Implement in” or “(Option A → B)” where applicable, so the same work isn’t listed twice.
+
+---
+
+## Big-ticket feature TODOs (by category)
+
+### Self-improving / ML
+
+| Item | Where | Doc ref |
+|------|--------|---------|
+| **Phase D then D+** | D: accuracy module (get_accuracy_* + wire into model). D+: point-in-time accuracy; learn from each outcome (resolved rows as training data). | [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) |
+| **Best Trade full log** | Record every suggestion (one per symbol+horizon+day), log modal, Performance from log, shared resolution helper, Phase D+ from log + dedupe | [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md), [PLAN.md](PLAN.md) §5 |
+| **Hybrid model (Option A → B)** | Option A: weighted blend ticker + generalized (trained on resolved predictions). Option B: meta-model when enough resolved (e.g. 300+). | [HANDOFF-ML.md](HANDOFF-ML.md), [PLAN.md](PLAN.md) §5 |
+
+### Best Trade / Predictions UX
+
+| Item | Where | Doc ref |
+|------|--------|---------|
+| **Best Trade ranking by expected value** | Rank by confidence × \|price delta\|; price delta already on cards | [PLAN.md](PLAN.md) §5, [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md) Future |
+| **Duplicate / similar prediction protection** | Before add (Manual or Track): check same symbol+horizon or overlapping end_date; warn or block. **Implement in:** `app_logic.py` — create_prediction, track_best_trade_prediction. | [PLAN.md](PLAN.md) §5 |
+| **Performance widget** | Finish so we can measure accuracy over time (trend, rolling, time-bucketed). Best Trade full log will change data source + label first. | [PLAN.md](PLAN.md) §5 |
+
+### Modals / Analytics / Advanced
+
+| Item | Where | Doc ref |
+|------|--------|---------|
+| **Advanced tab (modal)** | Update to show relevant data (features at creation, snapshots, strike/confidence over time, resolution); align with Updated semantics | [PLAN.md](PLAN.md) §5 |
+| **Analytics tab (modal)** | Update to show useful data (accuracy by symbol/horizon, strike hit %, Best Trade vs All; time-based breakdowns) | [PLAN.md](PLAN.md) §5 |
+
+### Strike / display (deferred or later)
+
+| Item | Where | Doc ref |
+|------|--------|---------|
+| **Strike chunk 9 — Red/green bubble** | Deferred; optional: green = more confident we hit strike, red = less (optimize for Updated semantics) | [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) TODO (later) |
+| **Today's Update horizon mapping** | More horizons (2d, 3d, 4d) or true N-day model so direction/confidence match exact remaining days. **Implement in:** `ai_trader/model/labels.py` (remaining_trading_days_to_horizon). | [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) TODO (later) |
+
+### Data / export / charts
+
+| Item | Where | Doc ref |
+|------|--------|---------|
+| **Export watchlist** | Export predictions table to CSV or copy to clipboard | [PLAN.md](PLAN.md) §5 |
+| **View modal: date range on chart** | Draw prediction date range (created_at → end_date) on price chart | [PLAN.md](PLAN.md) §5 |
+
+### Options / product
+
+| Item | Where | Doc ref |
+|------|--------|---------|
+| **Options (guidance → chain)** | (1) High-level text + maybe suggested expiry; no options chain yet. (2) Later: real strikes/expiries from Yahoo or similar. | [PLAN.md](PLAN.md) §2, §5; [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) |
+
+### Infra / UX polish
+
+| Item | Where | Doc ref |
+|------|--------|---------|
+| **UI layout cleanup** | 3 stacked sections (Make prediction, Watchlist, Footer); React has this; Streamlit align | [PLAN.md](PLAN.md) §5 |
+| **Non-blocking refresh with per-row progress** | Spinner or progress per row when refreshing many predictions | [PLAN.md](PLAN.md) §5 |
+
+---
+
+## Code-level pointers
+
+The following are the only in-code TODOs; they match the big-ticket items above (so one source of truth).
+
+| Location | Big-ticket item |
+|----------|------------------|
+| `ai_trader/app_logic.py` — create_prediction, track_best_trade_prediction | **Duplicate / similar prediction protection** |
+| `ai_trader/model/labels.py` — remaining_trading_days_to_horizon | **Today's Update horizon mapping** |
+
+---
+
+*Last updated from docs and code scan. For implementation order see [PLAN.md](PLAN.md) §5 and the proposal [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md).*

@@ -129,6 +129,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **View modal: date range on chart (TODO):** Draw prediction date range (created_at → end_date) on the price chart.
 - **Best Trade ranking (TODO):** Use price delta alongside confidence so "best" can mean more than "most likely to happen" — surface trades that combine high probability with meaningful profit potential (expected value: e.g. confidence × |price delta|). Price delta is already shown on Best Trade cards; ranking or scoring by it is future work.
 - **Duplicate / similar prediction protection (TODO):** Before adding a prediction (Manual or Best Trade Track), check for an existing active prediction that is too similar (e.g. same symbol + same horizon, or same symbol + overlapping end_date). Optionally warn or block to avoid duplicate/ near-duplicate entries. See add_tracked_prediction call sites in app_logic (create_prediction, track_best_trade_prediction).
+- **Best Trade full log (TODO):** Record every Best Trade suggestion (12 per run, one per symbol+horizon+day), full log modal with “exclude from training,” Performance from log (“all suggestions”), shared resolution helper, Phase D+ training from log + tracked_predictions with dedupe. See [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md).
 - **Predictions filters:** **Done.** Result (All / Pending / Resolved / Correct / Wrong), Source (All / Manual / Best Trade), Direction (All / CALL / PUT). Optional date range filter can be added later.
 
 ---
@@ -166,10 +167,12 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | Strike price, backfill, Updated semantics | **HANDOFF-STRIKE.md** |
 | Archive, resolve, Phase D/D+ | **HANDOFF-SELF-IMPROVING.md** |
 | Tabs, watchlist, Get Best, Track | **TABS-BEST-TRADE-PLAN.md** |
+| Best Trade full log (proposal) | **PROPOSAL-BEST-TRADE-FULL-LOG.md** — record every suggestion, log modal, split metrics, Phase D+ training from log + dedupe. |
 | Model, features, labels | **HANDOFF-ML.md** |
 | API surface, React structure | **REACT-MIGRATION-PLAN.md** (reference; migration complete) |
 | Resolution logic (how Phase C works) | **PHASE-C-PLAN.md** (reference; Phase C done) |
 | Bugs we've fixed (root cause, context) | **BUGS-FIXED.md** |
+| Big-ticket and code TODOs (by category) | **TODO-INDEX.md** |
 | Agent onboarding (first stop for AI) | **AGENTS.md** |
 | Centralized patterns, toast, API | **CODEBASE-MAINTENANCE.md** |
 | Design tokens, CSS | **STYLE-GUIDE.md** |

@@ -7,7 +7,7 @@
 ## Checkpoint
 
 **Date:** 2025-02-11  
-**Next work:** **Phase D** (accuracy module + accuracy as model features) and **Phase D+** (point-in-time accuracy; learn from each outcome — resolved rows as training data). These are the designated next work items. See **Remaining work** below.
+**Next work:** **Phase D** (accuracy module + accuracy as model features) and **Phase D+** (point-in-time accuracy; learn from each outcome — resolved rows as training data). **Best Trade full log** ([PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md)) will add a second source of resolved rows (best_trade_log); Phase D+ training will merge both tables with dedupe. See **Remaining work** below.
 
 **Current state:** React is primary UI; Streamlit legacy/debug. Phases A + B + C **done:** features at creation/refresh, Archive/Log, resolve past-due (strike-aware), ✓/✗ in table and Log, Analytics (Best Trade–only + All). **Strike:** Entry and predicted strike at creation; Updated = today’s prediction, strike relative to entry. **Next:** Phase D and D+ — accuracy module and accuracy as model features; point-in-time accuracy; learn from each outcome (resolved rows as training data). Resolved outcomes are not yet wired into training or prediction. See [PLAN.md](PLAN.md) §5 and Remaining work below.
 

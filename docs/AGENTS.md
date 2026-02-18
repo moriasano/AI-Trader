@@ -14,9 +14,11 @@
   - Model, features, prediction → [HANDOFF-ML.md](HANDOFF-ML.md)
   - Archive, resolve, accuracy-as-feature → [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md)
   - Tabs, Best Trade, watchlist → [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md)
+  - Best Trade full log (proposal) → [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md)
   - Card layout (Predictions / Best Trade) → [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md)
 - **Centralized patterns:** [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) — API, horizons, error handling, toast, design tokens. **Search the repo for `CENTRAL:`** to find single-source entry points.
 - **Bugs fixed (root cause + context):** [BUGS-FIXED.md](BUGS-FIXED.md) — log of non-trivial bugs and how they were fixed (for similar issues later).
+- **TODOs (big-ticket + code):** [TODO-INDEX.md](TODO-INDEX.md) — feature TODOs by category and code TODOs by importance.
 
 ---
 
