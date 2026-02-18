@@ -6,10 +6,10 @@
 
 ## Checkpoint
 
-**Date:** 2025-02-11  
-**Next work:** **Phase D** (accuracy module + accuracy as model features) and **Phase D+** (point-in-time accuracy; learn from each outcome — resolved rows as training data). **Best Trade full log** ([PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md)) will add a second source of resolved rows (best_trade_log); Phase D+ training will merge both tables with dedupe. See **Remaining work** below.
+**Date:** 2025-02-18  
+**Next work:** **Best Trade full log** ([PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md)) — record every suggestion, log modal, Phase D+ training from log + dedupe. See **Remaining work** below.
 
-**Current state:** React is primary UI; Streamlit legacy/debug. Phases A + B + C **done:** features at creation/refresh, Archive/Log, resolve past-due (strike-aware), ✓/✗ in table and Log, Analytics (Best Trade–only + All). **Strike:** Entry and predicted strike at creation; Updated = today’s prediction, strike relative to entry. **Next:** Phase D and D+ — accuracy module and accuracy as model features; point-in-time accuracy; learn from each outcome (resolved rows as training data). Resolved outcomes are not yet wired into training or prediction. See [PLAN.md](PLAN.md) §5 and Remaining work below.
+**Current state:** React is primary UI; Streamlit legacy/debug. Phases A + B + C **done:** features at creation/refresh, Archive/Log, resolve past-due (strike-aware), ✓/✗ in table and Log, Analytics (Best Trade–only + All). **Strike:** Entry and predicted strike at creation; Updated = today’s prediction, strike relative to entry. **Phase D and D+ done:** accuracy as model features, point-in-time, resolved rows as training data. See Remaining work and Decisions below.
 
 **Quick commands:**
 ```bash
@@ -43,7 +43,7 @@ python scripts/test_self_improving_backend.py
 
 - **Goal:** When making a new prediction (e.g. AAPL, 1w), optionally use **aggregate accuracy** (per symbol, per symbol+horizon, or global) from resolved predictions so the model can self-improve.
 - **Resolve step (Phase C):** When `end_date` has passed, compute outcome (options-style: start close vs end close). Resolution is **strike-aware** when `suggested_strike` is set: correct if (call and end_close ≥ strike) or (put and end_close ≤ strike); otherwise fallback to direction vs threshold. Set `outcome` and `resolved_at`; **start_close** and **end_close** are now stored on the prediction row at resolution for ML and Resolution detail in Advanced. If price data missing, leave unresolved. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md) and [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
-- **Accuracy module (Phase D):** `get_accuracy_for_symbol(symbol)`, `get_accuracy_for_symbol_horizon(symbol, horizon)`, `get_accuracy_global()` from DB (resolved rows). Add `accuracy_symbol`, `accuracy_symbol_horizon`, `accuracy_global` to feature set; wire into `build_features()` and predict/train. Default 0.5 when no history.
+- **Accuracy module (Phase D):** **Done.** `get_accuracy_global(as_of_date=..., source=...)`, `get_accuracy_for_symbol(symbol, ...)`, `get_accuracy_for_symbol_horizon(symbol, horizon, ...)` in db.py. Four features: accuracy_global, accuracy_best_trade, accuracy_symbol, accuracy_symbol_horizon. Wired into `build_features()`, get_prediction, get_prediction_as_of, train_model. Default 0.5 when no history. Point-in-time: when `as_of_date` is set, only resolved rows with `end_date < as_of_date` count.
 - **Incorrect predictions:** Keep in the pool; accuracy = correct/total. Deleting wrong predictions is a user choice; we do not encourage it for model quality.
 
 **Design principles (how we want the feedback loop to work)**
@@ -58,26 +58,24 @@ python scripts/test_self_improving_backend.py
 | **A** | Store features + metadata at creation (and at refresh with snapshots) | **Done.** Creation and refresh both persist features_json + feature_set_version. |
 | **B** | Archive + Log | **Done.** |
 | **C** | Resolve past-due predictions; mark completed; show ✓/✗ | **Done.** Resolution at start and Refresh; ✓/✗ in table, Log, cards; Analytics shows accuracy. |
-| **D** | Accuracy module + optional accuracy features in model | Pending. |
-| **D+** | Use only past info (point-in-time accuracy); learn from each outcome (resolved rows as training data) | Pending. See design principles above. |
+| **D** | Accuracy module + optional accuracy features in model | **Done.** get_accuracy_* with as_of_date/source; four accuracy features; wire in predict/train. |
+| **D+** | Use only past info (point-in-time accuracy); learn from each outcome (resolved rows as training data) | **Done.** Point-in-time in all accuracy calls; list_resolved_for_training; _build_resolved_XY with backfill; concatenate in train_model (equal weight). |
 | **E** | (Optional) Point-in-time accuracy for backtest | Later. |
 
 ---
 
 ## Remaining work
 
-Phases A, B, and C are **done**. **Next work to be done:** Phase D (accuracy module + wire into model) and Phase D+ (point-in-time accuracy, learn from each outcome).
+Phases A, B, C, D, and D+ are **done**. **Next:** Best Trade full log (proposal), Phase E (backtest) optional.
 
 | # | Capability | Phase | Notes |
 |---|------------|--------|--------|
 | 1–5 | Store features at refresh; resolve past-due; completed mark; ✓/✗ in table/cards/Log; missing-data message | A, C | **Done.** See [PHASE-C-PLAN.md](PHASE-C-PLAN.md) and current app/API. |
-| 6 | Accuracy module | D | get_accuracy_for_symbol, get_accuracy_for_symbol_horizon, get_accuracy_global from DB. |
-| 7 | Past accuracy as model features | D | Add accuracy_* to feature set; wire into build_features, get_prediction, train_model. |
-| 8 | Use only past info (point-in-time accuracy) | D+ | When computing accuracy for training or prediction, use only resolutions with end_date before the date we're building features for. No future info. |
-| 9 | Learn from each outcome | D+ | Use resolved predictions (stored features + actual outcome) as extra training examples; only rows with matching feature_set_version. |
+| 6 | Accuracy module | D | **Done.** get_accuracy_global, get_accuracy_for_symbol, get_accuracy_for_symbol_horizon (as_of_date, source). |
+| 7 | Past accuracy as model features | D | **Done.** accuracy_global, accuracy_best_trade, accuracy_symbol, accuracy_symbol_horizon in FEATURE_NAMES; build_features; predict/train. |
+| 8 | Use only past info (point-in-time accuracy) | D+ | **Done.** as_of_date in all get_accuracy_*; train uses per-row date for accuracy columns. |
+| 9 | Learn from each outcome | D+ | **Done.** list_resolved_for_training; _build_resolved_XY (backfill accuracy for old version); concat in train_model. |
 | 10 | Point-in-time accuracy (backtest) | E | Optional later. |
-
-**Order:** Phase D (accuracy module + wire into model), then D+ (point-in-time, learn from each outcome). Phase E optional.
 
 ---
 
@@ -114,10 +112,10 @@ With the new requirements (watchlist, performance dashboard, **source** on predi
 | **Phase D+: weight Best Trade outcomes?** | When we use resolved rows as extra training examples (Phase D+), we could weight Best Trade outcomes more (since that’s the product) or treat all equally. | **Open question.** Decide when implementing Phase D+; document in Decisions. |
 | **Watchlist** | Later we could suggest symbols to add to the watchlist based on “where we’ve been right most” or “where we have enough history.” | No schema change now. Keep in mind for post–Phase D. |
 
-**Decisions (to set when implementing Phase D / D+)**
+**Decisions (set as of Phase D/D+ implementation)**
 
-- **Accuracy source for model features (Phase D):** Use global accuracy, Best Trade–only accuracy, or both? Recommendation: support both (e.g. `accuracy_global`, `accuracy_best_trade`) so we can experiment; default to global if Best Trade sample is small.
-- **Training weight by source (Phase D+):** When adding resolved rows as training examples, weight Best Trade rows more, or treat all the same? Recommendation: start with equal weight; add optional weight by source if we want to emphasize Best Trade quality.
+- **Accuracy source for model features (Phase D):** We use **all four:** accuracy_global (source=None), accuracy_best_trade (source="best_trade"), accuracy_symbol, accuracy_symbol_horizon. Default 0.5 when no history.
+- **Training weight by source (Phase D+):** **Equal weight** for all resolved rows (no source-based weighting). Can add optional weight by source later if desired.
 
 ---
 
@@ -125,8 +123,8 @@ With the new requirements (watchlist, performance dashboard, **source** on predi
 
 | Path | Purpose |
 |------|--------|
-| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions (features_json, feature_set_version, archived, archived_at, outcome, resolved_at, **start_close**, **end_close**); prediction_snapshots (features_json, feature_set_version, **suggested_strike**); add_prediction_snapshot persists features and suggested_strike at refresh; resolve_prediction(..., start_close, end_close) stores closes at resolution; list_tracked_predictions (active), list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction. |
-| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | Returns features (4 dp) + feature_set_version; add_tracked_prediction persists at creation; table.py passes them and suggested_strike to add_prediction_snapshot at refresh. |
+| [ai_trader/db.py](../ai_trader/db.py) | tracked_predictions (features_json, feature_set_version, archived, archived_at, outcome, resolved_at, start_close, end_close); prediction_snapshots (features_json, feature_set_version, suggested_strike); add_prediction_snapshot; resolve_prediction; list_tracked_predictions, list_archived_predictions, archive_prediction, restore_prediction, get_tracked_prediction. **Phase D/D+:** get_accuracy_global, get_accuracy_for_symbol, get_accuracy_for_symbol_horizon (as_of_date, source); list_resolved_for_training (also used by Hybrid Option A generalized model). |
+| [ai_trader/model/predict.py](../ai_trader/model/predict.py) | Returns features (4 dp) + feature_set_version; add_tracked_prediction persists at creation; table.py passes them and suggested_strike to add_prediction_snapshot at refresh. **Hybrid Option A:** blend with generalized model in get_prediction and get_prediction_as_of. |
 | [scripts/test_self_improving_backend.py](../scripts/test_self_improving_backend.py) | Test backend without UI. See [scripts/README.md](../scripts/README.md). |
 
 ---
@@ -137,14 +135,14 @@ With the new requirements (watchlist, performance dashboard, **source** on predi
 |-------|----------|
 | Features at creation + refresh | Store on prediction row and with each snapshot. |
 | Float serialization | 4 decimal places for stored feature JSON. |
-| Old stored features | Logging/display only; training uses current feature set. |
+| Old stored features | Logging/display only; training uses current feature set. Resolved rows with older feature_set_version get accuracy columns backfilled when used as training examples. |
 | Auto-archive | No. Archiving is always manual. |
 | Completed flow | Mark row, show accurate/not; user chooses Archive or Delete. |
 | Delete from Log | Double confirmation; permanent. |
 | Log size | No max; paginate. |
 | Resolution | Same threshold as labels; **by end date** (options-style, not trading-day count). Missing data → notify user, leave unresolved. See [PHASE-C-PLAN.md](PHASE-C-PLAN.md). |
-| Accuracy source for model (Phase D) | **Open.** Use global, Best Trade–only, or both as model features. Recommendation: support both (e.g. accuracy_global, accuracy_best_trade); default to global if Best Trade sample is small. See § Preemptive considerations. |
-| Training weight by source (Phase D+) | **Open.** When using resolved rows as training examples, weight Best Trade more or treat all equally? Recommendation: start equal; add optional weight by source later. See § Preemptive considerations. |
+| Accuracy source for model (Phase D) | **Done.** Four features: accuracy_global, accuracy_best_trade, accuracy_symbol, accuracy_symbol_horizon. Default 0.5 when no history. |
+| Training weight by source (Phase D+) | **Done.** Equal weight for all resolved rows. |
 
 ---
 
@@ -159,3 +157,4 @@ With the new requirements (watchlist, performance dashboard, **source** on predi
 | 2025-02-09 | Phase C complete: resolve_past_due_predictions at start and Refresh; ✓/✗ in table, Log, and React cards; get_accuracy_stats in Analytics. Remaining work table updated: A and C marked done; only D, D+, E remain. |
 | 2025-02-09 | **Preemptive considerations** added (§ Best Trade / watchlist / metrics): source field, Phase D accuracy source (global vs Best Trade–only), accuracy API with source + by_horizon, as_of_date for point-in-time, optional run_id, Phase D+ weighting by source, watchlist future. Decisions table: accuracy source and training weight by source (open; recommendations given). |
 | 2025-02-11 | **Resolution prices and strike in snapshots:** tracked_predictions.start_close, end_close stored at resolution (resolve_prediction(..., start_close, end_close)); prediction_snapshots.suggested_strike (add_prediction_snapshot, get_prediction_snapshots_by_day returns it). Enables Phase D+ (stored end_close for training) and Advanced Strike + Resolution tabs. |
+| 2025-02-18 | **Phase D and D+:** Accuracy module in db.py (_accuracy_ratio, get_accuracy_global, get_accuracy_for_symbol, get_accuracy_for_symbol_horizon with as_of_date and source). FEATURE_NAMES + four accuracy features; FEATURE_SET_VERSION bumped to "2". build_features accepts accuracy_* kwargs; predict and get_prediction_as_of pass point-in-time accuracy. train_model: point-in-time accuracy per row; list_resolved_for_training + _build_resolved_XY (backfill for old feature_set_version); concat resolved rows into training (equal weight). Analytics modal: short line that accuracy is used as model input. ensure_schema in _accuracy_ratio and list_resolved_for_training for temp DB (tests). |

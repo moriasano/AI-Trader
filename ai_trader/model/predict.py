@@ -8,6 +8,11 @@ from typing import Optional, Callable, Dict, Any
 import pandas as pd
 
 from ai_trader.data import get_cached_prices, fetch_historic_prices, cache_prices
+from ai_trader.db import (
+    get_accuracy_global,
+    get_accuracy_for_symbol,
+    get_accuracy_for_symbol_horizon,
+)
 from ai_trader.strike import round_strike_to_increment
 from ai_trader.model.features import build_features, FEATURE_NAMES, FEATURE_SET_VERSION
 from ai_trader.model.labels import HORIZON_TO_FORWARD_DAYS, TRADING_DAYS_1MO
@@ -16,6 +21,10 @@ from ai_trader.model.train import (
     load_cached_model,
     MIN_TRAINING_DAYS,
     LOOKBACK_DAYS,
+)
+from ai_trader.model.generalized import (
+    get_generalized_model,
+    blend_probabilities,
 )
 
 # Tickers for external features (market and volatility regime)
@@ -138,14 +147,21 @@ def get_prediction(
         return None
     X_latest = X.iloc[[-1]]
     proba = model.predict_proba(X_latest)
-    pred = model.predict(X_latest)[0]
-    # Labels: 1 = call (up), 0 = put (down)
-    if pred == 1:
-        direction = "call"
-        confidence = float(proba[0][1]) * 100
-    else:
-        direction = "put"
-        confidence = float(proba[0][0]) * 100
+    p_ticker_call = float(proba[0][1])
+    # Hybrid Option A: blend with generalized model (resolved-only) when available
+    gen_result = get_generalized_model()
+    p_generalized_call = None
+    resolved_count = 0
+    if gen_result is not None:
+        gen_model, resolved_count = gen_result
+        try:
+            X_align = X_latest[FEATURE_NAMES]
+            p_generalized_call = float(gen_model.predict_proba(X_align)[0][1])
+        except Exception:
+            pass
+    p_call_final = blend_probabilities(p_ticker_call, p_generalized_call, resolved_count)
+    direction = "call" if p_call_final >= 0.5 else "put"
+    confidence = (p_call_final * 100) if direction == "call" else ((1.0 - p_call_final) * 100)
 
     # Serialize features for storage (rounded to 4 decimals for stability/readability).
     features_row = X_latest.iloc[0]
@@ -242,24 +258,44 @@ def get_prediction_as_of(
     if model is None:
         return None
 
+    # Phase D/D+: point-in-time accuracy as of as_of_date.
+    acc_global = get_accuracy_global(as_of_date=as_of_date, source=None)
+    acc_best_trade = get_accuracy_global(as_of_date=as_of_date, source="best_trade")
+    acc_symbol = get_accuracy_for_symbol(symbol, as_of_date=as_of_date, source=None)
+    acc_symbol_horizon = get_accuracy_for_symbol_horizon(
+        symbol, horizon, as_of_date=as_of_date, source=None
+    )
+
     report("Predicting…")
     X = build_features(
         df,
         lookback_days=LOOKBACK_DAYS,
         market_close=spy_df,
         vix_close=vix_df,
+        accuracy_global=acc_global,
+        accuracy_best_trade=acc_best_trade,
+        accuracy_symbol=acc_symbol,
+        accuracy_symbol_horizon=acc_symbol_horizon,
     )
     if X is None or X.empty:
         return None
     X_latest = X.iloc[[-1]]
     proba = model.predict_proba(X_latest)
-    pred = model.predict(X_latest)[0]
-    if pred == 1:
-        direction = "call"
-        confidence = float(proba[0][1]) * 100
-    else:
-        direction = "put"
-        confidence = float(proba[0][0]) * 100
+    p_ticker_call = float(proba[0][1])
+    # Hybrid Option A: same blend as get_prediction (generalized model is global, not as-of specific)
+    gen_result = get_generalized_model()
+    p_generalized_call = None
+    resolved_count = 0
+    if gen_result is not None:
+        gen_model, resolved_count = gen_result
+        try:
+            X_align = X_latest[FEATURE_NAMES]
+            p_generalized_call = float(gen_model.predict_proba(X_align)[0][1])
+        except Exception:
+            pass
+    p_call_final = blend_probabilities(p_ticker_call, p_generalized_call, resolved_count)
+    direction = "call" if p_call_final >= 0.5 else "put"
+    confidence = (p_call_final * 100) if direction == "call" else ((1.0 - p_call_final) * 100)
 
     features_row = X_latest.iloc[0]
     features = {k: round(float(v), 4) for k, v in features_row.items()}

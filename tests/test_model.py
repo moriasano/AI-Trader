@@ -150,3 +150,93 @@ def test_get_prediction_returns_direction_and_confidence(temp_model_cache, monke
     assert result is not None
     assert result["direction"] in ("call", "put")
     assert 0 <= result["confidence"] <= 100
+
+
+# --- Hybrid model (Option A): generalized model + blend ---
+
+def test_blend_probabilities_alpha_zero_when_low_resolved():
+    """When resolved_count < MIN_RESOLVED_FOR_BLEND, blend returns p_ticker only (α=0)."""
+    from ai_trader.model.generalized import blend_probabilities
+
+    p_ticker = 0.6
+    p_gen = 0.8
+    assert blend_probabilities(p_ticker, p_gen, 10) == p_ticker
+    assert blend_probabilities(p_ticker, p_gen, 19) == p_ticker
+
+
+def test_blend_probabilities_uses_generalized_when_enough_resolved():
+    """When resolved_count >= MIN_RESOLVED_FOR_BLEND, blend combines both (α=0.2)."""
+    from ai_trader.model.generalized import blend_probabilities, HYBRID_BLEND_ALPHA
+
+    p_ticker = 0.6
+    p_gen = 0.8
+    expected = (1.0 - HYBRID_BLEND_ALPHA) * p_ticker + HYBRID_BLEND_ALPHA * p_gen
+    assert abs(blend_probabilities(p_ticker, p_gen, 20) - expected) < 1e-6
+    assert abs(blend_probabilities(p_ticker, p_gen, 100) - expected) < 1e-6
+
+
+def test_blend_probabilities_none_generalized_returns_ticker():
+    """When p_generalized is None, blend returns p_ticker regardless of count."""
+    from ai_trader.model.generalized import blend_probabilities
+
+    assert blend_probabilities(0.7, None, 0) == 0.7
+    assert blend_probabilities(0.7, None, 50) == 0.7
+
+
+def test_generalized_model_trains_when_resolved_rows_exist(temp_model_cache, monkeypatch):
+    """Generalized model trains and returns (model, count) when _build_resolved_XY has enough rows."""
+    from ai_trader.model.features import FEATURE_NAMES
+    from ai_trader.model.generalized import train_generalized_model, MIN_RESOLVED_FOR_BLEND
+
+    monkeypatch.setattr("ai_trader.model.generalized._model_cache_dir", lambda: temp_model_cache)
+
+    n_rows = MIN_RESOLVED_FOR_BLEND + 5
+    X_fake = pd.DataFrame(
+        [[0.0] * len(FEATURE_NAMES)] * n_rows,
+        columns=FEATURE_NAMES,
+    )
+    y_fake = pd.Series([0, 1] * (n_rows // 2) + [1] * (n_rows % 2), dtype=int)
+
+    def mock_build_resolved_XY():
+        return (X_fake, y_fake)
+
+    monkeypatch.setattr(
+        "ai_trader.model.generalized._build_resolved_XY",
+        mock_build_resolved_XY,
+    )
+    monkeypatch.setattr(
+        "ai_trader.model.generalized._resolved_count",
+        lambda: n_rows,
+    )
+
+    result = train_generalized_model(save_to_cache=True)
+    assert result is not None
+    model, count = result
+    assert count == n_rows
+    assert hasattr(model, "predict_proba")
+    pred = model.predict_proba(X_fake.iloc[[0]])
+    assert pred.shape == (1, 2)
+    assert 0 <= pred[0][1] <= 1
+
+
+def test_get_prediction_no_crash_when_zero_resolved(temp_model_cache, monkeypatch):
+    """get_prediction still returns ticker-only result when no generalized model (zero resolved)."""
+    from ai_trader.model.predict import get_prediction
+
+    n = 260
+    df = pd.DataFrame({
+        "close": 100 + 0.5 * pd.Series(range(n)).astype(float) + pd.Series(range(n)).astype(float).sample(frac=1).values,
+        "volume": [1e6] * n,
+    })
+    df.index = pd.date_range("2020-01-01", periods=n, freq="B")
+
+    monkeypatch.setattr("ai_trader.model.predict.get_cached_prices", lambda s: df.copy())
+    monkeypatch.setattr("ai_trader.model.predict.fetch_historic_prices", lambda s, period="1y": df.copy())
+    monkeypatch.setattr("ai_trader.model.predict.cache_prices", lambda s, f: None)
+    # Force no generalized model (e.g. zero resolved)
+    monkeypatch.setattr("ai_trader.model.predict.get_generalized_model", lambda: None)
+
+    result = get_prediction("AAPL", horizon="1mo")
+    assert result is not None
+    assert result["direction"] in ("call", "put")
+    assert 0 <= result["confidence"] <= 100

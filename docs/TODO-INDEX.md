@@ -21,9 +21,9 @@
 
 | Item | Where | Doc ref |
 |------|--------|---------|
-| **Phase D then D+** | D: accuracy module (get_accuracy_* + wire into model). D+: point-in-time accuracy; learn from each outcome (resolved rows as training data). | [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) |
+| **Phase D then D+** | **Done.** D: accuracy module + wire into model. D+: point-in-time; resolved rows as training data. | [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) |
 | **Best Trade full log** | Record every suggestion (one per symbol+horizon+day), log modal, Performance from log, shared resolution helper, Phase D+ from log + dedupe | [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md), [PLAN.md](PLAN.md) §5 |
-| **Hybrid model (Option A → B)** | Option A: weighted blend ticker + generalized (trained on resolved predictions). Option B: meta-model when enough resolved (e.g. 300+). | [HANDOFF-ML.md](HANDOFF-ML.md), [PLAN.md](PLAN.md) §5 |
+| **Hybrid model (Option A → B)** | **Option A done:** generalized model + blend in get_prediction/get_prediction_as_of. Option B: meta-model when enough resolved (e.g. 300+). | [HANDOFF-ML.md](HANDOFF-ML.md), [PLAN.md](PLAN.md) §5 |
 
 ### Best Trade / Predictions UX
 

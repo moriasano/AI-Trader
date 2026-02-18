@@ -46,6 +46,7 @@ For the full map (including data stores and request flow), see [ARCHITECTURE.md]
 | `ai_trader/app_logic.py` | Business logic: create_prediction, refresh, resolve, backfill, Best Trade preview/track. |
 | `ai_trader/db.py` | SQLite schema, horizons, predictions, snapshots, accuracy stats. |
 | `ai_trader/data/` | Data layer: fetch (yfinance), cache (SQLite). |
+| `ai_trader/model/generalized.py` | Hybrid Option A: generalized model (resolved-only), blend α, cache load/train. See [HANDOFF-ML.md](HANDOFF-ML.md). |
 | `frontend/src/App.tsx` | React root; toast via `notify()`. |
 | `frontend/src/api.ts` | All frontend→backend requests; horizons. Add new API functions here. |
 | `frontend/src/types.ts` | API response types and DisplayRow (backend contract). Add new types when adding endpoints. |

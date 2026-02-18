@@ -10,7 +10,7 @@ AI Trader is a **local** research tool: you run it, it suggests **put/call + con
 
 - **Predictions tab:** Create predictions (ticker + horizon), see cards with Entry/Initial/Updated/Result (✓/✗), Advanced/Archive/Remove, Refresh, View Archived, Analytics.
 - **Best Trade tab:** Watchlist (DB), Get Best → top 3 per timeframe, Track to add to Predictions; performance dashboard for tracked-only.
-- **Under the hood:** Data (Yahoo → cache), ML (per-symbol model → direction + confidence), strike (predicted price at expiry), resolution (compare outcome to prediction), accuracy in Analytics. **Next:** Phase D/D+ (accuracy as model input).
+- **Under the hood:** Data (Yahoo → cache), ML (per-symbol model + generalized model blend → direction + confidence), strike (predicted price at expiry), resolution (compare outcome to prediction), accuracy in Analytics. Phase D/D+ and Hybrid Option A done.
 
 ---
 
@@ -67,7 +67,7 @@ flowchart TB
 | **API** | Thin HTTP; all business logic in `ai_trader`. | `api/main.py` |
 | **Business logic** | Create prediction, refresh cache, resolve past-due, backfill, Best Trade preview/track. | `ai_trader/app_logic.py` |
 | **Data** | Fetch historic prices (yfinance), cache in SQLite. | `ai_trader/data/` |
-| **Model** | Per-symbol classifier → direction + confidence; strike from rules (entry + vol). | `ai_trader/model/` |
+| **Model** | Per-symbol classifier + generalized model (resolved-only) blend → direction + confidence; strike from rules (entry + vol). | `ai_trader/model/` (predict, train, generalized) |
 | **Persistence** | SQLite: price_cache, tracked_predictions, prediction_snapshots, symbol_watchlist; horizons. | `ai_trader/db.py` |
 | **Strike** | Predicted price at expiry (vol-based); resolution compares end_close to strike. | `ai_trader/strike.py` |
 
@@ -120,7 +120,7 @@ sequenceDiagram
 | `ai_trader/app_logic.py` | Business logic: create_prediction, refresh, resolve, backfill, Best Trade. |
 | `ai_trader/db.py` | SQLite schema, HORIZON_OPTIONS/HORIZON_DAYS, predictions, snapshots, accuracy. |
 | `ai_trader/data/` | Fetch (yfinance), cache (SQLite). |
-| `ai_trader/model/` | Predict (get_prediction, get_prediction_as_of). See [HANDOFF-ML.md](HANDOFF-ML.md). |
+| `ai_trader/model/` | Predict (get_prediction, get_prediction_as_of), train (per-symbol), generalized (Hybrid Option A blend). See [HANDOFF-ML.md](HANDOFF-ML.md). |
 | `ai_trader/strike.py` | compute_predicted_strike, round_strike_to_increment. |
 | `ai_trader/ui/` | build_prediction_display_rows, formatting (date range, bubble). |
 | `ai_trader/symbols.py` | search_symbols, validate_symbol. |
