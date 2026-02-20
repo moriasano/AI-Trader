@@ -34,6 +34,7 @@
 |-------|----------|
 | **Storage** | New table **`best_trade_log`** (separate from `tracked_predictions`). |
 | **One-per-day rule** | At most one log entry per **(symbol, horizon, created_at date)**. When inserting the 12 from a run: if an entry for (symbol, horizon, today) exists, **replace** it; otherwise insert. Avoids bloat from repeated Get Best in one day. |
+| **Timezone** | All dates for the log (and for this rule) use **UTC**. `created_at` is set from server UTC; the “day” in one-per-day is `date(created_at)` in UTC. So evening in US time may already be “tomorrow” in the log. We stay consistent: no user timezone; same rule for training dedupe and log. See also [scripts/inspect_best_trade_log.py](../scripts/inspect_best_trade_log.py). |
 | **Resolution** | Shared helper that, given a row + price data, computes outcome and start/end close (strike-aware). Used for both `tracked_predictions` and `best_trade_log`. Resolution for log runs at startup and on Refresh (same as today). |
 | **Delete from log** | **Exclude from training only.** Set `excluded_from_training = 1`. Row stays in the list, marked (e.g. “Excluded” badge); training and Best Trade metrics ignore it. |
 | **Best Trade Performance** | No toggle. Always “all log entries” (excluding excluded). Label clearly, e.g. **“Performance (all suggestions)”** — expect many more predictions here than on Predictions. |

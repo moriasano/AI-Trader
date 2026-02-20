@@ -48,3 +48,14 @@ python scripts/test_self_improving_backend.py
 **Exit code:** `0` if all checks pass, `1` otherwise.
 
 **Requires:** Project dependencies (ai_trader on path). Uses the same DB as the app (`ai_trader_local.db`); the test row is removed at the end.
+
+---
+
+## inspect_best_trade_log.py
+
+Prints a summary of `best_trade_log`: total count (excluding excluded), count by calendar date, and the latest 15 entries. Log dates are **UTC** (one-per-day rule uses UTC). See [docs/PROPOSAL-BEST-TRADE-FULL-LOG.md](docs/PROPOSAL-BEST-TRADE-FULL-LOG.md) § Timezone.
+
+**Run:**
+```bash
+python scripts/inspect_best_trade_log.py
+```

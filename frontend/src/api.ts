@@ -155,6 +155,7 @@ export async function postBestPredictionPreview(horizon: string): Promise<{
 export async function postBestPredictionTrack(payload: import("./types").BestTradeTrackPayload): Promise<{
   id: number
   row: import("./types").DisplayRow | null
+  updated?: boolean
 }> {
   return apiJson("/best-prediction/track", {
     method: "POST",

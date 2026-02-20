@@ -53,7 +53,7 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 ### Track (add one to Predictions)
 
 - **Trigger:** User clicks **Track** on a card.
-- **Behavior:** Frontend calls `POST /api/best-prediction/track` with body `{ symbol, recommendation, confidence, horizon, features?, feature_set_version? }`. Backend: `add_tracked_prediction(..., source='best_trade')`. Return new id and optional display row. Frontend marks card as tracked (disable button / show "Tracked"), persists tracked key to sessionStorage, refetches predictions list and dashboard.
+- **Behavior:** Frontend calls `POST /api/best-prediction/track` with body `{ symbol, recommendation, confidence, horizon, features?, feature_set_version? }`. Backend: if an active Best Trade prediction already exists for same (symbol, horizon), **update** that row; otherwise `add_tracked_prediction(..., source='best_trade')`. Return id, display row, and `updated` (true when existing row was updated). Frontend marks card as tracked, persists tracked key to sessionStorage, refetches predictions list and dashboard; toast shows "Updated existing prediction for X (Y)." when `updated`, else "Tracking X (Y)."
 - **API:** `POST /api/best-prediction/track`. Validation: symbol, recommendation (call/put), confidence, horizon in allowed list (1d, 1w, 2w, 1mo).
 
 ### SessionStorage persistence
@@ -77,7 +77,7 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 | **Symbol watchlist** | list_watchlist_symbols, add_watchlist_symbol, remove_watchlist_symbol. | Done |
 | **Watchlist API** | GET/POST/DELETE `/api/watchlist`. | Done |
 | **Preview** | POST `/api/best-prediction/preview` { horizon }. Top 3 per horizon, no DB write; returns rows with display + track payload. | Done |
-| **Track** | POST `/api/best-prediction/track` { symbol, recommendation, confidence, horizon, ... }. add_tracked_prediction(..., source='best_trade'). | Done |
+| **Track** | POST `/api/best-prediction/track` { symbol, recommendation, confidence, horizon, ... }. Update existing Best Trade row if same (symbol, horizon), else add_tracked_prediction(..., source='best_trade'). Returns id, row, updated. | Done |
 | **Latest (dashboard only)** | GET `/api/best-prediction/latest` returns dashboard from **log** (total, correct, wrong, pending, accuracy_pct); rows always []. | Done |
 | **Performance / Analytics** | Best Trade Performance = get_accuracy_stats_log (all suggestions, excluding excluded). Analytics still has accuracy_best_trade (tracked). | Done |
 | **Best Trade full log** | GET `/api/best-trade-log`, POST `/api/best-trade-log/exclude`; View log modal with pagination and exclude from training. | Done |

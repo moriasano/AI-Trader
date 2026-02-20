@@ -30,7 +30,7 @@
 | Item | Where | Doc ref |
 |------|--------|---------|
 | **Best Trade ranking by expected value** | Rank by confidence × \|price delta\|; price delta already on cards | [PLAN.md](PLAN.md) §5, [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md) Future |
-| **Duplicate / similar prediction protection** | Before add (Manual or Track): check same symbol+horizon or overlapping end_date; warn or block. **Implement in:** `app_logic.py` — create_prediction, track_best_trade_prediction. | [PLAN.md](PLAN.md) §5 |
+| **Duplicate / similar prediction protection** | **Best Trade Track done:** re-Track same (symbol, horizon) updates existing row (db: get_active_best_trade_prediction, update_tracked_prediction; app_logic returns (id, updated)). Manual: no de-dup; optional future warn/block. | [PLAN.md](PLAN.md) §5 |
 | **Performance widget** | Finish so we can measure accuracy over time (trend, rolling, time-bucketed). Best Trade full log will change data source + label first. | [PLAN.md](PLAN.md) §5 |
 
 ### Modals / Analytics / Advanced
@@ -76,7 +76,7 @@ The following are the only in-code TODOs; they match the big-ticket items above 
 
 | Location | Big-ticket item |
 |----------|------------------|
-| `ai_trader/app_logic.py` — create_prediction, track_best_trade_prediction | **Duplicate / similar prediction protection** |
+| `ai_trader/app_logic.py` — create_prediction | **Duplicate / similar prediction (Manual only; optional future)** |
 | `ai_trader/model/labels.py` — remaining_trading_days_to_horizon | **Today's Update horizon mapping** |
 
 ---

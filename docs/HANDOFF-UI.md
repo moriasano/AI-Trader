@@ -88,7 +88,7 @@ When doing UI or backend work:
 
 **Done:** Tabs + Best Trade, ticker autocomplete, Analytics modal (Best Trade–only + All), strike price (chunks 1–8). See [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md), [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md).
 
-**TODOs (from PLAN.md §5):** Advanced tab (show relevant data for current semantics); Analytics tab (show useful data); Performance widget (measure accuracy over time). Duplicate/similar prediction protection (warn or block when adding same symbol+horizon). Options guidance (high-level text). Model optimization ([HANDOFF-ML.md](HANDOFF-ML.md)). Strike chunk 9 (red/green bubble) deferred. Streamlit Best Trade tab is an optional follow-up.
+**TODOs (from PLAN.md §5):** Advanced tab (show relevant data for current semantics); Analytics tab (show useful data); Performance widget (measure accuracy over time). Duplicate/similar: **Best Trade Track done** (re-Track updates existing row); Manual add has no de-dup (optional future). Options guidance (high-level text). Model optimization ([HANDOFF-ML.md](HANDOFF-ML.md)). Strike chunk 9 (red/green bubble) deferred. Streamlit Best Trade tab is an optional follow-up.
 
 ---
 

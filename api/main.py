@@ -334,7 +334,7 @@ def post_best_prediction_preview(body: BestPredictionRequest):
 
 @app.post("/api/best-prediction/track")
 def post_best_prediction_track(body: BestPredictionTrackRequest):
-    """Add one Best Trade suggestion to tracked_predictions (Track button). Returns new id and display row."""
+    """Add or update one Best Trade suggestion (Track button). Returns id, display row, and updated (true if existing row was updated)."""
     symbol = (body.symbol or "").strip().upper()
     if not symbol:
         raise HTTPException(status_code=400, detail="Symbol is required.")
@@ -344,7 +344,7 @@ def post_best_prediction_track(body: BestPredictionTrackRequest):
     if body.horizon not in ALLOWED_HORIZONS:
         raise HTTPException(status_code=400, detail=f"horizon must be one of: {sorted(ALLOWED_HORIZONS)}.")
     try:
-        pid = track_best_trade_prediction(
+        pid, updated = track_best_trade_prediction(
             symbol,
             rec,
             body.confidence,
@@ -357,7 +357,7 @@ def post_best_prediction_track(body: BestPredictionTrackRequest):
     pred = get_tracked_prediction(pid)
     rows = build_prediction_display_rows([pred]) if pred else []
     row = rows[0] if rows else None
-    return {"id": pid, "row": row}
+    return {"id": pid, "row": row, "updated": updated}
 
 
 @app.get("/api/best-prediction/latest")

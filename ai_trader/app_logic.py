@@ -17,6 +17,7 @@ from ai_trader.symbols import validate_symbol
 from ai_trader.db import (
     add_tracked_prediction,
     add_prediction_snapshot,
+    get_active_best_trade_prediction,
     get_prediction_snapshots_by_day,
     get_tracked_prediction,
     has_best_trade_run_today,
@@ -29,6 +30,7 @@ from ai_trader.db import (
     resolve_prediction,
     update_prediction_outcome,
     update_prediction_strike,
+    update_tracked_prediction,
     upsert_best_trade_log_row,
     HORIZON_DAYS,
 )
@@ -251,13 +253,18 @@ def track_best_trade_prediction(
     horizon: str,
     features_dict: Optional[Dict[str, Any]] = None,
     feature_set_version: Optional[str] = None,
-) -> int:
+) -> Tuple[int, bool]:
     """
-    Add one Best Trade suggestion to the watchlist (Track button).
-    Computes starting_price and suggested_strike from cached data at creation; returns new prediction id.
+    Add or update one Best Trade suggestion on the watchlist (Track button).
+    If an active Best Trade prediction already exists for the same (symbol, horizon), update that row
+    and return (id, True). Otherwise insert and return (new_id, False).
+    Computes starting_price and suggested_strike from cached data at creation.
     """
     symbol = (symbol or "").strip().upper()
-    created_at = datetime.utcnow().strftime("%Y-%m-%d")
+    now = datetime.utcnow()
+    created_at = now.strftime("%Y-%m-%d")
+    days = HORIZON_DAYS.get(horizon, 30)
+    end_date = (now + timedelta(days=days)).strftime("%Y-%m-%d")
     starting_price = compute_starting_price(symbol, created_at)
     suggested_strike = (
         compute_predicted_strike(starting_price, recommendation, horizon, symbol)
@@ -266,8 +273,24 @@ def track_best_trade_prediction(
     )
     if suggested_strike is None and starting_price:
         suggested_strike = _round_strike_to_increment(starting_price)
-    # TODO: Check for duplicate/similar active prediction (e.g. same symbol+horizon) before adding; warn or block. See PLAN.md §5.
-    return add_tracked_prediction(
+    features_json = json.dumps(features_dict) if features_dict is not None else None
+
+    existing = get_active_best_trade_prediction(symbol, horizon)
+    if existing:
+        pid = existing["id"]
+        update_tracked_prediction(
+            pid,
+            recommendation=recommendation,
+            confidence=confidence,
+            created_at=created_at,
+            end_date=end_date,
+            features_json=features_json,
+            feature_set_version=feature_set_version,
+            starting_price=starting_price,
+            suggested_strike=suggested_strike,
+        )
+        return (pid, True)
+    new_id = add_tracked_prediction(
         symbol,
         recommendation,
         confidence,
@@ -278,6 +301,7 @@ def track_best_trade_prediction(
         starting_price=starting_price,
         suggested_strike=suggested_strike,
     )
+    return (new_id, False)
 
 
 def write_best_trade_log_rows(rows: List[Dict[str, Any]], created_at: str) -> None:

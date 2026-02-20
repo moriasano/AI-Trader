@@ -315,6 +315,65 @@ def get_tracked_prediction(prediction_id: int) -> Optional[dict]:
         conn.close()
 
 
+def get_active_best_trade_prediction(symbol: str, horizon: str) -> Optional[dict]:
+    """
+    Return one active (non-archived) tracked prediction with source='best_trade' for the given symbol and horizon, or None.
+    Used to decide whether to update or insert when user Tracks from Best Trade (one Best Trade row per symbol+horizon).
+    """
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            f"SELECT {_TRACKED_PREDICTIONS_SELECT} FROM tracked_predictions "
+            "WHERE symbol = ? AND horizon = ? AND source = 'best_trade' AND COALESCE(archived, 0) = 0 LIMIT 1",
+            (symbol.strip().upper(), horizon),
+        )
+        row = cur.fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def update_tracked_prediction(
+    prediction_id: int,
+    recommendation: str,
+    confidence: float,
+    created_at: str,
+    end_date: str,
+    features_json: Optional[str] = None,
+    feature_set_version: Optional[str] = None,
+    starting_price: Optional[float] = None,
+    suggested_strike: Optional[float] = None,
+) -> None:
+    """
+    Update an existing tracked prediction with new suggestion data (e.g. when re-Tracking same symbol+horizon from Best Trade).
+    Updates recommendation, confidence, created_at, end_date, features, starting_price, suggested_strike; keeps id, symbol, horizon, source.
+    """
+    conn = get_connection()
+    try:
+        conn.execute(
+            """
+            UPDATE tracked_predictions SET
+                recommendation = ?, confidence = ?, created_at = ?, end_date = ?,
+                features_json = ?, feature_set_version = ?, starting_price = ?, suggested_strike = ?
+            WHERE id = ?
+            """,
+            (
+                recommendation.lower(),
+                confidence,
+                created_at,
+                end_date,
+                features_json,
+                feature_set_version,
+                starting_price,
+                suggested_strike,
+                prediction_id,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def delete_tracked_prediction(prediction_id: int) -> None:
     """Remove a tracked prediction from the watchlist by id (and its snapshots)."""
     conn = get_connection()

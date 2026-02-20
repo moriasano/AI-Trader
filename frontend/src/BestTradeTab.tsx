@@ -178,7 +178,7 @@ export function BestTradeTab({
 
   async function handleTrack(payload: BestTradeTrackPayload, key: string) {
     try {
-      await postBestPredictionTrack(payload)
+      const res = await postBestPredictionTrack(payload)
       setTrackedKeys((prev) => {
         const next = new Set(prev)
         next.add(key)
@@ -187,7 +187,12 @@ export function BestTradeTab({
       })
       onRefetchPredictions()
       fetchLatest()
-      onNotify("success", `Tracking ${payload.symbol} (${payload.horizon}).`)
+      onNotify(
+        "success",
+        res.updated
+          ? `Updated existing prediction for ${payload.symbol} (${payload.horizon}).`
+          : `Tracking ${payload.symbol} (${payload.horizon}).`
+      )
     } catch (err) {
       onNotify("error", getErrorMessage(err, "Track failed"))
     }
