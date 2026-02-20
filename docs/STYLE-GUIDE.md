@@ -30,6 +30,7 @@ The palette is **elevated**: deeper primary (slate/navy), softer neutrals (cool 
 - **Primary:** `--color-primary`, `--color-primary-hover`, `--color-primary-light`, `--color-primary-light-hover`
 - **Feedback:** `--color-success`, `--color-success-border`, `--color-success-bg`; `--color-error`, `--color-error-border`, `--color-error-hover`, `--color-error-bg`; `--color-warning*`, `--color-warning-alt*`
 - **Overlay / shadow:** `--color-overlay`, `--color-shadow`, `--color-tooltip-bg`
+- **Charts (Advanced modal, Recharts):** `--chart-price`, `--chart-strike`, `--chart-confidence` (themeable; use in stroke/fill)
 
 Do not introduce new hex or rgb values in CSS or inline styles; add a token if needed. Recharts and similar libs that need a color string: use the same hex as the token (see `index.css` :root) so charts match the palette.
 

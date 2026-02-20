@@ -1,4 +1,8 @@
-/** Advanced (detail) modal: Price (prediction period + 120d), Confidence, OHLC, Features by date. Tabs: Price first; Features has Version dropdown and date as table title. */
+/**
+ * Advanced (detail) modal: Price (prediction period), Prediction history (strike + confidence),
+ * Details (card summary), Data (OHLC + Features), Resolution (when resolved).
+ * Uses design tokens for charts; fixed size; header strip with at-a-glance info.
+ */
 import { useEffect, useState } from "react"
 import {
   LineChart as RechartsLineChart,
@@ -8,11 +12,37 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  Legend,
 } from "recharts"
 import { getPrediction, getPredictionSnapshots, getPrices } from "./api"
 import type { Prediction, PriceRow, SnapshotDay } from "./types"
 import type { ToastType } from "./Toast"
 import { getErrorMessage } from "./utils"
+
+/** Format "Ends in N days" or "Ended N days ago" from end_date (YYYY-MM-DD). */
+function formatEndsIn(endDate: string): string {
+  const end = new Date(endDate.slice(0, 10))
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  end.setHours(0, 0, 0, 0)
+  const diffDays = Math.round((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+  if (diffDays > 0) return `Ends in ${diffDays} day${diffDays === 1 ? "" : "s"}`
+  if (diffDays < 0) return `Ended ${Math.abs(diffDays)} day${Math.abs(diffDays) === 1 ? "" : "s"} ago`
+  return "Ends today"
+}
+
+/** Days elapsed from created_at to today; remaining from today to end_date. */
+function formatDaysElapsedRemaining(createdAt: string, endDate: string): { elapsed: number; remaining: number } {
+  const start = new Date(createdAt.slice(0, 10))
+  const end = new Date(endDate.slice(0, 10))
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  start.setHours(0, 0, 0, 0)
+  end.setHours(0, 0, 0, 0)
+  const elapsed = Math.max(0, Math.round((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)))
+  const remaining = Math.max(0, Math.round((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)))
+  return { elapsed, remaining }
+}
 
 function FeaturesTable({ featuresJson }: { featuresJson: string }) {
   let features: Record<string, unknown> = {}
@@ -25,7 +55,7 @@ function FeaturesTable({ featuresJson }: { featuresJson: string }) {
   if (entries.length === 0) return <p className="text-caption">No features recorded.</p>
   return (
     <div className="modal-features-wrap">
-      <table className="modal-features-table">
+      <table className="modal-detail-table">
         <thead>
           <tr>
             <th>Feature</th>
@@ -45,7 +75,7 @@ function FeaturesTable({ featuresJson }: { featuresJson: string }) {
   )
 }
 
-type AdvancedTabId = "price" | "ohlc" | "confidence" | "strike" | "features" | "resolution"
+type AdvancedTabId = "price" | "prediction_history" | "details" | "data" | "resolution"
 
 interface ModalAdvancedProps {
   predictionId: number
@@ -56,10 +86,9 @@ interface ModalAdvancedProps {
 
 const BASE_TABS: { id: AdvancedTabId; label: string }[] = [
   { id: "price", label: "Price" },
-  { id: "confidence", label: "Confidence" },
-  { id: "strike", label: "Strike" },
-  { id: "ohlc", label: "OHLC" },
-  { id: "features", label: "Features" },
+  { id: "prediction_history", label: "Prediction history" },
+  { id: "details", label: "Details" },
+  { id: "data", label: "Data" },
 ]
 
 export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: ModalAdvancedProps) {
@@ -130,21 +159,6 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
           }))
           .filter((d) => d.close != null) as { date: string; close: number }[]
       : []
-  const priceChartData120 =
-    prices.length > 0
-      ? prices
-          .slice(-120)
-          .map((r) => ({
-            date: r.date,
-            close: r.close != null ? Number(r.close) : null,
-          }))
-          .filter((d) => d.close != null) as { date: string; close: number }[]
-      : []
-  const confidenceChartData = snapshots.map((s) => ({
-    day: s.day,
-    confidence: s.avg_confidence,
-  }))
-
   // Strike over time: days that have suggested_strike from snapshots
   const strikeChartData = snapshots
     .filter((s) => s.suggested_strike != null)
@@ -159,7 +173,49 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
       ? [...BASE_TABS, { id: "resolution" as AdvancedTabId, label: "Resolution" }]
       : BASE_TABS
 
-  // Features tab: pages = at prediction + snapshot days that have features (date as key)
+  // At-a-glance: latest confidence from last snapshot or pred
+  const latestConfidence =
+    snapshots.length > 0
+      ? snapshots[snapshots.length - 1].avg_confidence
+      : pred?.confidence != null
+        ? pred.confidence
+        : null
+  const recommendationLabel = pred?.recommendation === "call" ? "CALL" : pred?.recommendation === "put" ? "PUT" : (pred?.recommendation ?? "").toUpperCase()
+
+  // Strike vs last close (for Details): use last close in prediction window or end_close if resolved
+  const lastCloseInPeriod =
+    pred?.resolved_at != null && pred?.end_close != null
+      ? Number(pred.end_close)
+      : priceChartData.length > 0
+        ? priceChartData[priceChartData.length - 1].close
+        : null
+  const strikeVal = pred?.suggested_strike != null ? Number(pred.suggested_strike) : null
+  const strikeVsCloseText =
+    strikeVal != null && lastCloseInPeriod != null
+      ? (() => {
+          const pct = ((lastCloseInPeriod - strikeVal) / strikeVal) * 100
+          const dir = pct >= 0 ? "above" : "below"
+          return `Strike $${strikeVal.toFixed(2)} · Last close $${lastCloseInPeriod.toFixed(2)} (${Math.abs(pct).toFixed(1)}% ${dir} strike)`
+        })()
+      : null
+
+  // Confidence trend: first → last snapshot
+  const confidenceTrendText =
+    snapshots.length >= 2
+      ? (() => {
+          const first = snapshots[0].avg_confidence
+          const last = snapshots[snapshots.length - 1].avg_confidence
+          const dir = last > first ? "up" : last < first ? "down" : "flat"
+          return `Confidence: ${first.toFixed(0)}% → ${last.toFixed(0)}% (${dir})`
+        })()
+      : null
+
+  const { elapsed, remaining } =
+    pred?.created_at && pred?.end_date
+      ? formatDaysElapsedRemaining(pred.created_at, pred.end_date)
+      : { elapsed: 0, remaining: 0 }
+
+  // Features (Data tab): pages = at prediction + snapshot days that have features (date as key)
   const featurePages =
     pred != null
       ? (() => {
@@ -200,19 +256,34 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
 
   return (
     <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true" style={{ zIndex: 9999 }}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ minWidth: "500px", maxWidth: "90vw", zIndex: 10000 }}>
+      <div className="modal modal--advanced" onClick={(e) => e.stopPropagation()} style={{ zIndex: 10000 }}>
         <div className="modal-header">
           <div className="modal-header-left">
             <h2 className="modal-title">{symbol}</h2>
             {!loading && !error && pred && (
-              <span className={`modal-source-badge modal-source-badge--${(pred.source || "manual") === "best_trade" ? "best-trade" : "manual"}`}>
-                {(pred.source || "manual") === "best_trade" ? "Best Trade" : "Manual"}
-              </span>
+              <>
+                <span className={`modal-source-badge modal-source-badge--${(pred.source || "manual") === "best_trade" ? "best-trade" : "manual"}`}>
+                  {(pred.source || "manual") === "best_trade" ? "Best Trade" : "Manual"}
+                </span>
+                {pred.resolved_at != null && (
+                  <span className={`modal-source-badge ${pred.outcome === 1 ? "modal-source-badge--hit" : "modal-source-badge--miss"}`}>
+                    {pred.outcome === 1 ? "Hit" : "Miss"}
+                  </span>
+                )}
+              </>
             )}
           </div>
           <button type="button" className="modal-close tooltip-below" onClick={onClose} aria-label="Close" data-tooltip="Close">×</button>
         </div>
-        {loading && <p>Loading…</p>}
+        {!loading && !error && pred && (
+          <p className="modal-header-strip" aria-hidden="true">
+            {strikeVal != null && `$${strikeVal.toFixed(2)}`}
+            {recommendationLabel && ` ${recommendationLabel}`}
+            {latestConfidence != null && ` · ${latestConfidence.toFixed(0)}%`}
+            {pred.end_date && ` · ${formatEndsIn(pred.end_date)}`}
+          </p>
+        )}
+        {loading && <p className="modal-body-loading">Loading…</p>}
         {!loading && !error && (
           <>
             <div className="modal-tabs" role="tablist">
@@ -232,71 +303,123 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
             <div className="modal-body">
               {activeTab === "price" && (
                 <>
+                  <h3 style={{ marginTop: 0 }}>
+                    Price{" "}
+                    <span className="text-muted" title="Daily close over the period from creation to end date." data-tooltip="Daily close over the period from creation to end date.">
+                      (prediction period)
+                    </span>
+                  </h3>
+                  <p className="modal-section-desc">Daily close price over the prediction window.</p>
                   {prices.length > 0 ? (
-                    <>
-                      <h3 style={{ marginTop: 0 }}>Price (prediction period)</h3>
-                      <p className="modal-section-desc">Daily close price over the prediction window.</p>
-                      <div className="chart-placeholder" style={{ minHeight: 220 }}>
-                        <ResponsiveContainer width="100%" height={220}>
-                          <RechartsLineChart data={priceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
-                            <XAxis
-                              dataKey="date"
-                              tick={{ fontSize: 11 }}
-                              tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
-                            />
-                            <YAxis
-                              domain={["auto", "auto"]}
-                              tick={{ fontSize: 11 }}
-                              tickFormatter={(v) => (typeof v === "number" ? v.toFixed(1) : String(v))}
-                            />
-                            <Tooltip
-                              contentStyle={{ fontSize: "12px" }}
-                              labelFormatter={(label) => `Date: ${label}`}
-                              formatter={(value: number) => [`Close: $${value.toFixed(2)}`, "Close"]}
-                            />
-                            <Line type="monotone" dataKey="close" stroke="#1e3a5f" strokeWidth={2} dot={false} name="Close" />
-                          </RechartsLineChart>
-                        </ResponsiveContainer>
-                      </div>
-                      <h3 style={{ marginTop: "var(--space-lg)" }}>Price (last 120 days)</h3>
-                      <p className="modal-section-desc">Daily close for broader context.</p>
-                      <div className="chart-placeholder" style={{ minHeight: 220 }}>
-                        <ResponsiveContainer width="100%" height={220}>
-                          <RechartsLineChart data={priceChartData120} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
-                            <XAxis
-                              dataKey="date"
-                              tick={{ fontSize: 11 }}
-                              tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
-                            />
-                            <YAxis
-                              domain={["auto", "auto"]}
-                              tick={{ fontSize: 11 }}
-                              tickFormatter={(v) => (typeof v === "number" ? v.toFixed(1) : String(v))}
-                            />
-                            <Tooltip
-                              contentStyle={{ fontSize: "12px" }}
-                              labelFormatter={(label) => `Date: ${label}`}
-                              formatter={(value: number) => [`Close: $${value.toFixed(2)}`, "Close"]}
-                            />
-                            <Line type="monotone" dataKey="close" stroke="#1e3a5f" strokeWidth={2} dot={false} name="Close" />
-                          </RechartsLineChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </>
+                    <div className="chart-placeholder" style={{ minHeight: 220 }}>
+                      <ResponsiveContainer width="100%" height={220}>
+                        <RechartsLineChart data={priceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                          <XAxis
+                            dataKey="date"
+                            tick={{ fontSize: 11 }}
+                            tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
+                          />
+                          <YAxis
+                            domain={["auto", "auto"]}
+                            tick={{ fontSize: 11 }}
+                            tickFormatter={(v) => (typeof v === "number" ? v.toFixed(1) : String(v))}
+                          />
+                          <Tooltip
+                            contentStyle={{ fontSize: "12px" }}
+                            labelFormatter={(label) => `Date: ${label}`}
+                            formatter={(value: number | undefined) => [value != null ? `Close: $${value.toFixed(2)}` : "—", "Close"]}
+                          />
+                          <Line type="monotone" dataKey="close" stroke="var(--chart-price)" strokeWidth={2} dot={false} name="Close" />
+                        </RechartsLineChart>
+                      </ResponsiveContainer>
+                    </div>
                   ) : (
-                    <p className="chart-placeholder">No cached data for this symbol.</p>
+                    <p className="chart-placeholder empty-state-hint">No cached data for this symbol. Refresh or backfill to load prices.</p>
                   )}
                 </>
               )}
-              {activeTab === "ohlc" && (
+              {activeTab === "prediction_history" && (
                 <>
-                  <h3 style={{ marginTop: 0 }}>OHLC data</h3>
-                  <p className="modal-section-desc">Open, high, low, close, and volume for each trading day in the prediction period.</p>
+                  <h3 style={{ marginTop: 0 }}>
+                    Prediction history{" "}
+                    <span className="text-muted" title="Suggested strike (price target) and model confidence over time." data-tooltip="Suggested strike (price target) and model confidence over time.">
+                      (strike &amp; confidence)
+                    </span>
+                  </h3>
+                  <p className="modal-section-desc">Suggested strike and confidence per day as the model recalculates.</p>
+                  {confidenceTrendText && <p className="modal-section-desc" style={{ marginBottom: "var(--space-sm)" }}>{confidenceTrendText}</p>}
+                  {strikeChartData.length > 0 ? (
+                    <div className="chart-placeholder" style={{ minHeight: 220 }}>
+                      <ResponsiveContainer width="100%" height={220}>
+                        <RechartsLineChart data={strikeChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                          <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")} />
+                          <YAxis
+                            yAxisId="strike"
+                            domain={["auto", "auto"]}
+                            tick={{ fontSize: 11 }}
+                            tickFormatter={(v) => (typeof v === "number" ? `$${v.toFixed(1)}` : String(v))}
+                          />
+                          <YAxis yAxisId="confidence" orientation="right" domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
+                          <Tooltip
+                            contentStyle={{ fontSize: "12px" }}
+                            labelFormatter={(label) => `Day: ${label}`}
+                            formatter={(value: number | undefined, name?: string) => {
+                              if (value == null) return ["—", name ?? ""]
+                              return name === "Strike" ? [`$${value.toFixed(2)}`, "Strike"] : [`${value.toFixed(1)}%`, "Confidence"]
+                            }}
+                          />
+                          <Legend />
+                          <Line yAxisId="strike" type="monotone" dataKey="strike" stroke="var(--chart-strike)" strokeWidth={2} dot={false} name="Strike ($)" />
+                          <Line yAxisId="confidence" type="monotone" dataKey="confidence" stroke="var(--chart-confidence)" strokeWidth={2} dot={false} name="Confidence (%)" />
+                        </RechartsLineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <p className="chart-placeholder empty-state-hint">No prediction history yet. Refresh or load the page to record strike and confidence over time.</p>
+                  )}
+                </>
+              )}
+              {activeTab === "details" && pred && (
+                <>
+                  <h3 style={{ marginTop: 0 }}>Details</h3>
+                  <p className="modal-section-desc">Summary matching the prediction card.</p>
+                  <div className="modal-features-wrap">
+                    <table className="modal-detail-table">
+                      <tbody>
+                        <tr><td>Symbol</td><td>{pred.symbol}</td></tr>
+                        <tr><td>Source</td><td>{(pred.source || "manual") === "best_trade" ? "Best Trade" : "Manual"}</td></tr>
+                        <tr><td>Created</td><td>{pred.created_at?.slice(0, 10) ?? "—"}</td></tr>
+                        <tr><td>End date</td><td>{pred.end_date?.slice(0, 10) ?? "—"}</td></tr>
+                        <tr><td>Horizon</td><td>{pred.horizon ?? "—"}</td></tr>
+                        <tr><td>Days</td><td>{elapsed} elapsed · {remaining} remaining</td></tr>
+                        <tr>
+                          <td>Initial prediction</td>
+                          <td>
+                            {pred.suggested_strike != null ? `$${Number(pred.suggested_strike).toFixed(2)}` : "—"}{" "}
+                            {(pred.recommendation === "call" || pred.recommendation === "put") ? pred.recommendation.toUpperCase() : ""}{" "}
+                            {pred.confidence != null ? `${pred.confidence.toFixed(0)}%` : ""}
+                          </td>
+                        </tr>
+                        {strikeVsCloseText && (
+                          <tr><td colSpan={2}>{strikeVsCloseText}</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+              {activeTab === "data" && (
+                <>
+                  <h3 style={{ marginTop: 0 }}>OHLC</h3>
+                  <p className="modal-section-desc">
+                    <span title="Open, High, Low, Close, and Volume for each trading day." data-tooltip="Open, High, Low, Close, and Volume for each trading day.">OHLC</span>{" "}
+                    data for the prediction period.
+                  </p>
                   {prices.length > 0 ? (
-                    <div style={{ maxHeight: 360, overflow: "auto" }}>
-                      <table style={{ width: "100%", fontSize: "0.85em" }}>
+                    <div className="modal-features-wrap" style={{ maxHeight: 200 }}>
+                      <table className="modal-detail-table">
                         <thead>
                           <tr>
                             <th>Date</th>
@@ -322,89 +445,16 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                       </table>
                     </div>
                   ) : (
-                    <p className="chart-placeholder">No cached data for this symbol.</p>
+                    <p className="modal-section-desc empty-state-hint">No OHLC cached for this symbol. Refresh or backfill to load data.</p>
                   )}
-                </>
-              )}
-              {activeTab === "confidence" && (
-                <>
-                  {snapshots.length > 0 ? (
-                    <>
-                      <h3 style={{ marginTop: 0 }}>Updated prediction over time</h3>
-                      <p className="modal-section-desc">Average confidence per day as the model recalculates.</p>
-                      <div className="chart-placeholder" style={{ minHeight: 220 }}>
-                        <ResponsiveContainer width="100%" height={220}>
-                          <RechartsLineChart data={confidenceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
-                            <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")} />
-                            <YAxis
-                              domain={[0, 100]}
-                              tick={{ fontSize: 11 }}
-                              tickFormatter={(v) => `${v}%`}
-                            />
-                            <Tooltip
-                              contentStyle={{ fontSize: "12px" }}
-                              labelFormatter={(label) => `Day: ${label}`}
-                              formatter={(value: number) => [`${value.toFixed(1)}%`, "Confidence"]}
-                            />
-                            <Line type="monotone" dataKey="confidence" stroke="#2d7a3e" strokeWidth={2} dot={false} name="Confidence" />
-                          </RechartsLineChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </>
-                  ) : (
-                    <p className="text-muted">No history yet. Refresh or load the page to record confidence over time.</p>
-                  )}
-                </>
-              )}
-              {activeTab === "strike" && (
-                <>
-                  {strikeChartData.length > 0 ? (
-                    <>
-                      <h3 style={{ marginTop: 0 }}>Strike over time</h3>
-                      <p className="modal-section-desc">Suggested strike and confidence per day as the model recalculates.</p>
-                      <div className="chart-placeholder" style={{ minHeight: 220 }}>
-                        <ResponsiveContainer width="100%" height={220}>
-                          <RechartsLineChart data={strikeChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
-                            <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")} />
-                            <YAxis
-                              yAxisId="strike"
-                              domain={["auto", "auto"]}
-                              tick={{ fontSize: 11 }}
-                              tickFormatter={(v) => (typeof v === "number" ? `$${v.toFixed(1)}` : String(v))}
-                            />
-                            <YAxis yAxisId="confidence" orientation="right" domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
-                            <Tooltip
-                              contentStyle={{ fontSize: "12px" }}
-                              labelFormatter={(label) => `Day: ${label}`}
-                              formatter={(value: number, name: string) =>
-                                name === "Strike" ? [`$${value.toFixed(2)}`, "Strike"] : [`${value.toFixed(1)}%`, "Confidence"]
-                              }
-                            />
-                            <Line yAxisId="strike" type="monotone" dataKey="strike" stroke="#1e3a5f" strokeWidth={2} dot={false} name="Strike" />
-                            <Line yAxisId="confidence" type="monotone" dataKey="confidence" stroke="#2d7a3e" strokeWidth={2} dot={false} name="Confidence" />
-                          </RechartsLineChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </>
-                  ) : (
-                    <p className="text-muted">No strike history yet. Refresh or load the page to record strike over time.</p>
-                  )}
-                </>
-              )}
-              {activeTab === "features" && pred && (
-                <>
-                  <h3 style={{ marginTop: 0 }}>Features by date</h3>
+                  <h3 style={{ marginTop: "var(--space-lg)" }}>Features by date</h3>
                   <p className="modal-section-desc">Feature vector at prediction time and on each refresh day (for logging and backtest).</p>
-                  {featurePages.length > 0 && currentFeaturePage && (
+                  {pred && featurePages.length > 0 && currentFeaturePage ? (
                     <>
                       {currentFeaturePage.features_json ? (
                         <>
                           <h4 className="modal-features-table-title">
-                            {currentFeaturePage.label === "At prediction"
-                              ? `At prediction (${currentFeaturePage.date})`
-                              : currentFeaturePage.date}
+                            {currentFeaturePage.label === "At prediction" ? `At prediction (${currentFeaturePage.date})` : currentFeaturePage.date}
                           </h4>
                           <FeaturesTable featuresJson={currentFeaturePage.features_json} />
                           {currentFeaturePage.feature_set_version && (
@@ -423,48 +473,31 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                           aria-label="Select feature set version"
                         >
                           {featurePages.map((p, i) => (
-                            <option key={p.date} value={p.date}>
-                              {i + 1}
-                            </option>
+                            <option key={p.date} value={p.date}>{i + 1}</option>
                           ))}
                         </select>
                       </div>
                     </>
-                  )}
-                  {featurePages.length === 0 && (
+                  ) : pred && pred.features_json ? (
                     <>
-                      {pred.features_json ? (
-                        <>
-                          <FeaturesTable featuresJson={pred.features_json} />
-                          {pred.feature_set_version && <p className="text-caption" style={{ marginTop: "var(--space-sm)" }}>Feature set version: {pred.feature_set_version}</p>}
-                        </>
-                      ) : (
-                        <p className="text-caption">Not recorded (prediction created before this was added).</p>
-                      )}
+                      <FeaturesTable featuresJson={pred.features_json} />
+                      {pred.feature_set_version && <p className="text-caption" style={{ marginTop: "var(--space-sm)" }}>Feature set version: {pred.feature_set_version}</p>}
                     </>
+                  ) : (
+                    <p className="modal-section-desc empty-state-hint">No features recorded (prediction created before this was added).</p>
                   )}
                 </>
               )}
-              {activeTab === "features" && !pred && <p className="text-muted">No prediction data.</p>}
               {activeTab === "resolution" && pred && pred.resolved_at != null && (
                 <>
                   <h3 style={{ marginTop: 0 }}>Resolution detail</h3>
                   <p className="modal-section-desc">Strike, end close, and outcome for this prediction.</p>
                   <div className="modal-features-wrap">
-                    <table className="modal-features-table">
+                    <table className="modal-detail-table">
                       <tbody>
-                        <tr>
-                          <td>Strike</td>
-                          <td>{pred.suggested_strike != null ? `$${Number(pred.suggested_strike).toFixed(2)}` : "—"}</td>
-                        </tr>
-                        <tr>
-                          <td>End close</td>
-                          <td>{pred.end_close != null ? `$${Number(pred.end_close).toFixed(2)}` : "—"}</td>
-                        </tr>
-                        <tr>
-                          <td>Outcome</td>
-                          <td>{pred.outcome === 1 ? "Hit" : "Miss"}</td>
-                        </tr>
+                        <tr><td>Strike</td><td>{pred.suggested_strike != null ? `$${Number(pred.suggested_strike).toFixed(2)}` : "—"}</td></tr>
+                        <tr><td>End close</td><td>{pred.end_close != null ? `$${Number(pred.end_close).toFixed(2)}` : "—"}</td></tr>
+                        <tr><td>Outcome</td><td>{pred.outcome === 1 ? "Hit" : "Miss"}</td></tr>
                       </tbody>
                     </table>
                   </div>

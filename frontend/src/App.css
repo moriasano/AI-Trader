@@ -433,6 +433,26 @@
   color: var(--color-success);
   border: 1px solid var(--color-success-border);
 }
+.modal-source-badge--hit {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
+}
+.modal-source-badge--miss {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  border: 1px solid var(--color-error-border);
+}
+.modal-header-strip {
+  font-size: var(--font-size-caption);
+  color: var(--color-muted);
+  margin: -0.25rem 0 var(--space-sm) 0;
+  line-height: 1.4;
+}
+.modal-body-loading {
+  padding: var(--space-lg);
+  color: var(--color-muted);
+}
 .modal-close {
   flex-shrink: 0;
   padding: var(--space-xs) var(--space-sm);
@@ -451,6 +471,22 @@
   background: var(--color-surface-hover);
 }
 
+/* Advanced modal: fixed size so content doesn’t resize when switching tabs */
+.modal--advanced {
+  width: 700px;
+  max-width: 100vw;
+  height: 580px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-lg);
+}
+.modal--advanced .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
 .modal-tabs {
   display: flex;
   gap: var(--space-xs);
@@ -467,7 +503,8 @@
   color: var(--color-muted);
   cursor: pointer;
   transition: color var(--duration-interaction) var(--ease-out),
-    border-bottom-color var(--duration-interaction) var(--ease-out);
+    border-bottom-color var(--duration-interaction) var(--ease-out),
+    opacity var(--duration-interaction) var(--ease-out);
 }
 .modal-tab:hover {
   color: var(--color-text);
@@ -480,7 +517,7 @@
 .modal-body {
   min-height: 200px;
 }
-/* Brief description under each Advanced modal tab (Price, OHLC, Confidence, Features) */
+/* Secondary copy under tab content (hierarchy: primary = charts/numbers) */
 .modal-section-desc {
   font-size: var(--font-size-caption);
   color: var(--color-muted);
@@ -526,6 +563,26 @@
   text-align: right;
 }
 .modal-features-table tbody tr {
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+/* Shared key-value / data table for Details, Resolution, Data tab */
+.modal-detail-table {
+  width: 100%;
+  font-size: var(--font-size-caption);
+  border-collapse: collapse;
+}
+.modal-detail-table th,
+.modal-detail-table td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+.modal-detail-table th:last-child,
+.modal-detail-table td:last-child {
+  text-align: right;
+}
+.modal-detail-table tbody tr {
   border-bottom: 1px solid var(--color-border-light);
 }
 

@@ -37,8 +37,10 @@
 
 | Item | Where | Doc ref |
 |------|--------|---------|
-| **Advanced tab (modal)** | Update to show relevant data (features at creation, snapshots, strike/confidence over time, resolution); align with Updated semantics | [PLAN.md](PLAN.md) §5 |
+| **Advanced modal (reorg)** | **Done.** Tabs: Price (prediction period only), Prediction history (strike + confidence + legend), Details, Data (OHLC + Features), Resolution. Header strip, fixed size, backdrop blur, chart tokens, tooltips. | [HANDOFF-UI.md](HANDOFF-UI.md) § Advanced modal |
 | **Analytics tab (modal)** | Update to show useful data (accuracy by symbol/horizon, strike hit %, Best Trade vs All; time-based breakdowns) | [PLAN.md](PLAN.md) §5 |
+| **Price delta on resolved cards** | Show period return / price delta on resolved prediction cards (not inside Advanced modal). | [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) |
+| **Deferred UX (Advanced modal)** | Not implemented; document for later: focus trap in modal, Escape to close, arrow-key tab switching (#10); focus management on open/close (#14). | [HANDOFF-UI.md](HANDOFF-UI.md) |
 
 ### Strike / display (deferred or later)
 
