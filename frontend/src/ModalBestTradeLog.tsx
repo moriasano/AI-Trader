@@ -1,6 +1,6 @@
-/** Best Trade full log modal: paginated list of all suggestions, exclude/include from training. */
+/** Best Trade full log modal: list of all suggestions (same look/feel as Archive modal). Delete = permanent remove. */
 import { useCallback, useEffect, useState } from "react"
-import { getBestTradeLog, setLogEntryExcluded } from "./api"
+import { getBestTradeLog, deleteBestTradeLogEntry } from "./api"
 import type { BestTradeLogRow } from "./types"
 import type { ToastType } from "./Toast"
 import { getErrorMessage } from "./utils"
@@ -13,15 +13,23 @@ interface ModalBestTradeLogProps {
   onDashboardRefetch: () => void
 }
 
-function formatDate(s: string | null | undefined): string {
-  if (!s) return "—"
-  const d = s.slice(0, 10)
-  return d || "—"
+function formatDateRange(created: string | null | undefined, end: string | null | undefined): string {
+  if (!created || !end) return "—"
+  try {
+    const start = created.slice(0, 10)
+    const e = end.slice(0, 10)
+    const [sy, sm, sd] = start.split("-").map(Number)
+    const [ey, em, ed] = e.split("-").map(Number)
+    return `${sm}/${sd}/${String(sy).slice(-2)} to ${em}/${ed}/${String(ey).slice(-2)}`
+  } catch {
+    return `${created} to ${end}`
+  }
 }
 
-function resolveLabel(row: BestTradeLogRow): string {
-  if (row.resolved_at == null || row.outcome == null) return "Pending"
-  return row.outcome === 1 ? "Correct" : "Wrong"
+/** Result as icon: ✓ correct, ✗ wrong, — pending (matches Archive modal). */
+function resultIcon(row: BestTradeLogRow): string {
+  if (row.resolved_at == null || row.outcome == null) return "—"
+  return row.outcome === 1 ? "✓" : "✗"
 }
 
 export function ModalBestTradeLog({ onClose, onNotify, onDashboardRefetch }: ModalBestTradeLogProps) {
@@ -29,7 +37,7 @@ export function ModalBestTradeLog({ onClose, onNotify, onDashboardRefetch }: Mod
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [togglingId, setTogglingId] = useState<number | null>(null)
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null)
 
   const fetchPage = useCallback(
     async (offset: number) => {
@@ -51,28 +59,23 @@ export function ModalBestTradeLog({ onClose, onNotify, onDashboardRefetch }: Mod
     fetchPage(page * PAGE_SIZE)
   }, [page, fetchPage])
 
-  async function handleToggleExcluded(row: BestTradeLogRow) {
-    const nextExcluded = row.excluded_from_training !== 1
-    setTogglingId(row.id)
+  async function handleDelete(id: number) {
     try {
-      await setLogEntryExcluded(row.id, nextExcluded)
+      await deleteBestTradeLogEntry(id)
+      setDeleteConfirmId(null)
       await fetchPage(page * PAGE_SIZE)
       onDashboardRefetch()
-      onNotify("success", nextExcluded ? "Excluded from training" : "Included in training")
+      onNotify("success", "Entry removed from log.")
     } catch (e) {
-      onNotify("error", getErrorMessage(e, "Failed to update"))
-    } finally {
-      setTogglingId(null)
+      onNotify("error", getErrorMessage(e, "Failed to remove"))
     }
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const hasPrev = page > 0
-  const hasNext = page < totalPages - 1
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ minWidth: "480px", maxWidth: "95vw" }}>
+      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ minWidth: "600px", maxWidth: "95vw" }}>
         <div className="modal-header">
           <h2 className="modal-title">Best Trade log</h2>
           <button type="button" className="modal-close tooltip-below" onClick={onClose} aria-label="Close" data-tooltip="Close">
@@ -82,62 +85,66 @@ export function ModalBestTradeLog({ onClose, onNotify, onDashboardRefetch }: Mod
         {loading && <p>Loading…</p>}
         {!loading && (
           <>
-            <p className="text-caption" style={{ marginBottom: "0.75rem" }}>
-              All suggestions from Get Best. Excluded rows are not used for training or Performance metrics.
-            </p>
+            {total > 0 && (
+              <p className="text-muted" style={{ marginBottom: "0.75rem" }}>
+                Showing {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + rows.length} of {total} entries.
+              </p>
+            )}
             {rows.length === 0 ? (
               <p className="text-muted">No log entries yet. Run Get Best to record suggestions.</p>
             ) : (
               <>
-                <div className="best-trade-log-table-wrap" style={{ overflowX: "auto", marginBottom: "0.75rem" }}>
-                  <table className="best-trade-log-table" aria-label="Best Trade log">
-                    <thead>
-                      <tr>
-                        <th>Symbol</th>
-                        <th>Horizon</th>
-                        <th>Direction</th>
-                        <th>Confidence</th>
-                        <th>Created</th>
-                        <th>End date</th>
-                        <th>Result</th>
-                        <th>Training</th>
-                        <th scope="col"><span className="visually-hidden">Action</span></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row) => (
-                        <tr key={row.id}>
-                          <td>{row.symbol}</td>
-                          <td>{row.horizon}</td>
-                          <td>{(row.recommendation || "").toUpperCase()}</td>
-                          <td>{row.confidence != null ? `${row.confidence}%` : "—"}</td>
-                          <td>{formatDate(row.created_at)}</td>
-                          <td>{formatDate(row.end_date)}</td>
-                          <td>{resolveLabel(row)}</td>
-                          <td>{row.excluded_from_training === 1 ? <span className="badge badge-muted">Excluded</span> : "Included"}</td>
-                          <td>
+                <ul className="best-trade-log-list" aria-label="Best Trade log">
+                  {rows.map((row) => (
+                    <li key={row.id}>
+                      {deleteConfirmId === row.id ? (
+                        <>
+                          <span className="best-trade-log-sym best-trade-log-confirm-msg">Permanently remove {row.symbol} ({row.horizon}) from the log? This cannot be undone.</span>
+                          <span />
+                          <span />
+                          <span />
+                          <div className="best-trade-log-actions">
                             <button
                               type="button"
-                              className="button-sm"
-                              disabled={togglingId === row.id}
-                              onClick={() => handleToggleExcluded(row)}
+                              className="danger"
+                              onClick={() => handleDelete(row.id)}
+                              data-tooltip="Permanently remove this entry from the log"
                             >
-                              {togglingId === row.id ? "…" : row.excluded_from_training === 1 ? "Include in training" : "Exclude from training"}
+                              Confirm remove
                             </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="best-trade-log-pagination" style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-                  <span className="text-caption">
-                    {total} total · page {page + 1} of {totalPages}
-                  </span>
-                  <button type="button" className="button-sm" disabled={!hasPrev} onClick={() => setPage((p) => p - 1)}>
+                            <button type="button" onClick={() => setDeleteConfirmId(null)} data-tooltip="Cancel">
+                              Cancel
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <span className="best-trade-log-sym">{row.symbol}</span>
+                          <span className="best-trade-log-horizon">{row.horizon}</span>
+                          <span className="best-trade-log-dates">{formatDateRange(row.created_at, row.end_date)}</span>
+                          <span>{(row.recommendation || "").toUpperCase()} {row.confidence != null ? `${row.confidence}%` : "—"}</span>
+                          <span>{resultIcon(row)}</span>
+                          <div className="best-trade-log-actions">
+                            <button
+                              type="button"
+                              className="danger"
+                              onClick={() => setDeleteConfirmId(row.id)}
+                              data-tooltip="Permanently remove this entry from the log"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <div className="pagination" style={{ marginTop: "0.75rem" }}>
+                  <button type="button" disabled={page === 0} onClick={() => setPage((p) => p - 1)} data-tooltip="Previous page">
                     Previous
                   </button>
-                  <button type="button" className="button-sm" disabled={!hasNext} onClick={() => setPage((p) => p + 1)}>
+                  <span>Page {page + 1} of {totalPages}</span>
+                  <button type="button" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)} data-tooltip="Next page">
                     Next
                   </button>
                 </div>

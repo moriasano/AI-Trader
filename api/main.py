@@ -21,6 +21,7 @@ from ai_trader.db import (
     archive_prediction,
     count_best_trade_log,
     count_best_trade_predictions,
+    delete_best_trade_log_entry,
     delete_tracked_prediction,
     get_accuracy_stats,
     get_accuracy_stats_log,
@@ -400,6 +401,13 @@ class BestTradeLogExcludeRequest(BaseModel):
 def post_best_trade_log_exclude(body: BestTradeLogExcludeRequest):
     """Set excluded_from_training for a log entry (exclude from training / include again)."""
     set_log_entry_excluded(body.id, body.excluded)
+    return {"ok": True}
+
+
+@app.delete("/api/best-trade-log/{log_id}")
+def delete_best_trade_log(log_id: int):
+    """Permanently remove a best_trade_log entry (same as Delete on Archive modal)."""
+    delete_best_trade_log_entry(log_id)
     return {"ok": True}
 
 

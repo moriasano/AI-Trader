@@ -180,3 +180,7 @@ export async function setLogEntryExcluded(id: number, excluded: boolean): Promis
     body: JSON.stringify({ id, excluded }),
   })
 }
+
+export async function deleteBestTradeLogEntry(logId: number): Promise<void> {
+  await apiJson(`/best-trade-log/${logId}`, { method: "DELETE" })
+}

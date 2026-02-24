@@ -884,6 +884,16 @@ def set_log_entry_excluded(log_id: int, excluded: bool) -> None:
         conn.close()
 
 
+def delete_best_trade_log_entry(log_id: int) -> None:
+    """Permanently remove a best_trade_log row by id (same behavior as delete_tracked_prediction for Archive)."""
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM best_trade_log WHERE id = ?", (log_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def list_past_due_unresolved_log() -> List[dict]:
     """Return log rows where end_date <= today and resolved_at IS NULL (for resolution at startup/Refresh)."""
     today = datetime.utcnow().strftime("%Y-%m-%d")

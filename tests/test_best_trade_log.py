@@ -5,9 +5,10 @@ import pytest
 from ai_trader.db import (
     ensure_schema,
     get_connection,
-    upsert_best_trade_log_row,
+    delete_best_trade_log_entry,
     list_best_trade_log,
     count_best_trade_log,
+    upsert_best_trade_log_row,
     set_log_entry_excluded,
     list_past_due_unresolved_log,
     resolve_log_entry,
@@ -116,6 +117,30 @@ def test_set_log_entry_excluded(temp_db):
     set_log_entry_excluded(log_id, False)
     rows_after2 = list_best_trade_log(limit=1, offset=0)
     assert rows_after2[0]["excluded_from_training"] == 0
+
+
+def test_delete_best_trade_log_entry(temp_db):
+    ensure_schema(get_connection())
+    upsert_best_trade_log_row(
+        symbol="DEL",
+        horizon="1w",
+        recommendation="call",
+        confidence=65.0,
+        created_at="2025-01-10T10:00:00Z",
+        end_date="2025-01-17",
+        features_json="{}",
+        feature_set_version="1",
+        starting_price=100.0,
+        suggested_strike=102.0,
+    )
+    rows = list_best_trade_log(limit=100, offset=0)
+    del_rows = [r for r in rows if r["symbol"] == "DEL"]
+    assert len(del_rows) >= 1
+    log_id = del_rows[0]["id"]
+    delete_best_trade_log_entry(log_id)
+    rows_after = list_best_trade_log(limit=100, offset=0)
+    ids_after = [r["id"] for r in rows_after]
+    assert log_id not in ids_after
 
 
 def test_get_accuracy_stats_log(temp_db):
