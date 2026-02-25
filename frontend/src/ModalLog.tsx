@@ -1,11 +1,25 @@
-/** Log modal: archived predictions, paginated; Restore and Delete. Errors/success via onNotify (toast). */
-import { useEffect, useState } from "react"
-import { getArchived, restoreArchived, deletePrediction } from "./api"
+/** Log modal: archived predictions, paginated; Restore and Delete. Sort/filter aligned with Best Trade log: Sort by Ticker, Days left, Timeframe, Confidence, Date; Filter by Ticker (dropdown), Direction. */
+import { useCallback, useEffect, useState } from "react"
+import { getArchived, restoreArchived, deletePrediction, type ArchivedSortBy } from "./api"
 import type { ArchivedPage, Prediction } from "./types"
 import type { ToastType } from "./Toast"
 import { getErrorMessage } from "./utils"
 
 const PAGE_SIZE = 20
+
+const SORT_LABELS: Record<ArchivedSortBy, string> = {
+  ticker: "Ticker",
+  days_left: "Days left",
+  timeframe: "Timeframe",
+  confidence: "Confidence",
+  date: "Date",
+}
+type DirectionFilter = "all" | "call" | "put"
+const DIRECTION_OPTIONS: { value: DirectionFilter; label: string }[] = [
+  { value: "all", label: "All directions" },
+  { value: "call", label: "CALL" },
+  { value: "put", label: "PUT" },
+]
 
 function formatDateRange(created: string, end: string): string {
   if (!created || !end) return "—"
@@ -34,22 +48,38 @@ export function ModalLog({ onClose, onRestored, onNotify, onOpenAdvanced }: Moda
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null)
+  const [sortBy, setSortBy] = useState<ArchivedSortBy>("date")
+  const [filterTicker, setFilterTicker] = useState("")
+  const [filterDirection, setFilterDirection] = useState<DirectionFilter>("all")
+  const [tickers, setTickers] = useState<string[]>([])
 
-  function load() {
+  const load = useCallback(() => {
     setLoading(true)
-    getArchived(page, PAGE_SIZE)
-      .then(setData)
+    getArchived(page, PAGE_SIZE, {
+      ticker: filterTicker.trim() || undefined,
+      direction: filterDirection === "all" ? undefined : filterDirection,
+      sortBy,
+      sortDir: "asc",
+    })
+      .then((d) => {
+        setData(d)
+        if (d.tickers != null) setTickers(d.tickers)
+      })
       .catch((e) => {
         const msg = getErrorMessage(e, "Failed to load archived")
         setError(msg)
         onNotify("error", msg)
       })
       .finally(() => setLoading(false))
-  }
+  }, [page, filterTicker, filterDirection, sortBy, onNotify])
 
   useEffect(() => {
     load()
-  }, [page])
+  }, [load])
+
+  useEffect(() => {
+    setPage(0)
+  }, [filterTicker, filterDirection, sortBy])
 
   async function handleRestore(id: number) {
     try {
@@ -82,6 +112,57 @@ export function ModalLog({ onClose, onRestored, onNotify, onOpenAdvanced }: Moda
           <h2 className="modal-title">Log — Archived predictions</h2>
           <button type="button" className="modal-close tooltip-below" onClick={onClose} aria-label="Close" data-tooltip="Close">×</button>
         </div>
+        <section className="sort-filter-pane best-trade-log-sort-filter" aria-label="Sort and filter archived">
+          <div className="sort-filter-inner">
+            <label htmlFor="archived-sort-by" className="sort-filter-label">
+              Sort by
+            </label>
+            <select
+              id="archived-sort-by"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as ArchivedSortBy)}
+              aria-label="Sort archived by"
+              className="sort-filter-select"
+            >
+              {(Object.keys(SORT_LABELS) as ArchivedSortBy[]).map((key) => (
+                <option key={key} value={key}>{SORT_LABELS[key]}</option>
+              ))}
+            </select>
+
+            <span className="sort-filter-divider" aria-hidden />
+
+            <label htmlFor="archived-filter-ticker" className="sort-filter-label">
+              Ticker
+            </label>
+            <select
+              id="archived-filter-ticker"
+              value={filterTicker}
+              onChange={(e) => setFilterTicker(e.target.value)}
+              aria-label="Filter by ticker"
+              className="sort-filter-select"
+            >
+              <option value="">All tickers</option>
+              {tickers.map((sym) => (
+                <option key={sym} value={sym}>{sym}</option>
+              ))}
+            </select>
+
+            <label htmlFor="archived-filter-direction" className="sort-filter-label">
+              Direction
+            </label>
+            <select
+              id="archived-filter-direction"
+              value={filterDirection}
+              onChange={(e) => setFilterDirection(e.target.value as DirectionFilter)}
+              aria-label="Filter by direction"
+              className="sort-filter-select"
+            >
+              {DIRECTION_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+        </section>
         {loading && <p>Loading…</p>}
         {!loading && data && !error && (
           <>

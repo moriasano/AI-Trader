@@ -1,4 +1,4 @@
-/** Best Trade full log modal: list of all suggestions (same look/feel as Archive modal). Delete = permanent remove. */
+/** Best Trade full log modal: list of all suggestions (same look/feel as Archive modal). Delete = permanent remove. Sort/filter aligned with Predictions subset: Sort by Ticker, Days left, Timeframe, Confidence; Filter by Ticker (dropdown), Direction. */
 import { useCallback, useEffect, useState } from "react"
 import { getBestTradeLog, deleteBestTradeLogEntry } from "./api"
 import type { BestTradeLogRow } from "./types"
@@ -6,6 +6,21 @@ import type { ToastType } from "./Toast"
 import { getErrorMessage } from "./utils"
 
 const PAGE_SIZE = 20
+
+type LogSortBy = "ticker" | "days_left" | "timeframe" | "confidence" | "date"
+const SORT_LABELS: Record<LogSortBy, string> = {
+  ticker: "Ticker",
+  days_left: "Days left",
+  timeframe: "Timeframe",
+  confidence: "Confidence",
+  date: "Date",
+}
+type DirectionFilter = "all" | "call" | "put"
+const DIRECTION_OPTIONS: { value: DirectionFilter; label: string }[] = [
+  { value: "all", label: "All directions" },
+  { value: "call", label: "CALL" },
+  { value: "put", label: "PUT" },
+]
 
 interface ModalBestTradeLogProps {
   onClose: () => void
@@ -35,29 +50,43 @@ function resultIcon(row: BestTradeLogRow): string {
 export function ModalBestTradeLog({ onClose, onNotify, onDashboardRefetch }: ModalBestTradeLogProps) {
   const [rows, setRows] = useState<BestTradeLogRow[]>([])
   const [total, setTotal] = useState(0)
+  const [tickers, setTickers] = useState<string[]>([])
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null)
+  const [sortBy, setSortBy] = useState<LogSortBy>("ticker")
+  const [filterTicker, setFilterTicker] = useState("")
+  const [filterDirection, setFilterDirection] = useState<DirectionFilter>("all")
 
   const fetchPage = useCallback(
     async (offset: number) => {
       setLoading(true)
       try {
-        const res = await getBestTradeLog(PAGE_SIZE, offset, true)
+        const res = await getBestTradeLog(PAGE_SIZE, offset, true, {
+          ticker: filterTicker.trim() || undefined,
+          direction: filterDirection === "all" ? undefined : filterDirection,
+          sortBy,
+          sortDir: "asc",
+        })
         setRows(res.rows)
         setTotal(res.total)
+        if (res.tickers != null) setTickers(res.tickers)
       } catch (e) {
         onNotify("error", getErrorMessage(e, "Failed to load log"))
       } finally {
         setLoading(false)
       }
     },
-    [onNotify]
+    [onNotify, filterTicker, filterDirection, sortBy]
   )
 
   useEffect(() => {
     fetchPage(page * PAGE_SIZE)
   }, [page, fetchPage])
+
+  useEffect(() => {
+    setPage(0)
+  }, [filterTicker, filterDirection, sortBy])
 
   async function handleDelete(id: number) {
     try {
@@ -82,6 +111,57 @@ export function ModalBestTradeLog({ onClose, onNotify, onDashboardRefetch }: Mod
             ×
           </button>
         </div>
+        <section className="sort-filter-pane best-trade-log-sort-filter" aria-label="Sort and filter log">
+          <div className="sort-filter-inner">
+            <label htmlFor="log-sort-by" className="sort-filter-label">
+              Sort by
+            </label>
+            <select
+              id="log-sort-by"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as LogSortBy)}
+              aria-label="Sort log by"
+              className="sort-filter-select"
+            >
+              {(Object.keys(SORT_LABELS) as LogSortBy[]).map((key) => (
+                <option key={key} value={key}>{SORT_LABELS[key]}</option>
+              ))}
+            </select>
+
+            <span className="sort-filter-divider" aria-hidden />
+
+            <label htmlFor="log-filter-ticker" className="sort-filter-label">
+              Ticker
+            </label>
+            <select
+              id="log-filter-ticker"
+              value={filterTicker}
+              onChange={(e) => setFilterTicker(e.target.value)}
+              aria-label="Filter by ticker"
+              className="sort-filter-select"
+            >
+              <option value="">All tickers</option>
+              {tickers.map((sym) => (
+                <option key={sym} value={sym}>{sym}</option>
+              ))}
+            </select>
+
+            <label htmlFor="log-filter-direction" className="sort-filter-label">
+              Direction
+            </label>
+            <select
+              id="log-filter-direction"
+              value={filterDirection}
+              onChange={(e) => setFilterDirection(e.target.value as DirectionFilter)}
+              aria-label="Filter by direction"
+              className="sort-filter-select"
+            >
+              {DIRECTION_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+        </section>
         {loading && <p>Loading…</p>}
         {!loading && (
           <>

@@ -190,6 +190,8 @@ export interface BestTradeLogRow {
 export interface BestTradeLogResponse {
   rows: BestTradeLogRow[]
   total: number
+  /** Distinct symbols in the log (for ticker filter dropdown) */
+  tickers?: string[]
 }
 
 export interface ArchivedPage {
@@ -197,4 +199,6 @@ export interface ArchivedPage {
   total: number
   page: number
   page_size: number
+  /** Distinct symbols in archived (for ticker filter dropdown) */
+  tickers?: string[]
 }

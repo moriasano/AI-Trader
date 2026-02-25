@@ -30,7 +30,11 @@ from ai_trader.db import (
     get_prediction_snapshots_by_day,
     get_tracked_prediction,
     list_archived_predictions,
+    list_archived_predictions_paginated,
+    count_archived_predictions,
+    list_archived_tickers,
     list_best_trade_log,
+    list_best_trade_log_tickers,
     list_tracked_predictions,
     list_watchlist_symbols,
     remove_watchlist_symbol,
@@ -251,17 +255,32 @@ def get_prices(symbol: str):
 # ---------------------------------------------------------------------------
 
 @app.get("/api/archived")
-def list_archived(page: int = 0, page_size: int = 20):
-    """List archived predictions with pagination."""
-    all_archived = list_archived_predictions()
-    total = len(all_archived)
-    start = max(0, page * page_size)
-    chunk = all_archived[start : start + page_size]
+def list_archived(
+    page: int = 0,
+    page_size: int = 20,
+    ticker: Optional[str] = None,
+    direction: Optional[str] = None,
+    sort_by: Optional[str] = None,
+    sort_dir: Optional[str] = None,
+):
+    """List archived predictions with pagination. Sort: ticker, days_left, timeframe, confidence, date. Filter: ticker, direction. Returns tickers for dropdown."""
+    offset = max(0, page * page_size)
+    rows = list_archived_predictions_paginated(
+        limit=page_size,
+        offset=offset,
+        symbol=ticker,
+        direction=direction,
+        sort_by=sort_by or "created_at",
+        sort_dir=sort_dir or "desc",
+    )
+    total = count_archived_predictions(symbol=ticker, direction=direction)
+    tickers = list_archived_tickers()
     return {
-        "items": [_serialize_prediction(p) for p in chunk],
+        "items": [_serialize_prediction(p) for p in rows],
         "total": total,
         "page": page,
         "page_size": page_size,
+        "tickers": tickers,
     }
 
 
@@ -385,11 +404,35 @@ def get_best_prediction_latest():
 # ---------------------------------------------------------------------------
 
 @app.get("/api/best-trade-log")
-def get_best_trade_log(limit: int = 20, offset: int = 0, include_excluded: bool = True):
-    """Paginated list of best_trade_log entries for the View log modal."""
-    rows = list_best_trade_log(limit=limit, offset=offset, include_excluded=include_excluded)
-    total = count_best_trade_log(include_excluded=include_excluded)
-    return {"rows": rows, "total": total}
+def get_best_trade_log(
+    limit: int = 20,
+    offset: int = 0,
+    include_excluded: bool = True,
+    ticker: Optional[str] = None,
+    timeframe: Optional[str] = None,
+    direction: Optional[str] = None,
+    sort_by: Optional[str] = None,
+    sort_dir: Optional[str] = None,
+):
+    """Paginated list of best_trade_log entries for the View log modal. Sort: ticker, days_left, timeframe, confidence. Filter: ticker, direction. Returns tickers for dropdown."""
+    rows = list_best_trade_log(
+        limit=limit,
+        offset=offset,
+        include_excluded=include_excluded,
+        symbol=ticker,
+        horizon=timeframe,
+        direction=direction,
+        sort_by=sort_by or "created_at",
+        sort_dir=sort_dir or "desc",
+    )
+    total = count_best_trade_log(
+        include_excluded=include_excluded,
+        symbol=ticker,
+        horizon=timeframe,
+        direction=direction,
+    )
+    tickers = list_best_trade_log_tickers(include_excluded=include_excluded)
+    return {"rows": rows, "total": total, "tickers": tickers}
 
 
 class BestTradeLogExcludeRequest(BaseModel):

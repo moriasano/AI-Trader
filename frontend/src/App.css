@@ -87,12 +87,16 @@
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
 }
-.sort-filter-select {
+.sort-filter-select,
+.sort-filter-input {
   padding: var(--space-xs) var(--space-sm);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-body);
   background: var(--color-surface);
+}
+.sort-filter-input {
+  min-width: 8rem;
 }
 .sort-filter-divider {
   width: 1px;

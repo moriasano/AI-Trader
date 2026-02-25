@@ -271,6 +271,85 @@ def list_archived_predictions() -> List[dict]:
         conn.close()
 
 
+def list_archived_predictions_paginated(
+    limit: int = 20,
+    offset: int = 0,
+    symbol: Optional[str] = None,
+    direction: Optional[str] = None,
+    sort_by: str = "created_at",
+    sort_dir: str = "desc",
+) -> List[dict]:
+    """
+    Return archived predictions with pagination, optional filter and sort.
+    sort_by: ticker | days_left | timeframe | confidence | date (date = created_at).
+    sort_dir: asc | desc.
+    """
+    conn = get_connection()
+    try:
+        conditions = ["archived = 1"]
+        params: List[object] = []
+        if symbol and symbol.strip():
+            conditions.append("LOWER(TRIM(symbol)) = LOWER(TRIM(?))")
+            params.append(symbol.strip())
+        if direction and direction.strip():
+            conditions.append("LOWER(TRIM(recommendation)) = LOWER(TRIM(?))")
+            params.append(direction.strip())
+        where_sql = " AND ".join(conditions)
+        order_col = {
+            "ticker": "symbol",
+            "days_left": "end_date",
+            "timeframe": "horizon",
+            "confidence": "confidence",
+            "date": "created_at",
+        }.get(sort_by, "created_at")
+        dir_sql = "DESC" if (sort_dir or "desc").lower() == "desc" else "ASC"
+        sql = (
+            f"SELECT {_TRACKED_PREDICTIONS_SELECT} FROM tracked_predictions "
+            f"WHERE {where_sql} ORDER BY {order_col} {dir_sql}, id DESC LIMIT ? OFFSET ?"
+        )
+        params.extend([limit, offset])
+        cur = conn.execute(sql, params)
+        rows = cur.fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def count_archived_predictions(
+    symbol: Optional[str] = None,
+    direction: Optional[str] = None,
+) -> int:
+    """Count archived predictions with same filters as list_archived_predictions_paginated."""
+    conn = get_connection()
+    try:
+        conditions = ["archived = 1"]
+        params: List[object] = []
+        if symbol and symbol.strip():
+            conditions.append("LOWER(TRIM(symbol)) = LOWER(TRIM(?))")
+            params.append(symbol.strip())
+        if direction and direction.strip():
+            conditions.append("LOWER(TRIM(recommendation)) = LOWER(TRIM(?))")
+            params.append(direction.strip())
+        where_sql = " AND ".join(conditions)
+        sql = f"SELECT COUNT(*) FROM tracked_predictions WHERE {where_sql}"
+        cur = conn.execute(sql, params)
+        return cur.fetchone()[0]
+    finally:
+        conn.close()
+
+
+def list_archived_tickers() -> List[str]:
+    """Return distinct symbols from archived predictions (for dropdown). Sorted A–Z."""
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "SELECT DISTINCT symbol FROM tracked_predictions WHERE archived = 1 ORDER BY symbol ASC"
+        )
+        return [row[0] for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
 def archive_prediction(prediction_id: int) -> None:
     """Mark a prediction as archived. It will no longer appear in the active watchlist."""
     conn = get_connection()
@@ -830,8 +909,14 @@ def list_best_trade_log(
     limit: int = 50,
     offset: int = 0,
     include_excluded: bool = True,
+    symbol: Optional[str] = None,
+    horizon: Optional[str] = None,
+    direction: Optional[str] = None,
+    sort_by: str = "created_at",
+    sort_dir: str = "desc",
 ) -> List[dict]:
-    """Return log rows for modal (paginated). Order by created_at DESC. include_excluded: include rows with excluded_from_training=1."""
+    """Return log rows for modal (paginated). Filters: symbol (case-insensitive), horizon, direction (call/put).
+    sort_by: ticker | days_left | timeframe | confidence | created_at. sort_dir: asc | desc."""
     conn = get_connection()
     try:
         ensure_schema(conn)
@@ -841,10 +926,31 @@ def list_best_trade_log(
             "features_json, feature_set_version, starting_price, suggested_strike "
             "FROM best_trade_log "
         )
+        conditions = []
+        params: List[object] = []
         if not include_excluded:
-            sql += "WHERE excluded_from_training = 0 "
-        sql += "ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
-        params = (limit, offset)
+            conditions.append("excluded_from_training = 0")
+        if symbol and symbol.strip():
+            conditions.append("LOWER(TRIM(symbol)) = LOWER(TRIM(?))")
+            params.append(symbol.strip())
+        if horizon and horizon.strip():
+            conditions.append("horizon = ?")
+            params.append(horizon.strip())
+        if direction and direction.strip():
+            conditions.append("LOWER(TRIM(recommendation)) = LOWER(TRIM(?))")
+            params.append(direction.strip())
+        if conditions:
+            sql += "WHERE " + " AND ".join(conditions) + " "
+        order_col = {
+            "ticker": "symbol",
+            "days_left": "end_date",
+            "timeframe": "horizon",
+            "confidence": "confidence",
+            "date": "created_at",
+        }.get(sort_by, "created_at")
+        dir_sql = "DESC" if (sort_dir or "desc").lower() == "desc" else "ASC"
+        sql += f"ORDER BY {order_col} {dir_sql}, id DESC LIMIT ? OFFSET ?"
+        params.extend([limit, offset])
         cur = conn.execute(sql, params)
         rows = cur.fetchall()
         keys = [
@@ -857,15 +963,48 @@ def list_best_trade_log(
         conn.close()
 
 
-def count_best_trade_log(include_excluded: bool = True) -> int:
-    """Total count of log rows (for pagination)."""
+def list_best_trade_log_tickers(include_excluded: bool = True) -> List[str]:
+    """Return distinct symbols from best_trade_log (for dropdown). Sorted A–Z."""
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        sql = "SELECT DISTINCT symbol FROM best_trade_log"
+        if not include_excluded:
+            sql += " WHERE excluded_from_training = 0"
+        sql += " ORDER BY symbol ASC"
+        cur = conn.execute(sql)
+        return [row[0] for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def count_best_trade_log(
+    include_excluded: bool = True,
+    symbol: Optional[str] = None,
+    horizon: Optional[str] = None,
+    direction: Optional[str] = None,
+) -> int:
+    """Total count of log rows (for pagination). Uses same filters as list_best_trade_log."""
     conn = get_connection()
     try:
         ensure_schema(conn)
         sql = "SELECT COUNT(*) FROM best_trade_log"
+        conditions = []
+        params: List[object] = []
         if not include_excluded:
-            sql += " WHERE excluded_from_training = 0"
-        cur = conn.execute(sql)
+            conditions.append("excluded_from_training = 0")
+        if symbol and symbol.strip():
+            conditions.append("LOWER(TRIM(symbol)) = LOWER(TRIM(?))")
+            params.append(symbol.strip())
+        if horizon and horizon.strip():
+            conditions.append("horizon = ?")
+            params.append(horizon.strip())
+        if direction and direction.strip():
+            conditions.append("LOWER(TRIM(recommendation)) = LOWER(TRIM(?))")
+            params.append(direction.strip())
+        if conditions:
+            sql += " WHERE " + " AND ".join(conditions)
+        cur = conn.execute(sql, params) if params else conn.execute(sql)
         return cur.fetchone()[0]
     finally:
         conn.close()

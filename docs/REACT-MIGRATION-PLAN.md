@@ -123,7 +123,7 @@ If running `uvicorn` from npm is awkward (e.g. Windows), alternatives: a small P
 - **Advanced (detail) modal:** Fetch `/api/predictions/:id`, `/api/predictions/:id/snapshots`, `/api/prices/:symbol`; show price chart, OHLC table, confidence-over-time chart, “Features at prediction time” if present.
 - **Archive:** `POST /api/predictions/:id/archive`; confirm if not expired.
 - **Remove:** `DELETE /api/predictions/:id`; confirm.
-- **View Archived (Log):** `GET /api/archived?page=&page_size=`; list with Restore and Delete (with confirm); pagination controls.
+- **View Archived (Log):** `GET /api/archived?page=&page_size=&ticker=&direction=&sort_by=&sort_dir=`; list with Sort by (Ticker, Days left, Timeframe, Confidence, Date), Filter by Ticker (dropdown), Direction; Restore and Delete (with confirm); pagination; response includes `tickers` for dropdown.
 - **Analytics:** `GET /api/analytics`; show metrics, distribution charts, accuracy (same info as Streamlit).
 - **Refresh:** `POST /api/refresh` then re-fetch `GET /api/predictions`.
 - **Backfill:** `POST /api/backfill` then optionally re-fetch.

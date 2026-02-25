@@ -91,8 +91,26 @@ export async function deletePrediction(id: number): Promise<void> {
   await apiJson<{ ok?: boolean }>(`/predictions/${id}`, { method: "DELETE" })
 }
 
-export async function getArchived(page = 0, pageSize = 20): Promise<import("./types").ArchivedPage> {
-  return apiJson(`/archived?page=${page}&page_size=${pageSize}`)
+export type ArchivedSortBy = "ticker" | "days_left" | "timeframe" | "confidence" | "date"
+
+export interface ArchivedParams {
+  ticker?: string
+  direction?: string
+  sortBy?: ArchivedSortBy
+  sortDir?: "asc" | "desc"
+}
+
+export async function getArchived(
+  page = 0,
+  pageSize = 20,
+  opts?: ArchivedParams
+): Promise<import("./types").ArchivedPage> {
+  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) })
+  if (opts?.ticker?.trim()) params.set("ticker", opts.ticker.trim())
+  if (opts?.direction?.trim()) params.set("direction", opts.direction.trim())
+  if (opts?.sortBy) params.set("sort_by", opts.sortBy)
+  if (opts?.sortDir) params.set("sort_dir", opts.sortDir)
+  return apiJson(`/archived?${params}`)
 }
 
 export async function restoreArchived(id: number): Promise<void> {
@@ -164,12 +182,31 @@ export async function postBestPredictionTrack(payload: import("./types").BestTra
   })
 }
 
+export interface BestTradeLogParams {
+  limit?: number
+  offset?: number
+  includeExcluded?: boolean
+  ticker?: string
+  direction?: string
+  sortBy?: "ticker" | "days_left" | "timeframe" | "confidence" | "date"
+  sortDir?: "asc" | "desc"
+}
+
 export async function getBestTradeLog(
   limit: number = 20,
   offset: number = 0,
-  includeExcluded: boolean = true
+  includeExcluded: boolean = true,
+  opts?: BestTradeLogParams
 ): Promise<import("./types").BestTradeLogResponse> {
-  const params = new URLSearchParams({ limit: String(limit), offset: String(offset), include_excluded: String(includeExcluded) })
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+    include_excluded: String(includeExcluded),
+  })
+  if (opts?.ticker?.trim()) params.set("ticker", opts.ticker.trim())
+  if (opts?.direction?.trim()) params.set("direction", opts.direction.trim())
+  if (opts?.sortBy) params.set("sort_by", opts.sortBy)
+  if (opts?.sortDir) params.set("sort_dir", opts.sortDir)
   return apiJson(`/best-trade-log?${params}`)
 }
 
