@@ -275,7 +275,10 @@ def track_best_trade_prediction(
         suggested_strike = _round_strike_to_increment(starting_price)
     features_json = json.dumps(features_dict) if features_dict is not None else None
 
-    existing = get_active_best_trade_prediction(symbol, horizon)
+    # Only update if we already have a Best Trade row for this (symbol, horizon) created *today* (UTC).
+    # Next-day Track inserts a new row so "Tracking..." appears; same-day re-Track updates and shows "Updated existing...".
+    today_utc = created_at  # already YYYY-MM-DD from now
+    existing = get_active_best_trade_prediction(symbol, horizon, created_date=today_utc)
     if existing:
         pid = existing["id"]
         update_tracked_prediction(

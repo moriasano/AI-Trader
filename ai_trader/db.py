@@ -394,18 +394,29 @@ def get_tracked_prediction(prediction_id: int) -> Optional[dict]:
         conn.close()
 
 
-def get_active_best_trade_prediction(symbol: str, horizon: str) -> Optional[dict]:
+def get_active_best_trade_prediction(
+    symbol: str,
+    horizon: str,
+    created_date: Optional[str] = None,
+) -> Optional[dict]:
     """
     Return one active (non-archived) tracked prediction with source='best_trade' for the given symbol and horizon, or None.
-    Used to decide whether to update or insert when user Tracks from Best Trade (one Best Trade row per symbol+horizon).
+    If created_date is provided (YYYY-MM-DD), only return a row created on that date (UTC).
+    Used to decide whether to update or insert when user Tracks from Best Trade:
+    one Best Trade row per (symbol, horizon, day); same-day re-Track updates, next-day Track inserts.
     """
     conn = get_connection()
     try:
-        cur = conn.execute(
+        sql = (
             f"SELECT {_TRACKED_PREDICTIONS_SELECT} FROM tracked_predictions "
-            "WHERE symbol = ? AND horizon = ? AND source = 'best_trade' AND COALESCE(archived, 0) = 0 LIMIT 1",
-            (symbol.strip().upper(), horizon),
+            "WHERE symbol = ? AND horizon = ? AND source = 'best_trade' AND COALESCE(archived, 0) = 0"
         )
+        params: list = [symbol.strip().upper(), horizon]
+        if created_date:
+            sql += " AND created_at = ?"
+            params.append(created_date)
+        sql += " LIMIT 1"
+        cur = conn.execute(sql, params)
         row = cur.fetchone()
         return dict(row) if row else None
     finally:

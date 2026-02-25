@@ -30,3 +30,23 @@ Close ($681.75) is **above** the strike ($673), so for a PUT the prediction shou
 **Pointers:** Resolution logic — `ai_trader/app_logic.py` (`resolve_past_due_predictions`, `recompute_resolved_outcomes`). Strike rules — [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) (Chunk 7). Resolved card — [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md), `frontend/src/ResolvedPredictionCard.tsx`.
 
 **Takeaway:** When resolution has a fallback (e.g. direction-only when strike is missing), prefer deriving the missing field at resolution time so the primary rule applies. For already-resolved rows, recompute and update outcome when we have the data. In the UI, derive display (message and ✓/✗) from actual data (close vs strike) so the card is correct even if stored outcome was wrong.
+
+---
+
+## 2. Best Trade Track de-dupe ignored calendar day (next-day Track updated instead of inserted)
+
+**Date:** 2025-02-25
+
+**Symptom:** User tracks a Best Trade suggestion one day (e.g. noon). Next morning (e.g. 8am California) they track the same symbol+horizon again from Best Predictions. The app showed **"Updated existing prediction"** instead of treating it as a new day’s prediction. UX was confusing: the user expected "Tracking …" for a new day.
+
+**Root cause:** De-dupe for Best Trade Track was defined as **one active row per (symbol, horizon)** with no notion of "day". `get_active_best_trade_prediction(symbol, horizon)` returned any non-archived Best Trade row for that pair. So the previous day’s row (still active, not past due) was found and **updated** instead of inserting a new row. This was a design oversight: "same prediction" should mean same (symbol, horizon) **and** same calendar day.
+
+**Fix:**
+
+1. **DB:** `get_active_best_trade_prediction(symbol, horizon, created_date=None)` — added optional `created_date` (YYYY-MM-DD). When provided, the query only returns a row whose `created_at` equals that date (UTC). So we can have one Best Trade row per **(symbol, horizon, day)**.
+2. **App logic:** In `track_best_trade_prediction`, when deciding update vs insert, we now look for an existing row **only for today (UTC)**: `get_active_best_trade_prediction(symbol, horizon, created_date=today_utc)`. If found → update ("Updated existing …"). If not (e.g. last row was yesterday) → insert ("Tracking …").
+3. **Tests:** Added `test_track_best_trade_prediction_next_day_creates_new_row` in `tests/test_track_dedup.py`; updated module docstring to describe per-day dedupe.
+
+**Pointers:** `ai_trader/db.py` (`get_active_best_trade_prediction`), `ai_trader/app_logic.py` (`track_best_trade_prediction`). Best Trade behavior — [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md). Dedupe tests — `tests/test_track_dedup.py`.
+
+**Takeaway:** When de-duping user-initiated records (e.g. "one per symbol+horizon"), consider whether **calendar day** (or another time boundary) should be part of the key. Otherwise "next day" actions can incorrectly overwrite the previous day’s record. Use UTC consistently for "today" unless product explicitly requires a user timezone.
