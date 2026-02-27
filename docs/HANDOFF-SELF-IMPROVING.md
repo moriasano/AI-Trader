@@ -75,7 +75,7 @@ Phases A, B, C, D, and D+ are **done**. **Best Trade full log done:** best_trade
 | 7 | Past accuracy as model features | D | **Done.** accuracy_global, accuracy_best_trade, accuracy_symbol, accuracy_symbol_horizon in FEATURE_NAMES; build_features; predict/train. |
 | 8 | Use only past info (point-in-time accuracy) | D+ | **Done.** as_of_date in all get_accuracy_*; train uses per-row date for accuracy columns. |
 | 9 | Learn from each outcome | D+ | **Done.** list_resolved_for_training; _build_resolved_XY (backfill accuracy for old version); concat in train_model. |
-| 10 | Point-in-time accuracy (backtest) | E | Optional later. |
+| 10 | Point-in-time accuracy (backtest) | E | Covered by **Experiments** feature: backtest evaluates current model on historical data; see [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md). |
 
 ---
 

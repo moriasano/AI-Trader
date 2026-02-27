@@ -6,7 +6,7 @@
 
 ## 1. Start here
 
-**Doc map (quick lookup):** Scope → PLAN. Architecture → ARCHITECTURE. TODOs → TODO-INDEX. UI → HANDOFF-UI. Cards → HANDOFF-CARD-DISPLAY. Strike → HANDOFF-STRIKE. ML → HANDOFF-ML. Self-improving → HANDOFF-SELF-IMPROVING. Tabs/Best Trade → TABS-BEST-TRADE-PLAN. Full log → PROPOSAL-BEST-TRADE-FULL-LOG. Patterns → CODEBASE-MAINTENANCE. Style → STYLE-GUIDE. Terms → GLOSSARY. Bugs → BUGS-FIXED. Full table: [PLAN.md §6](PLAN.md#6-documentation).
+**Doc map (quick lookup):** Scope → PLAN. Architecture → ARCHITECTURE. TODOs → TODO-INDEX. UI → HANDOFF-UI. Cards → HANDOFF-CARD-DISPLAY. Strike → HANDOFF-STRIKE. ML → HANDOFF-ML. Self-improving → HANDOFF-SELF-IMPROVING. Tabs/Best Trade → TABS-BEST-TRADE-PLAN. Full log → PROPOSAL-BEST-TRADE-FULL-LOG. **Accuracy over time** → ACCURACY-OVER-TIME-PLAN. **Experiments** → HANDOFF-EXPERIMENTS. Patterns → CODEBASE-MAINTENANCE. Style → STYLE-GUIDE. Terms → GLOSSARY. Bugs → BUGS-FIXED. Full table: [PLAN.md §6](PLAN.md#6-documentation).
 
 - **Source of truth:** [docs/PLAN.md](PLAN.md) — scope, roadmap, phases, and **doc guide** (§6) that says which doc to open for each area.
 - **Big picture:** [ARCHITECTURE.md](ARCHITECTURE.md) — layers, request flow, directory map, data stores. Use it to see how the system fits together before diving into a HANDOFF.
@@ -18,6 +18,8 @@
   - Tabs, Best Trade, watchlist → [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md)
   - Best Trade full log (proposal) → [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md)
   - Card layout (Predictions / Best Trade) → [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md)
+  - Accuracy over time (widget, chart) → [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md)
+  - Experiments (registry, backtest, tab) → [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md)
 - **Centralized patterns:** [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) — API, horizons, error handling, toast, design tokens. **Search the repo for `CENTRAL:`** to find single-source entry points.
 - **Bugs fixed (root cause + context):** [BUGS-FIXED.md](BUGS-FIXED.md) — log of non-trivial bugs and how they were fixed (for similar issues later).
 - **TODOs (big-ticket + code):** [TODO-INDEX.md](TODO-INDEX.md) — feature TODOs by category and code TODOs by importance.

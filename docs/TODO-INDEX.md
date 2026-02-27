@@ -31,7 +31,8 @@
 |------|--------|---------|
 | **Best Trade ranking by expected value** | Rank by confidence × \|price delta\|; price delta already on cards | [PLAN.md](PLAN.md) §5, [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md) Future |
 | **Duplicate / similar prediction protection** | **Best Trade Track done:** re-Track same (symbol, horizon) updates existing row (db: get_active_best_trade_prediction, update_tracked_prediction; app_logic returns (id, updated)). Manual: no de-dup; optional future warn/block. | [PLAN.md](PLAN.md) §5 |
-| **Performance widget** | Finish so we can measure accuracy over time (trend, rolling, time-bucketed). Best Trade full log will change data source + label first. | [PLAN.md](PLAN.md) §5 |
+| **Accuracy over time** | Unified performance widget at top of Predictions and Best Trade (summary + accuracy-over-time chart); detail in modal. Build **first**. | [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md), [PLAN.md](PLAN.md) §5 |
+| **Experiments** | Experiment registry (model history), backtest (no interference with backfill), Experiments tab; agent-only creation; Run backtest button. Build **after** accuracy over time. | [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md), [PLAN.md](PLAN.md) §5 |
 
 ### Modals / Analytics / Advanced
 
@@ -83,4 +84,4 @@ The following are the only in-code TODOs; they match the big-ticket items above 
 
 ---
 
-*Last updated from docs and code scan. For implementation order see [PLAN.md](PLAN.md) §5 and the proposal [PROPOSAL-BEST-TRADE-FULL-LOG.md](PROPOSAL-BEST-TRADE-FULL-LOG.md).*
+*Last updated: 2025-02-27. Accuracy over time and Experiments added; see [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md), [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md). For implementation order see [PLAN.md](PLAN.md) §5.*

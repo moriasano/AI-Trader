@@ -39,6 +39,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | **Get Best / Track** | No run limit. Get Best loads preview only (no DB write). Only Track adds to Predictions; dashboard counts tracked only. | Done |
 | **Analytics: Best Trade + All** | No dashboards on Predictions page; all metrics in **Analytics** modal. Analytics shows (1) Best Trade–only (tracked) and (2) All predictions. | Done |
 | **Sort & filter (Predictions)** | Predictions tab: Sort pane at top (Sort by: Ticker, Days left, Timeframe, Confidence); chosen sort = group headers (collapsible). Within each group: order by days left ↑ then confidence ↓. Manual Prediction moved below cards, above footer. Sort preference persisted in sessionStorage. Filters: Result (Pending/✓/✗), Source (Manual/Best Trade), Direction (CALL/PUT); date range optional later. See [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) § Sort and filter. | Done |
+| **Accuracy over time** | Unified performance widget at top of Predictions and Best Trade (summary + accuracy-over-time chart); detail in modal. Build **first** (separate from Experiments). See [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md). | Planned |
+| **Experiments** | Experiment registry (model history); backtest for current model; Experiments tab (list, backtest + live accuracy, Run backtest button). Experiments created automatically by agent when iterating (no UI "Register" button). Build **after** Accuracy over time. See [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md). | Planned |
 
 ---
 
@@ -114,6 +116,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 **Phase D and D+ (self-improving) done** — Accuracy module (get_accuracy_global, get_accuracy_for_symbol, get_accuracy_for_symbol_horizon with as_of_date, source); four accuracy features in model; point-in-time in predict and train; list_resolved_for_training + resolved rows as extra training examples (backfill for old feature_set_version). See [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md).
 
 **Next work (priority)**  
+- **Accuracy over time (first):** Unified performance widget at top of Predictions and Best Trade (summary + accuracy-over-time chart); detail in modal. See [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md).
+- **Experiments (second):** Experiment registry, backtest, Experiments tab; agent-only experiment creation. See [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md).
 - **UI polish (next):** Align UI with recent functionality (Best Trade full log, Performance “all suggestions,” View log modal, Hybrid Option A, Phase D+ from log). Polish: Advanced modal (features at creation, snapshots, strike/confidence over time, resolution); Analytics modal (accuracy by symbol/horizon, strike hit %, Best Trade vs All); Best Trade log modal styling; any layout/copy tweaks so labels and flows match current behavior.
 - **Hybrid model Option B (when enough resolved):** Option A done (generalized model + blend in predict). When we have enough resolved predictions (e.g. 300+), add **Option B** (meta-model: small model on p_ticker, p_generalized, and regime features → final probability). See [HANDOFF-ML.md](HANDOFF-ML.md).
 
@@ -124,8 +128,7 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 - **Non-blocking refresh with per-row progress:** Spinner or progress per row when refreshing many predictions.
 - **Model optimization:** Improve prediction quality, features, or horizon; tune or replace model based on tracked outcomes (see [HANDOFF-ML.md](HANDOFF-ML.md)). **Hybrid model:** Option A done (generalized + blend); Option B (meta-model) when enough resolved predictions.
 - **Advanced tab (TODO):** Update Advanced modal to show relevant data based on recent data/semantic changes. Decide what is "relevant" (e.g. features at creation, snapshots, strike/confidence over time, resolution detail; align with Updated = today’s prediction and entry-relative strike).
-- **Analytics tab (TODO):** Update Analytics modal to show useful data based on recent data/semantic changes. Decide what is "useful" (e.g. accuracy by symbol/horizon, strike hit %, Best Trade vs All; consider time-based or breakdowns that help judge system quality).
-- **Performance widget (TODO):** Finish the Performance widget so there is a clear way to measure accuracy of the system over time (e.g. trend, rolling accuracy, or time-bucketed metrics).
+- **Analytics / Performance widget:** Replaced by **Accuracy over time** (unified widget + chart) and **Experiments** (tab + backtest). See [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md) and [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md).
 - **Deleted/archived and future predictions:** When a prediction is **deleted** (from active or permanently removed from archive), the row is removed from the DB, so it already does **not** influence accuracy or future training. No TODO needed.
 - **Export watchlist (TODO):** Export predictions table to CSV or copy to clipboard.
 - **View modal: date range on chart (TODO):** Draw prediction date range (created_at → end_date) on the price chart.
@@ -171,6 +174,8 @@ Build a **local** research tool that suggests options-oriented direction (put/ca
 | Tabs, watchlist, Get Best, Track | **TABS-BEST-TRADE-PLAN.md** |
 | Best Trade full log (proposal) | **PROPOSAL-BEST-TRADE-FULL-LOG.md** — record every suggestion, log modal, split metrics, Phase D+ training from log + dedupe. |
 | Model, features, labels | **HANDOFF-ML.md** |
+| Accuracy over time (widget, chart) | **ACCURACY-OVER-TIME-PLAN.md** — unified widget, chart, build first. |
+| Experiments (registry, backtest, tab) | **HANDOFF-EXPERIMENTS.md** — model history, backtest, agent-only creation; build after accuracy over time. |
 | API surface, React structure | **REACT-MIGRATION-PLAN.md** (reference; migration complete) |
 | Resolution logic (how Phase C works) | **PHASE-C-PLAN.md** (reference; Phase C done) |
 | Bugs we've fixed (root cause, context) | **BUGS-FIXED.md** |
@@ -194,6 +199,7 @@ Agents starting development should follow this from Phase 1 so the codebase stay
 
 | Date | Change |
 |------|--------|
+| 2025-02-27 | **Accuracy over time + Experiments (planned).** Two separate features: (1) **Accuracy over time** first — unified performance widget at top of Predictions and Best Trade (summary + accuracy-over-time chart), detail in modal; see [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md). (2) **Experiments** second — experiment registry (model history), backtest (no interference with backfill), Experiments tab; experiments created automatically by agent when iterating (no "Register" button in UI); see [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md). §2 features, §5 next work, §6 doc guide updated; TODO-INDEX and AGENTS updated. |
 | 2025-02-25 | **Best Trade Track de-dupe by day.** De-dupe was one row per (symbol, horizon) so next-day Track updated yesterday's row and showed "Updated existing...". Now one row per (symbol, horizon, UTC day): get_active_best_trade_prediction(symbol, horizon, created_date=today_utc); next-day Track inserts and shows "Tracking...". See [BUGS-FIXED.md](BUGS-FIXED.md) #2. |
 | 2025-02-19 | **Duplicate prediction protection (Best Trade Track).** When user Tracks from Best Trade, if an active Best Trade prediction exists for same (symbol, horizon), update that row instead of inserting (one Best Trade row per symbol+horizon; re-Track after Refresh overwrites). db: get_active_best_trade_prediction, update_tracked_prediction; app_logic returns (id, updated); API returns updated; frontend toast "Updated existing..." vs "Tracking...". No de-dup on Predictions tab or Manual add. Tests: test_track_dedup.py. PLAN §5, TODO-INDEX, HANDOFF-UI updated. |
 | 2025-02-18 | **Next: UI polish.** Note added: align UI with recent functionality (Best Trade full log, Performance “all suggestions,” View log modal, Hybrid Option A, Phase D+); polish Advanced/Analytics/Best Trade log modals and layout. See §5 Next work and TODO-INDEX. |

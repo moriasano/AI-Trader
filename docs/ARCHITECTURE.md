@@ -68,7 +68,7 @@ flowchart TB
 | **Business logic** | Create prediction, refresh cache, resolve past-due, backfill, Best Trade preview/track. | `ai_trader/app_logic.py` |
 | **Data** | Fetch historic prices (yfinance), cache in SQLite. | `ai_trader/data/` |
 | **Model** | Per-symbol classifier + generalized model (resolved-only) blend → direction + confidence; strike from rules (entry + vol). | `ai_trader/model/` (predict, train, generalized) |
-| **Persistence** | SQLite: price_cache, tracked_predictions, prediction_snapshots, symbol_watchlist; horizons. | `ai_trader/db.py` |
+| **Persistence** | SQLite: price_cache, tracked_predictions, prediction_snapshots, symbol_watchlist, best_trade_log; horizons. Planned: experiments, backtest_runs (see [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md)). | `ai_trader/db.py` |
 | **Strike** | Predicted price at expiry (vol-based); resolution compares end_close to strike. | `ai_trader/strike.py` |
 
 ---
