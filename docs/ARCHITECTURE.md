@@ -10,7 +10,7 @@ AI Trader is a **local** research tool: you run it, it suggests **put/call + con
 
 - **Predictions tab:** Create predictions (ticker + horizon), see cards with Entry/Initial/Updated/Result (✓/✗), Advanced/Archive/Remove, Refresh, View Archived, Analytics.
 - **Best Trade tab:** Watchlist (DB), Get Best → top 3 per timeframe, Track to add to Predictions; performance dashboard for tracked-only.
-- **Under the hood:** Data (Yahoo → cache), ML (per-symbol model + generalized model blend → direction + confidence), strike (predicted price at expiry), resolution (compare outcome to prediction), accuracy in Analytics. Phase D/D+ and Hybrid Option A done.
+- **Under the hood:** Data (Yahoo → cache), ML (per-symbol model + generalized model blend → direction + confidence), strike (predicted price at expiry), resolution (compare outcome to prediction), accuracy in Analytics. Two models: ticker (1–2 yr price data + aggregated accuracy + resolved rows as examples) and generalized (trained only on resolved right/wrong); see [HANDOFF-ML.md](HANDOFF-ML.md) § Two models. Phase D/D+ and Hybrid Option A done.
 
 ---
 

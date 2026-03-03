@@ -136,12 +136,24 @@ def get_prediction(
     if model is None:
         return None
 
+    # Phase D: point-in-time accuracy as of latest data date (so predictions use current accuracy).
+    acc_global = get_accuracy_global(as_of_date=last_data_date_str, source=None)
+    acc_best_trade = get_accuracy_global(as_of_date=last_data_date_str, source="best_trade")
+    acc_symbol = get_accuracy_for_symbol(symbol, as_of_date=last_data_date_str, source=None)
+    acc_symbol_horizon = get_accuracy_for_symbol_horizon(
+        symbol, horizon, as_of_date=last_data_date_str, source=None
+    )
+
     report("Predicting…")
     X = build_features(
         df,
         lookback_days=LOOKBACK_DAYS,
         market_close=spy_df,
         vix_close=vix_df,
+        accuracy_global=acc_global,
+        accuracy_best_trade=acc_best_trade,
+        accuracy_symbol=acc_symbol,
+        accuracy_symbol_horizon=acc_symbol_horizon,
     )
     if X is None or X.empty:
         return None

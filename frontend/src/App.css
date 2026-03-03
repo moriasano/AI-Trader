@@ -129,9 +129,9 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
-/* Performance: fixed width (same as Watchlist), centered */
+/* Performance: 2/3 viewport width, centered */
 .best-trade-dashboard {
-  width: 480px;
+  width: 66.666vw;
   max-width: 100%;
   margin-left: auto;
   margin-right: auto;
@@ -196,6 +196,57 @@
   font-size: var(--font-size-default);
   margin: 0 0 var(--space-sm) 0;
 }
+
+/* Wrapper for Performance widget on Predictions page: label + centered card */
+.performance-widget-wrapper {
+  margin-bottom: var(--space-md);
+}
+.performance-widget-label {
+  font-size: var(--font-size-default);
+  margin: 0 0 var(--space-sm) 0;
+}
+.performance-widget-card {
+  width: 66.666vw;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  box-sizing: border-box;
+}
+
+/* Performance widget (Predictions + Best Trade): summary + accuracy-over-time chart */
+.performance-widget {
+  margin-bottom: 0;
+}
+.performance-widget-card .performance-widget {
+  margin-bottom: 0;
+}
+.performance-widget-loading,
+.performance-widget-error,
+.performance-widget-empty {
+  margin: 0 0 var(--space-sm) 0;
+}
+.performance-widget-summary {
+  margin: 0 0 var(--space-sm) 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: baseline;
+}
+.performance-widget-summary-item {
+  margin-right: var(--space-xs);
+}
+.performance-widget-chart {
+  margin: var(--space-sm) 0;
+}
+.performance-widget-actions {
+  margin-top: var(--space-sm);
+}
+
 .best-trade-watchlist-form {
   display: flex;
   gap: var(--space-sm);

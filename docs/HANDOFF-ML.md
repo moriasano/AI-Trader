@@ -40,6 +40,15 @@
 - **Option A (done):** Generalized model trained only on resolved predictions (creation-time features + outcome). At prediction time: `p_final = (1 − α) * p_ticker + α * p_generalized`. **Where:** Generalized model in [ai_trader/model/generalized.py](../ai_trader/model/generalized.py); cache `.model_cache/generalized_model.joblib`. **α:** `HYBRID_BLEND_ALPHA` (default 0.2) in generalized.py; when resolved count &lt; `MIN_RESOLVED_FOR_BLEND` (20), α = 0 (ticker only). **Invalidation:** Cache invalid when resolved count or FEATURE_NAMES change; load returns None and caller may retrain. Blend applied in `get_prediction` and `get_prediction_as_of`.  
 - **Option B (when enough resolved predictions):** Meta-model: small model that takes `p_ticker`, `p_generalized`, and optional regime features → final probability. Requires hundreds of resolved predictions (e.g. 300+). See PLAN.md §5 and §5.1.
 
+**Two models and how right/wrong predictions are used**
+
+| Model | Training data | Role of right/wrong |
+|-------|----------------|---------------------|
+| **Per-symbol (ticker)** | (1) **1–2 years of price data** for that symbol (OHLCV → features, forward return → labels). (2) **Point-in-time accuracy** per row (aggregated: correct/total as of that date, global / best_trade / symbol / symbol+horizon). (3) **Resolved predictions as extra rows**: each resolved prediction = one (features at creation, outcome 0/1); merged from tracked_predictions + best_trade_log, deduped. | Accuracy = **aggregated** (four numbers). Resolved rows = **individual** training examples (not aggregated). |
+| **Generalized** | **Only** resolved predictions: each row = (creation-time feature vector, outcome 0/1). No price-history rows. Min 20 resolved to train. | Entirely “right/wrong” data; each prediction is one example. Feature vectors already include accuracy (aggregated at creation time). |
+
+So: **aggregation** = the four accuracy features (correct/total, optionally by source/symbol/horizon) fed into both models. **Individual examples** = each resolved prediction added as its own (X, y) row for the ticker model and as the only training data for the generalized model. Live prediction (`get_prediction`) passes point-in-time accuracy into `build_features` so the ticker model sees current accuracy at inference; see [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) for Phase D/D+.
+
 ---
 
 ## Remaining work

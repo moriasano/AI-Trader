@@ -12,6 +12,7 @@ import {
 } from "./predictionFilterUtils"
 import { Footer } from "./Footer"
 import { BestTradeTab } from "./BestTradeTab"
+import { PerformanceWidget } from "./PerformanceWidget"
 import { ModalAdvanced } from "./ModalAdvanced"
 import { ModalAnalytics } from "./ModalAnalytics"
 import { ModalLog } from "./ModalLog"
@@ -25,7 +26,8 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [modalAdvancedId, setModalAdvancedId] = useState<number | null>(null)
   const [modalAdvancedSymbol, setModalAdvancedSymbol] = useState<string>("")
-  const [showAnalytics, setShowAnalytics] = useState(false)
+  /** "all" = opened from Predictions (show all + Best Trade); "best_trade" = opened from Best Trade (show Best Trade only). */
+  const [analyticsScope, setAnalyticsScope] = useState<"all" | "best_trade" | null>(null)
   const [showLog, setShowLog] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [backfilling, setBackfilling] = useState(false)
@@ -206,6 +208,16 @@ export default function App() {
 
       {activeTab === "predictions" && (
         <>
+          <div className="performance-widget-wrapper">
+            <h2 className="performance-widget-label">Performance</h2>
+            <div className="performance-widget-card">
+              <PerformanceWidget
+                scope="all"
+                onOpenAnalytics={() => setAnalyticsScope("all")}
+                onNotify={notify}
+              />
+            </div>
+          </div>
           <PredictionsSortFilter
             sortBy={sortBy}
             onSortByChange={setSortByPersisted}
@@ -263,7 +275,6 @@ export default function App() {
 
           <Footer
             onViewArchived={() => setShowLog(true)}
-            onAnalytics={() => setShowAnalytics(true)}
             onRefresh={handleRefresh}
             onBackfill={handleBackfill}
             refreshing={refreshing}
@@ -276,6 +287,7 @@ export default function App() {
         <BestTradeTab
           onRefetchPredictions={() => fetchPredictions({ showLoading: false })}
           onNotify={notify}
+          onOpenAnalytics={() => setAnalyticsScope("best_trade")}
           onAdvanced={handleAdvanced}
           onArchive={handleArchive}
           onRemove={handleRemove}
@@ -290,7 +302,13 @@ export default function App() {
           onNotify={notify}
         />
       )}
-      {showAnalytics && <ModalAnalytics onClose={() => setShowAnalytics(false)} onNotify={notify} />}
+      {analyticsScope != null && (
+        <ModalAnalytics
+          scope={analyticsScope}
+          onClose={() => setAnalyticsScope(null)}
+          onNotify={notify}
+        />
+      )}
       {showLog && (
         <ModalLog
           onClose={() => setShowLog(false)}

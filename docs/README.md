@@ -4,6 +4,7 @@
 
 | Doc | Purpose |
 |-----|---------|
+| [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md) | Accuracy-over-time chart, unified performance widget (done) |
 | [AGENTS.md](AGENTS.md) | Agent onboarding; first stop for AI; doc map + single-source patterns |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Big picture: layers, request flow, directory map, data stores |
 | [BUGS-FIXED.md](BUGS-FIXED.md) | Log of non-trivial bugs, root cause, and fixes |

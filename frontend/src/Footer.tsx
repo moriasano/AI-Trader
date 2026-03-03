@@ -1,7 +1,6 @@
-/** Footer: Expand all / Collapse all, View Archived, Analytics, Refresh, Backfill. All buttons use data-tooltip for hover tooltips. */
+/** Footer: Expand all / Collapse all, View Archived, Refresh, Backfill. Analytics is in the Performance widget above. All buttons use data-tooltip for hover tooltips. */
 interface FooterProps {
   onViewArchived: () => void
-  onAnalytics: () => void
   onRefresh: () => void
   onBackfill: () => void
   refreshing: boolean
@@ -10,7 +9,7 @@ interface FooterProps {
   onExpandCollapseAll?: () => void
 }
 
-export function Footer({ onViewArchived, onAnalytics, onRefresh, onBackfill, refreshing, backfilling, expandCollapseLabel, onExpandCollapseAll }: FooterProps) {
+export function Footer({ onViewArchived, onRefresh, onBackfill, refreshing, backfilling, expandCollapseLabel, onExpandCollapseAll }: FooterProps) {
   return (
     <footer className="footer">
       {expandCollapseLabel != null && onExpandCollapseAll != null && (
@@ -19,7 +18,6 @@ export function Footer({ onViewArchived, onAnalytics, onRefresh, onBackfill, ref
         </button>
       )}
       <button type="button" onClick={onViewArchived} data-tooltip="View archived predictions">View Archived</button>
-      <button type="button" onClick={onAnalytics} data-tooltip="View analytics and accuracy">Analytics</button>
       <button type="button" onClick={onRefresh} disabled={refreshing} aria-label="Refresh data and recalculate" data-tooltip="Refresh data and resolve past-due predictions">
         {refreshing ? "Refreshing…" : "Refresh"}
       </button>

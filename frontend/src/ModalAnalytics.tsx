@@ -17,11 +17,13 @@ function bucketConfidences(confidences: number[]): [string, number][] {
 }
 
 interface ModalAnalyticsProps {
+  /** When "best_trade", show only Best Trade metrics. When "all", show Best Trade + All predictions (default). */
+  scope?: "all" | "best_trade"
   onClose: () => void
   onNotify: (type: ToastType, text: string) => void
 }
 
-export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
+export function ModalAnalytics({ scope = "all", onClose, onNotify }: ModalAnalyticsProps) {
   const [data, setData] = useState<Analytics | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -53,78 +55,164 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
         {loading && <p>Loading…</p>}
         {!loading && data && !error && (
           <>
-            {data.accuracy_best_trade && (
+            {scope === "best_trade" ? (
+              /* Best Trade tab: show only Best Trade (all suggestions from log) metrics and breakdown */
               <>
-                <h3 className="analytics-subheader">Best Trade only</h3>
-                <div className="analytics-grid" style={{ marginBottom: "1rem" }}>
+                <h3 className="analytics-subheader">Best Trade (all suggestions)</h3>
+                {data.accuracy_best_trade_log ? (
+                  <>
+                    <div className="analytics-grid" style={{ marginBottom: "1rem" }}>
+                      <div className="analytics-metric">
+                        <div className="value">
+                          {data.accuracy_best_trade_log.total_resolved > 0
+                            ? `${data.accuracy_best_trade_log.accuracy_pct}%`
+                            : "—"}
+                        </div>
+                        <div className="label">Accuracy</div>
+                        <div className="label text-caption-sm">
+                          {data.accuracy_best_trade_log.total_resolved > 0
+                            ? `${data.accuracy_best_trade_log.correct}/${data.accuracy_best_trade_log.total_resolved} resolved`
+                            : "—"}
+                        </div>
+                      </div>
+                    </div>
+                    {data.accuracy_best_trade_log.total_resolved > 0 && (
+                      <>
+                        {Object.keys(data.accuracy_best_trade_log.by_symbol || {}).length > 0 && (
+                          <>
+                            <p className="analytics-caption">By symbol</p>
+                            <table className="analytics-table">
+                              <thead>
+                                <tr>
+                                  <th>Symbol</th>
+                                  <th>Correct</th>
+                                  <th>Total</th>
+                                  <th>Accuracy %</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {Object.entries(data.accuracy_best_trade_log.by_symbol).map(([sym, v]) => (
+                                  <tr key={sym}>
+                                    <td>{sym}</td>
+                                    <td>{v.correct}</td>
+                                    <td>{v.total}</td>
+                                    <td>{v.pct}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </>
+                        )}
+                        {Object.keys(data.accuracy_best_trade_log.by_horizon || {}).length > 0 && (
+                          <>
+                            <p className="analytics-caption">By horizon</p>
+                            <table className="analytics-table">
+                              <thead>
+                                <tr>
+                                  <th>Horizon</th>
+                                  <th>Correct</th>
+                                  <th>Total</th>
+                                  <th>Accuracy %</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {Object.entries(data.accuracy_best_trade_log.by_horizon).map(([h, v]) => (
+                                  <tr key={h}>
+                                    <td>{h}</td>
+                                    <td>{v.correct}</td>
+                                    <td>{v.total}</td>
+                                    <td>{v.pct}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </>
+                        )}
+                      </>
+                    )}
+                    <p className="text-caption text-muted" style={{ marginTop: "var(--space-sm)" }}>
+                      All suggestions from Get Best (whether you tracked them or not). Open Analytics from the Predictions tab to see all predictions.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-muted">No Best Trade accuracy data yet. Click Get Best to record suggestions; resolved ones will appear here.</p>
+                )}
+              </>
+            ) : (
+              /* Predictions tab: show Best Trade summary + All predictions */
+              <>
+                {data.accuracy_best_trade && (
+                  <>
+                    <h3 className="analytics-subheader">Best Trade only</h3>
+                    <div className="analytics-grid" style={{ marginBottom: "1rem" }}>
+                      <div className="analytics-metric">
+                        <div className="value">
+                          {data.accuracy_best_trade.total_resolved > 0
+                            ? `${data.accuracy_best_trade.accuracy_pct}%`
+                            : "—"}
+                        </div>
+                        <div className="label">Accuracy (Best Trade)</div>
+                        <div className="label text-caption-sm">
+                          {data.accuracy_best_trade.total_resolved > 0
+                            ? `${data.accuracy_best_trade.correct}/${data.accuracy_best_trade.total_resolved} resolved`
+                            : "—"}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <h3 className="analytics-subheader">All predictions</h3>
+                <div className="analytics-grid">
+                  <div className="analytics-metric">
+                    <div className="value">{data.active_count}</div>
+                    <div className="label">Active predictions</div>
+                  </div>
+                  <div className="analytics-metric">
+                    <div className="value">{data.archived_count}</div>
+                    <div className="label">Archived</div>
+                  </div>
                   <div className="analytics-metric">
                     <div className="value">
-                      {data.accuracy_best_trade.total_resolved > 0
-                        ? `${data.accuracy_best_trade.accuracy_pct}%`
+                      {data.accuracy.total_resolved > 0
+                        ? `${data.accuracy.accuracy_pct}%`
                         : "—"}
                     </div>
-                    <div className="label">Accuracy (Best Trade)</div>
+                    <div className="label">Accuracy (resolved)</div>
                     <div className="label text-caption-sm">
-                      {data.accuracy_best_trade.total_resolved > 0
-                        ? `${data.accuracy_best_trade.correct}/${data.accuracy_best_trade.total_resolved} resolved`
-                        : "—"}
+                      {data.accuracy.total_resolved > 0
+                        ? `${data.accuracy.correct}/${data.accuracy.total_resolved}`
+                        : "Resolve past-due to see"}
                     </div>
                   </div>
+                  {data.accuracy_strike && (
+                    <div className="analytics-metric">
+                      <div className="value">
+                        {data.accuracy_strike.total_resolved > 0
+                          ? `${data.accuracy_strike.accuracy_pct}%`
+                          : "—"}
+                      </div>
+                      <div className="label">Strike hit %</div>
+                      <div className="label text-caption-sm">
+                        {data.accuracy_strike.total_resolved > 0
+                          ? `${data.accuracy_strike.correct}/${data.accuracy_strike.total_resolved} with strike`
+                          : "Resolved predictions with strike"}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </>
-            )}
 
-            <h3 className="analytics-subheader">All predictions</h3>
-            <div className="analytics-grid">
-              <div className="analytics-metric">
-                <div className="value">{data.active_count}</div>
-                <div className="label">Active predictions</div>
-              </div>
-              <div className="analytics-metric">
-                <div className="value">{data.archived_count}</div>
-                <div className="label">Archived</div>
-              </div>
-              <div className="analytics-metric">
-                <div className="value">
-                  {data.accuracy.total_resolved > 0
-                    ? `${data.accuracy.accuracy_pct}%`
-                    : "—"}
-                </div>
-                <div className="label">Accuracy (resolved)</div>
-                <div className="label text-caption-sm">
-                  {data.accuracy.total_resolved > 0
-                    ? `${data.accuracy.correct}/${data.accuracy.total_resolved}`
-                    : "Resolve past-due to see"}
-                </div>
-              </div>
-              {data.accuracy_strike && (
-                <div className="analytics-metric">
-                  <div className="value">
-                    {data.accuracy_strike.total_resolved > 0
-                      ? `${data.accuracy_strike.accuracy_pct}%`
-                      : "—"}
-                  </div>
-                  <div className="label">Strike hit %</div>
-                  <div className="label text-caption-sm">
-                    {data.accuracy_strike.total_resolved > 0
-                      ? `${data.accuracy_strike.correct}/${data.accuracy_strike.total_resolved} with strike`
-                      : "Resolved predictions with strike"}
-                  </div>
-                </div>
-              )}
-            </div>
+                <p className="text-caption text-muted" style={{ marginTop: "var(--space-sm)" }}>
+                  Accuracy is used as a model input so suggestions can improve over time (Phase D).
+                </p>
 
-            <p className="text-caption text-muted" style={{ marginTop: "var(--space-sm)" }}>
-              Accuracy is used as a model input so suggestions can improve over time (Phase D).
-            </p>
+                {!hasPredictions && (
+                  <p className="text-muted" style={{ marginTop: "var(--space-md)" }}>No predictions yet. Create some to see analytics.</p>
+                )}
 
-            {!hasPredictions && (
-              <p className="text-muted" style={{ marginTop: "var(--space-md)" }}>No predictions yet. Create some to see analytics.</p>
-            )}
-
-            {hasPredictions && (
-              <>
-                <h3 className="analytics-subheader">Distribution</h3>
+                {hasPredictions && (
+                  <>
+                    <h3 className="analytics-subheader">Distribution</h3>
                 {Object.keys(data.by_symbol || {}).length > 0 && (
                   <>
                     <p className="analytics-caption">By symbol</p>
@@ -256,7 +344,7 @@ export function ModalAnalytics({ onClose, onNotify }: ModalAnalyticsProps) {
                   </p>
                 )}
               </>
-            )}
+            )}</> )}
 
             <p className="analytics-footer-note">This data is not yet used by model training.</p>
           </>

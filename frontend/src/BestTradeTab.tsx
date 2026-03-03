@@ -13,6 +13,7 @@ import {
 import type { BestTradeSuggestionRow, BestTradeTrackPayload } from "./types"
 import type { ToastType } from "./Toast"
 import { PredictionCard } from "./PredictionCard"
+import { PerformanceWidget } from "./PerformanceWidget"
 import { TickerInput } from "./TickerInput"
 import { ExpandableSection } from "./ExpandableSection"
 import { ModalBestTradeLog } from "./ModalBestTradeLog"
@@ -60,6 +61,7 @@ function loadPersisted(): { grid: GridRow[]; tracked: Set<string> } | null {
 interface BestTradeTabProps {
   onRefetchPredictions: () => void
   onNotify: (type: ToastType, text: string) => void
+  onOpenAnalytics: () => void
   onAdvanced: (id: number) => void
   onArchive: (id: number) => void
   onRemove: (id: number) => void
@@ -68,18 +70,17 @@ interface BestTradeTabProps {
 export function BestTradeTab({
   onRefetchPredictions,
   onNotify,
+  onOpenAnalytics,
   onAdvanced,
   onArchive,
   onRemove,
 }: BestTradeTabProps) {
-  const [dashboard, setDashboard] = useState<{ total: number; correct: number; wrong: number; pending: number; accuracy_pct: number } | null>(null)
   const [watchlist, setWatchlist] = useState<string[]>([])
   const [grid, setGrid] = useState<GridRow[]>([])
   const [trackedKeys, setTrackedKeys] = useState<Set<string>>(new Set())
   const [ticker, setTicker] = useState("")
   const [loadingWatchlist, setLoadingWatchlist] = useState(false)
   const [loadingBest, setLoadingBest] = useState(false)
-  const [loadingLatest, setLoadingLatest] = useState(true)
   const [horizonOrder, setHorizonOrder] = useState(DEFAULT_HORIZONS)
   const [logModalOpen, setLogModalOpen] = useState(false)
 
@@ -99,22 +100,18 @@ export function BestTradeTab({
     }
   }, [onNotify])
 
+  /** Called when log modal closes after a change (e.g. delete); keeps refetch in sync for future use. */
   const fetchLatest = useCallback(async () => {
-    setLoadingLatest(true)
     try {
-      const res = await getBestPredictionLatest()
-      setDashboard(res.dashboard || null)
-    } catch (e) {
-      onNotify("error", getErrorMessage(e, "Failed to load latest best prediction"))
-    } finally {
-      setLoadingLatest(false)
+      await getBestPredictionLatest()
+    } catch {
+      // ignore; widget has its own data source
     }
-  }, [onNotify])
+  }, [])
 
   useEffect(() => {
     fetchWatchlist()
-    fetchLatest()
-  }, [fetchWatchlist, fetchLatest])
+  }, [fetchWatchlist])
 
   useEffect(() => {
     const restored = loadPersisted()
@@ -200,26 +197,15 @@ export function BestTradeTab({
 
   return (
     <div className="best-trade-tab">
-      {/* 1. Performance (all suggestions from log, excluding excluded) */}
+      {/* 1. Performance: unified widget (tracked Best Trade accuracy) + link to full log */}
       <section className="best-trade-section best-trade-dashboard">
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-          <h2 className="best-trade-section-title">Performance (all suggestions)</h2>
-          <button type="button" className="button-sm" onClick={() => setLogModalOpen(true)}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", marginBottom: "var(--space-sm)" }}>
+          <h2 className="best-trade-section-title">Performance</h2>
+          <button type="button" className="button-sm" onClick={() => setLogModalOpen(true)} data-tooltip="View all Best Trade suggestions (log)">
             View log
           </button>
         </div>
-        {loadingLatest ? (
-          <p>Loading…</p>
-        ) : dashboard ? (
-          <p>
-            <strong>{dashboard.total}</strong> suggestions · {(dashboard.correct + dashboard.wrong) > 0 ? `${dashboard.accuracy_pct}%` : "—"} right
-            <small className="text-caption" style={{ display: "block" }}>
-              {dashboard.correct} right, {dashboard.wrong} wrong, {dashboard.pending} pending
-            </small>
-          </p>
-        ) : (
-          <p className="text-muted">No suggestions yet. Click Get Best to record suggestions.</p>
-        )}
+        <PerformanceWidget scope="best_trade" onOpenAnalytics={onOpenAnalytics} onNotify={onNotify} />
       </section>
       {logModalOpen && (
         <ModalBestTradeLog

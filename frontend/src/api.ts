@@ -121,6 +121,17 @@ export async function getAnalytics(): Promise<import("./types").Analytics> {
   return apiJson("/analytics")
 }
 
+export async function getAccuracyOverTime(params?: {
+  days?: number
+  source?: "all" | "best_trade" | "best_trade_log"
+}): Promise<import("./types").AccuracyOverTimeResponse> {
+  const search = new URLSearchParams()
+  if (params?.days != null) search.set("days", String(params.days))
+  if (params?.source != null) search.set("source", params.source)
+  const q = search.toString()
+  return apiJson(`/analytics/accuracy-over-time${q ? `?${q}` : ""}`)
+}
+
 export async function refresh(): Promise<{ ok: boolean; resolved: number; unresolvable: number }> {
   return apiJson("/refresh", { method: "POST" })
 }

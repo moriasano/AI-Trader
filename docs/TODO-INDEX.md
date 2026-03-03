@@ -8,7 +8,7 @@
 
 **No conflicts.** All TODOs are compatible. A few notes:
 
-- **Performance widget vs Best Trade full log:** The full log changes *what data* Best Trade Performance uses (log = “all suggestions”). The “Performance widget” TODO is about *how* we show it (trend, rolling, time-bucketed). Do full log first (data + label), then add trend/rolling as a separate enhancement.
+- **Performance widget vs Best Trade full log:** The full log changes *what data* Best Trade Performance uses (log = “all suggestions”). The “Performance widget” TODO is about *how* we show it (trend, rolling, time-bucketed). Both done: full log = View log; accuracy-over-time widget = summary + chart; Best Trade uses best_trade_log (all suggestions). Improvements: see Performance widget (improve) in table below.
 - **Phase D+ vs Best Trade full log:** Complementary. Phase D+ = “learn from resolved rows”; full log = add a second source (best_trade_log) and dedupe. Implement Phase D+ to consume tracked_predictions first; full log then adds log + dedupe.
 
 **Collapsed below:** Duplicate/similar items are single entries with “Implement in” or “(Option A → B)” where applicable, so the same work isn’t listed twice.
@@ -31,7 +31,8 @@
 |------|--------|---------|
 | **Best Trade ranking by expected value** | Rank by confidence × \|price delta\|; price delta already on cards | [PLAN.md](PLAN.md) §5, [TABS-BEST-TRADE-PLAN.md](TABS-BEST-TRADE-PLAN.md) Future |
 | **Duplicate / similar prediction protection** | **Best Trade Track done:** re-Track same (symbol, horizon) updates existing row (db: get_active_best_trade_prediction, update_tracked_prediction; app_logic returns (id, updated)). Manual: no de-dup; optional future warn/block. | [PLAN.md](PLAN.md) §5 |
-| **Accuracy over time** | Unified performance widget at top of Predictions and Best Trade (summary + accuracy-over-time chart); detail in modal. Build **first**. | [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md), [PLAN.md](PLAN.md) §5 |
+| **Accuracy over time** | **Done.** Unified PerformanceWidget at top of Predictions and Best Trade (summary: Resolved, Correctness, x of y; 90-day chart; "Analytics" opens scope-aware modal). Predictions = all tracked; Best Trade = all suggestions from log (get_accuracy_series_log, accuracy_best_trade_log). | [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md), [PLAN.md](PLAN.md) §5 |
+| **Performance widget (improve)** | Refetch after Refresh/Backfill; optional date-range selector (30/90/365 days); optional rolling-window or trend view; clearer empty state. See [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md) § TODO. | [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md) |
 | **Experiments** | Experiment registry (model history), backtest (no interference with backfill), Experiments tab; agent-only creation; Run backtest button. Build **after** accuracy over time. | [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md), [PLAN.md](PLAN.md) §5 |
 
 ### Modals / Analytics / Advanced
@@ -84,4 +85,4 @@ The following are the only in-code TODOs; they match the big-ticket items above 
 
 ---
 
-*Last updated: 2025-02-27. Accuracy over time and Experiments added; see [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md), [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md). For implementation order see [PLAN.md](PLAN.md) §5.*
+*Last updated: 2025-02-27. Accuracy over time done; Best Trade widget uses log (get_accuracy_series_log, accuracy_best_trade_log). TODO: Performance widget improvements. See [ACCURACY-OVER-TIME-PLAN.md](ACCURACY-OVER-TIME-PLAN.md) § TODO, [PLAN.md](PLAN.md) §5.*

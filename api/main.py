@@ -5,6 +5,7 @@ See docs/CODEBASE-MAINTENANCE.md and docs/AGENTS.md.
 """
 
 from contextlib import asynccontextmanager
+from datetime import date, timedelta
 from typing import Any, Optional
 
 import pandas as pd
@@ -26,6 +27,8 @@ from ai_trader.db import (
     get_accuracy_stats,
     get_accuracy_stats_log,
     get_accuracy_stats_strike,
+    get_accuracy_series,
+    get_accuracy_series_log,
     get_last_best_trade_predictions,
     get_prediction_snapshots_by_day,
     get_tracked_prediction,
@@ -467,6 +470,7 @@ def get_analytics():
     agg = aggregate_predictions_for_analytics(all_preds)
     accuracy_all = get_accuracy_stats()
     accuracy_best_trade = get_accuracy_stats(source="best_trade")
+    accuracy_best_trade_log = get_accuracy_stats_log(exclude_excluded=True)
     accuracy_strike = get_accuracy_stats_strike()
     return {
         "active_count": len(active),
@@ -474,11 +478,39 @@ def get_analytics():
         "accuracy": accuracy_all,
         "accuracy_all": accuracy_all,
         "accuracy_best_trade": accuracy_best_trade,
+        "accuracy_best_trade_log": accuracy_best_trade_log,
         "accuracy_strike": accuracy_strike,
         "by_symbol": agg["by_symbol"],
         "by_horizon": agg["by_horizon"],
         "confidences": agg["confidences"],
     }
+
+
+@app.get("/api/analytics/accuracy-over-time")
+def get_accuracy_over_time(days: int = 90, source: Optional[str] = None):
+    """
+    Time series of cumulative accuracy for the accuracy-over-time chart.
+    Each point = accuracy as of that date (only resolved predictions with end_date < date).
+    See ACCURACY-OVER-TIME-PLAN.md.
+    """
+    if days < 1 or days > 365:
+        raise HTTPException(status_code=400, detail="days must be between 1 and 365")
+    source_param = None
+    use_log = False
+    if source is not None:
+        if source not in ("all", "best_trade", "best_trade_log"):
+            raise HTTPException(status_code=400, detail="source must be 'all', 'best_trade', or 'best_trade_log'")
+        if source == "best_trade":
+            source_param = "best_trade"
+        elif source == "best_trade_log":
+            use_log = True
+            source_param = None
+    end_d = date.today()
+    start_d = end_d - timedelta(days=int(days))
+    start_str = start_d.strftime("%Y-%m-%d")
+    end_str = end_d.strftime("%Y-%m-%d")
+    points = get_accuracy_series_log(start_str, end_str) if use_log else get_accuracy_series(start_str, end_str, source=source_param)
+    return {"points": points}
 
 
 # ---------------------------------------------------------------------------

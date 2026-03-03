@@ -709,6 +709,142 @@ def get_accuracy_stats_strike(source: Optional[str] = None) -> dict:
     }
 
 
+def get_accuracy_series(
+    start_date: str,
+    end_date: str,
+    source: Optional[str] = None,
+) -> List[dict]:
+    """
+    Return cumulative accuracy as of each date in [start_date, end_date].
+    Each point uses only resolved predictions with end_date < that date (point-in-time).
+    Used for the accuracy-over-time chart. See ACCURACY-OVER-TIME-PLAN.md.
+
+    Args:
+        start_date, end_date: Inclusive date range (YYYY-MM-DD).
+        source: If "best_trade", only predictions with source='best_trade'. If None, all.
+
+    Returns:
+        List of {"date": str, "accuracy_pct": float, "total_resolved": int, "correct": int}.
+        Points with total_resolved == 0 are omitted.
+    """
+    conn = get_connection()
+    try:
+        sql = (
+            "SELECT end_date, outcome FROM tracked_predictions "
+            "WHERE resolved_at IS NOT NULL AND outcome IS NOT NULL AND end_date IS NOT NULL"
+        )
+        params: list = []
+        if source is not None:
+            sql += " AND source = ?"
+            params.append(source)
+        cur = conn.execute(sql, tuple(params))
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+
+    # Sort by end_date so we can compute cumulative counts per date
+    sorted_rows = sorted((r[0], r[1]) for r in rows if r[0])
+    if not sorted_rows:
+        return []
+
+    # Build list of calendar dates in range
+    start = datetime.strptime(start_date[:10], "%Y-%m-%d").date()
+    end_d = datetime.strptime(end_date[:10], "%Y-%m-%d").date()
+    dates = []
+    d = start
+    while d <= end_d:
+        dates.append(d.strftime("%Y-%m-%d"))
+        d += timedelta(days=1)
+
+    # For each date, cumulative counts: rows with end_date <= date (include resolutions that ended on this day)
+    result = []
+    idx = 0
+    total = 0
+    correct = 0
+    for date_str in dates:
+        date_obj = datetime.strptime(date_str, "%Y-%m-%d").date()
+        while idx < len(sorted_rows):
+            row_date_str = sorted_rows[idx][0][:10]
+            row_date = datetime.strptime(row_date_str, "%Y-%m-%d").date()
+            if row_date > date_obj:
+                break
+            total += 1
+            if sorted_rows[idx][1] == 1:
+                correct += 1
+            idx += 1
+        if total > 0:
+            pct = round(100.0 * correct / total, 1)
+            result.append({
+                "date": date_str,
+                "accuracy_pct": pct,
+                "total_resolved": total,
+                "correct": correct,
+            })
+    return result
+
+
+def get_accuracy_series_log(
+    start_date: str,
+    end_date: str,
+    exclude_excluded: bool = True,
+) -> List[dict]:
+    """
+    Return cumulative accuracy as of each date from best_trade_log (all Best Trade suggestions).
+    Same semantics as get_accuracy_series but for best_trade_log. Used for Best Trade Performance widget.
+    """
+    conn = get_connection()
+    try:
+        ensure_schema(conn)
+        sql = (
+            "SELECT end_date, outcome FROM best_trade_log "
+            "WHERE resolved_at IS NOT NULL AND outcome IS NOT NULL AND end_date IS NOT NULL"
+        )
+        if exclude_excluded:
+            sql += " AND excluded_from_training = 0"
+        cur = conn.execute(sql)
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+
+    sorted_rows = sorted((r[0], r[1]) for r in rows if r[0])
+    if not sorted_rows:
+        return []
+
+    start = datetime.strptime(start_date[:10], "%Y-%m-%d").date()
+    end_d = datetime.strptime(end_date[:10], "%Y-%m-%d").date()
+    dates = []
+    d = start
+    while d <= end_d:
+        dates.append(d.strftime("%Y-%m-%d"))
+        d += timedelta(days=1)
+
+    # Include rows with end_date <= date so resolutions that ended today appear on today's point
+    result = []
+    idx = 0
+    total = 0
+    correct = 0
+    for date_str in dates:
+        date_obj = datetime.strptime(date_str, "%Y-%m-%d").date()
+        while idx < len(sorted_rows):
+            row_date_str = sorted_rows[idx][0][:10]
+            row_date = datetime.strptime(row_date_str, "%Y-%m-%d").date()
+            if row_date > date_obj:
+                break
+            total += 1
+            if sorted_rows[idx][1] == 1:
+                correct += 1
+            idx += 1
+        if total > 0:
+            pct = round(100.0 * correct / total, 1)
+            result.append({
+                "date": date_str,
+                "accuracy_pct": pct,
+                "total_resolved": total,
+                "correct": correct,
+            })
+    return result
+
+
 def _accuracy_ratio(
     source: Optional[str] = None,
     as_of_date: Optional[str] = None,

@@ -6,7 +6,7 @@
 
 ## Status
 
-**Not started.** This is a **separate feature** from the Experiments/backtest work. Build **accuracy over time first**, then Experiments (see PLAN.md §5).
+**Done.** Implemented: `get_accuracy_series()` and `get_accuracy_series_log()` in ai_trader/db.py; GET `/api/analytics/accuracy-over-time?days=90&source=all|best_trade|best_trade_log`; PerformanceWidget at top of Predictions (scope=all, tracked) and Best Trade (scope=best_trade, **all suggestions from log** via `accuracy_best_trade_log` and source=best_trade_log); Analytics button opens modal (scope-aware: Best Trade tab shows log-only breakdown). Cumulative series uses `end_date <= date` so resolutions that end today appear on today's point. See TODO below for improvements.
 
 ---
 
@@ -25,7 +25,7 @@
 | **Widget placement** | One shared widget at the **top** of Predictions and at the **top** of Best Trade (same as current Best Trade performance area). |
 | **Unify** | One shared component for both tabs; scope prop (e.g. `scope="all"` vs `scope="best_trade"`) so Predictions shows All, Best Trade shows Best Trade only. |
 | **Widget content** | Summary (counts, current accuracy %) + **accuracy-over-time chart** inline; detailed breakdown (by symbol, by horizon, confidence buckets, strike hit %) in a **modal** (e.g. "View details" / "Analytics" opens modal). |
-| **Accuracy-over-time metric** | Cumulative accuracy as of each date (only resolved predictions with `end_date < date`). Optional: support rolling window (e.g. last N resolutions) later. |
+| **Accuracy-over-time metric** | Cumulative accuracy as of each date (resolved predictions with `end_date <= date` so same-day resolutions appear). Optional: rolling window (e.g. last N resolutions) — see TODO. |
 | **Order** | This feature is built **before** Experiments (registry, backtest, Experiments tab). |
 
 ---
@@ -63,16 +63,25 @@
 
 ---
 
-## Key files (when implemented)
+## Key files (implemented)
 
 | Area | Path |
 |------|------|
-| Backend accuracy series | `ai_trader/db.py` — `get_accuracy_series()` or equivalent |
-| API | `api/main.py` — GET accuracy-over-time route |
-| Frontend widget | New component + usage in Predictions and Best Trade tabs |
-| API / types | `frontend/src/api.ts`, `frontend/src/types.ts` |
-| Analytics modal | `frontend/src/ModalAnalytics.tsx` (may stay for detail view) |
+| Backend accuracy series | `ai_trader/db.py` — `get_accuracy_series()` (tracked_predictions), `get_accuracy_series_log()` (best_trade_log) |
+| API | `api/main.py` — GET `/api/analytics/accuracy-over-time` (source=all|best_trade|best_trade_log); GET `/api/analytics` returns `accuracy_best_trade_log` |
+| Frontend widget | `frontend/src/PerformanceWidget.tsx`; used in App.tsx (Predictions, card + "Performance" label) and BestTradeTab.tsx (Best Trade) |
+| API / types | `frontend/src/api.ts` — `getAccuracyOverTime()`; `frontend/src/types.ts` — `AccuracyOverTimePoint`, `AccuracyOverTimeResponse`, `Analytics.accuracy_best_trade_log` |
+| Analytics modal | `frontend/src/ModalAnalytics.tsx` (opened via "Analytics" from widget; scope=all vs best_trade for content) |
 
 ---
+
+---
+
+## TODO: Improve performance widget
+
+- **Refetch after Refresh/Backfill:** Widget does not refetch when user clicks Refresh or Backfill; user must switch tab or reload to see updated accuracy. Consider refetching widget data after those actions or on window focus.
+- **Date range selector:** Allow user to pick chart window (e.g. 30 / 90 / 365 days) instead of fixed 90 days.
+- **Rolling-window view (optional):** Support "last N resolutions" accuracy in addition to cumulative; or trend/rolling view as in TODO-INDEX.
+- **Empty state:** When no points, chart area could show a clearer call-to-action (e.g. "Resolve predictions to see accuracy over time").
 
 *Last updated: 2025-02-27. See PLAN.md §5 and TODO-INDEX.md for next-work order.*

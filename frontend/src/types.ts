@@ -113,6 +113,14 @@ export interface Analytics {
     by_symbol: Record<string, { total: number; correct: number; pct: number }>
     by_horizon: Record<string, { total: number; correct: number; pct: number }>
   }
+  /** Best Trade log: all suggestions (tracked or not). Used for Best Trade Performance widget. */
+  accuracy_best_trade_log?: {
+    total_resolved: number
+    correct: number
+    accuracy_pct: number
+    by_symbol: Record<string, { total: number; correct: number; pct: number }>
+    by_horizon: Record<string, { total: number; correct: number; pct: number }>
+  }
   accuracy_all?: {
     total_resolved: number
     correct: number
@@ -131,6 +139,19 @@ export interface Analytics {
   by_symbol: Record<string, number>
   by_horizon: Record<string, number>
   confidences: number[]
+}
+
+/** One point in the accuracy-over-time chart (cumulative accuracy as of that date). */
+export interface AccuracyOverTimePoint {
+  date: string
+  accuracy_pct: number
+  total_resolved: number
+  correct: number
+}
+
+/** Response from GET /api/analytics/accuracy-over-time. */
+export interface AccuracyOverTimeResponse {
+  points: AccuracyOverTimePoint[]
 }
 
 /** Response from GET /api/best-prediction/latest (dashboard only; grid from sessionStorage + preview) */

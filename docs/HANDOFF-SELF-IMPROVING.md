@@ -83,8 +83,8 @@ Phases A, B, C, D, and D+ are **done**. **Best Trade full log done:** best_trade
 
 **What Phase D and D+ use for training**
 
-- **Phase D (accuracy as features):** Accuracy is computed from **resolved** rows only: `resolved_at`, `outcome`, `symbol`, `horizon` on `tracked_predictions`. No snapshot data is used.
-- **Phase D+ (learn from each outcome):** Training examples are **creation-time** data plus **outcome**: each resolved row’s `features_json` and `feature_set_version` (stored at creation) and `outcome` (set at resolution). Resolved rows come from **tracked_predictions** and **best_trade_log** (excluded_from_training=0), deduped by (symbol, horizon, date); tracked preferred when duplicate. No data from `prediction_snapshots` is used for training.
+- **Phase D (accuracy as features):** Accuracy is computed from **resolved** rows only: `resolved_at`, `outcome`, `symbol`, `horizon` on `tracked_predictions` (and best_trade_log). These are **aggregated** (correct/total, optionally by source/symbol/horizon) into four numbers fed into both the per-symbol and generalized models. No snapshot data is used.
+- **Phase D+ (learn from each outcome):** Training examples are **creation-time** data plus **outcome**: each resolved row’s `features_json` and `feature_set_version` (stored at creation) and `outcome` (set at resolution). Resolved rows come from **tracked_predictions** and **best_trade_log** (excluded_from_training=0), deduped by (symbol, horizon, date); tracked preferred when duplicate. The per-symbol model gets price-history rows plus these extra rows; the generalized model is trained **only** on these resolved rows. No data from `prediction_snapshots` is used for training. See [HANDOFF-ML.md](HANDOFF-ML.md) § Two models and how right/wrong predictions are used.
 
 **What changed (display/snapshots only)**
 
