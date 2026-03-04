@@ -20,6 +20,7 @@ from ai_trader.db import (
     get_active_best_trade_prediction,
     get_prediction_snapshots_by_day,
     get_tracked_prediction,
+    update_snapshot_suggested_strike_for_day,
     has_best_trade_run_today,
     list_past_due_unresolved_log,
     list_predictions_past_due_unresolved,
@@ -742,12 +743,28 @@ def backfill_predictions_for_missing_days(
         # Existing snapshot days for this prediction (from "by day" view)
         by_day = get_prediction_snapshots_by_day(pid)
         existing_days = {row["day"] for row in by_day}
+        by_day_lookup = {row["day"]: row for row in by_day}
 
         # Calendar days from created_at through end_d
         day = created_d
         while day <= end_d:
             day_str = day.isoformat()
             if day_str in existing_days:
+                # Day has a snapshot but may have null suggested_strike (causes chart gaps)
+                row = by_day_lookup.get(day_str)
+                if row is not None and row.get("suggested_strike") is None:
+                    report(f"Backfilling strike for {symbol} {day_str}…")
+                    result = get_prediction_as_of(
+                        symbol,
+                        horizon=horizon,
+                        as_of_date=day_str,
+                        status_callback=status_callback,
+                    )
+                    if result is not None and result.get("suggested_strike") is not None:
+                        if update_snapshot_suggested_strike_for_day(
+                            pid, day_str, float(result["suggested_strike"])
+                        ):
+                            backfilled += 1
                 day += timedelta(days=1)
                 continue
             report(f"Backfilling {symbol} for {day_str}…")
@@ -770,6 +787,7 @@ def backfill_predictions_for_missing_days(
                 features_dict=result.get("features"),
                 feature_set_version=result.get("feature_set_version"),
                 timestamp=ts,
+                suggested_strike=result.get("suggested_strike"),
             )
             backfilled += 1
             existing_days.add(day_str)

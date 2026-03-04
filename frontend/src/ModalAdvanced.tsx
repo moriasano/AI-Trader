@@ -1,7 +1,6 @@
 /**
- * Advanced (detail) modal: Price (prediction period), Prediction history (strike + confidence),
- * Details (card summary), Data (OHLC + Features), Resolution (when resolved).
- * Uses design tokens for charts; fixed size; header strip with at-a-glance info.
+ * Advanced (detail) modal: Chart (price + strike + confidence overlaid, toggles), Details,
+ * Data (OHLC + Features), Resolution (when resolved). Uses design tokens for charts; fixed size; header strip.
  */
 import { useEffect, useState } from "react"
 import {
@@ -12,7 +11,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
 } from "recharts"
 import { getPrediction, getPredictionSnapshots, getPrices } from "./api"
 import type { Prediction, PriceRow, SnapshotDay } from "./types"
@@ -75,7 +73,7 @@ function FeaturesTable({ featuresJson }: { featuresJson: string }) {
   )
 }
 
-type AdvancedTabId = "price" | "prediction_history" | "details" | "data" | "resolution"
+type AdvancedTabId = "chart" | "details" | "data" | "resolution"
 
 interface ModalAdvancedProps {
   predictionId: number
@@ -85,8 +83,7 @@ interface ModalAdvancedProps {
 }
 
 const BASE_TABS: { id: AdvancedTabId; label: string }[] = [
-  { id: "price", label: "Price" },
-  { id: "prediction_history", label: "Prediction history" },
+  { id: "chart", label: "Chart" },
   { id: "details", label: "Details" },
   { id: "data", label: "Data" },
 ]
@@ -97,7 +94,10 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
   const [prices, setPrices] = useState<PriceRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<AdvancedTabId>("price")
+  const [activeTab, setActiveTab] = useState<AdvancedTabId>("chart")
+  const [showPrice, setShowPrice] = useState(true)
+  const [showStrike, setShowStrike] = useState(true)
+  const [showConfidence, setShowConfidence] = useState(true)
   /** Features tab: which date's features to show (date string as key). */
   const [selectedFeatureDate, setSelectedFeatureDate] = useState<string | null>(null)
 
@@ -159,14 +159,34 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
           }))
           .filter((d) => d.close != null) as { date: string; close: number }[]
       : []
-  // Strike over time: days that have suggested_strike from snapshots
-  const strikeChartData = snapshots
-    .filter((s) => s.suggested_strike != null)
-    .map((s) => ({
-      day: s.day,
-      strike: Number(s.suggested_strike),
-      confidence: s.avg_confidence,
-    }))
+  // All snapshot days; strike only when present (avoids gaps for confidence when strike is null in DB)
+  const strikeChartData = snapshots.map((s) => ({
+    day: s.day,
+    strike: s.suggested_strike != null ? Number(s.suggested_strike) : undefined,
+    confidence: s.avg_confidence,
+  }))
+
+  // Merged chart: price (close), strike, confidence by date since prediction start
+  const chartData =
+    predictionStart && (priceChartData.length > 0 || snapshots.length > 0)
+      ? (() => {
+          const priceDates = priceChartData.map((r) => r.date)
+          const snapshotDates = snapshots.map((s) => s.day)
+          const allDates = [...new Set([...priceDates, ...snapshotDates])]
+            .filter((d) => d >= predictionStart && (!predictionEnd || d <= predictionEnd))
+            .sort()
+          return allDates.map((date) => {
+            const close = priceChartData.find((r) => r.date === date)?.close ?? undefined
+            const snap = snapshots.find((s) => s.day === date)
+            return {
+              date,
+              close: close != null ? close : undefined,
+              strike: snap?.suggested_strike != null ? Number(snap.suggested_strike) : undefined,
+              confidence: snap?.avg_confidence != null ? snap.avg_confidence : undefined,
+            }
+          })
+        })()
+      : []
 
   const tabs =
     pred?.resolved_at != null
@@ -301,19 +321,20 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
               ))}
             </div>
             <div className="modal-body">
-              {activeTab === "price" && (
+              {activeTab === "chart" && (
                 <>
                   <h3 style={{ marginTop: 0 }}>
-                    Price{" "}
-                    <span className="text-muted" title="Daily close over the period from creation to end date." data-tooltip="Daily close over the period from creation to end date.">
-                      (prediction period)
+                    Chart{" "}
+                    <span className="text-muted" title="Price, strike, and confidence since prediction start." data-tooltip="Price, strike, and confidence since prediction start.">
+                      (price, strike, confidence)
                     </span>
                   </h3>
-                  <p className="modal-section-desc">Daily close price over the prediction window.</p>
-                  {prices.length > 0 ? (
-                    <div className="chart-placeholder" style={{ minHeight: 220 }}>
+                  <p className="modal-section-desc">Price (close), suggested strike, and confidence over time. Toggle via legend.</p>
+                  {confidenceTrendText && <p className="modal-section-desc" style={{ marginBottom: "var(--space-sm)" }}>{confidenceTrendText}</p>}
+                  {chartData.length > 0 ? (
+                    <div className="chart-placeholder" style={{ minHeight: 220, display: "flex", flexDirection: "column" }}>
                       <ResponsiveContainer width="100%" height={220}>
-                        <RechartsLineChart data={priceChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                        <RechartsLineChart data={chartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                           <XAxis
                             dataKey="date"
@@ -321,63 +342,102 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                             tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
                           />
                           <YAxis
-                            domain={["auto", "auto"]}
-                            tick={{ fontSize: 11 }}
-                            tickFormatter={(v) => (typeof v === "number" ? v.toFixed(1) : String(v))}
-                          />
-                          <Tooltip
-                            contentStyle={{ fontSize: "12px" }}
-                            labelFormatter={(label) => `Date: ${label}`}
-                            formatter={(value: number | undefined) => [value != null ? `Close: $${value.toFixed(2)}` : "—", "Close"]}
-                          />
-                          <Line type="monotone" dataKey="close" stroke="var(--chart-price)" strokeWidth={2} dot={false} name="Close" />
-                        </RechartsLineChart>
-                      </ResponsiveContainer>
-                    </div>
-                  ) : (
-                    <p className="chart-placeholder empty-state-hint">No cached data for this symbol. Refresh or backfill to load prices.</p>
-                  )}
-                </>
-              )}
-              {activeTab === "prediction_history" && (
-                <>
-                  <h3 style={{ marginTop: 0 }}>
-                    Prediction history{" "}
-                    <span className="text-muted" title="Suggested strike (price target) and model confidence over time." data-tooltip="Suggested strike (price target) and model confidence over time.">
-                      (strike &amp; confidence)
-                    </span>
-                  </h3>
-                  <p className="modal-section-desc">Suggested strike and confidence per day as the model recalculates.</p>
-                  {confidenceTrendText && <p className="modal-section-desc" style={{ marginBottom: "var(--space-sm)" }}>{confidenceTrendText}</p>}
-                  {strikeChartData.length > 0 ? (
-                    <div className="chart-placeholder" style={{ minHeight: 220 }}>
-                      <ResponsiveContainer width="100%" height={220}>
-                        <RechartsLineChart data={strikeChartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                          <XAxis dataKey="day" tick={{ fontSize: 11 }} tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")} />
-                          <YAxis
-                            yAxisId="strike"
+                            yAxisId="price"
                             domain={["auto", "auto"]}
                             tick={{ fontSize: 11 }}
                             tickFormatter={(v) => (typeof v === "number" ? `$${v.toFixed(1)}` : String(v))}
                           />
-                          <YAxis yAxisId="confidence" orientation="right" domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
+                          <YAxis
+                            yAxisId="confidence"
+                            orientation="right"
+                            domain={[0, 100]}
+                            tick={{ fontSize: 11 }}
+                            tickFormatter={(v) => `${v}%`}
+                          />
                           <Tooltip
                             contentStyle={{ fontSize: "12px" }}
-                            labelFormatter={(label) => `Day: ${label}`}
+                            labelFormatter={(label) => `Date: ${label}`}
                             formatter={(value: number | undefined, name?: string) => {
                               if (value == null) return ["—", name ?? ""]
-                              return name === "Strike" ? [`$${value.toFixed(2)}`, "Strike"] : [`${value.toFixed(1)}%`, "Confidence"]
+                              if (name === "Price" || name === "Strike") return [`$${value.toFixed(2)}`, name]
+                              return [`${value.toFixed(1)}%`, name]
                             }}
                           />
-                          <Legend />
-                          <Line yAxisId="strike" type="monotone" dataKey="strike" stroke="var(--chart-strike)" strokeWidth={2} dot={false} name="Strike ($)" />
-                          <Line yAxisId="confidence" type="monotone" dataKey="confidence" stroke="var(--chart-confidence)" strokeWidth={2} dot={false} name="Confidence (%)" />
+                          {showPrice && (
+                              <Line
+                                yAxisId="price"
+                                type="monotone"
+                                dataKey="close"
+                                stroke="var(--chart-price)"
+                                strokeWidth={2}
+                                dot={false}
+                                connectNulls
+                                name="Price"
+                              />
+                            )}
+                            {showStrike && (
+                              <Line
+                                yAxisId="price"
+                                type="monotone"
+                                dataKey="strike"
+                                stroke="var(--chart-strike)"
+                                strokeWidth={2}
+                                dot={false}
+                                connectNulls
+                                name="Strike"
+                              />
+                            )}
+                            {showConfidence && (
+                              <Line
+                                yAxisId="confidence"
+                                type="monotone"
+                                dataKey="confidence"
+                                stroke="var(--chart-confidence)"
+                                strokeWidth={2}
+                                dot={false}
+                                connectNulls
+                                name="Confidence (%)"
+                              />
+                            )}
                         </RechartsLineChart>
                       </ResponsiveContainer>
+                      <div style={{ display: "flex", gap: "var(--space-md)", flexWrap: "wrap", marginTop: "var(--space-sm)", paddingTop: "var(--space-sm)", borderTop: "1px solid var(--color-border)", justifyContent: "center" }}>
+                        <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: 12, color: "var(--chart-price)" }}>
+                          <input
+                            type="checkbox"
+                            checked={showPrice}
+                            onChange={(e) => setShowPrice(e.target.checked)}
+                            aria-label="Show price line"
+                          />
+                          <span style={{ width: 12, height: 2, background: "var(--chart-price)", flexShrink: 0 }} aria-hidden />
+                          <span>Price</span>
+                        </label>
+                        <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: 12, color: "var(--chart-strike)" }}>
+                          <input
+                            type="checkbox"
+                            checked={showStrike}
+                            onChange={(e) => setShowStrike(e.target.checked)}
+                            aria-label="Show strike line"
+                          />
+                          <span style={{ width: 12, height: 2, background: "var(--chart-strike)", flexShrink: 0 }} aria-hidden />
+                          <span>Strike</span>
+                        </label>
+                        <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: 12, color: "var(--chart-confidence)" }}>
+                          <input
+                            type="checkbox"
+                            checked={showConfidence}
+                            onChange={(e) => setShowConfidence(e.target.checked)}
+                            aria-label="Show confidence line"
+                          />
+                          <span style={{ width: 12, height: 2, background: "var(--chart-confidence)", flexShrink: 0 }} aria-hidden />
+                          <span>Confidence</span>
+                        </label>
+                      </div>
                     </div>
                   ) : (
-                    <p className="chart-placeholder empty-state-hint">No prediction history yet. Refresh or load the page to record strike and confidence over time.</p>
+                    <p className="chart-placeholder empty-state-hint">
+                      No data yet. Refresh or backfill to load prices; refresh to record strike and confidence over time.
+                    </p>
                   )}
                 </>
               )}

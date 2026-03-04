@@ -1443,3 +1443,42 @@ def get_prediction_snapshots_by_day(prediction_id: int) -> List[dict]:
         for day in sorted(by_day.keys())
         for data in [by_day[day]]
     ]
+
+
+def update_snapshot_suggested_strike_for_day(
+    prediction_id: int,
+    day_str: str,
+    suggested_strike: float,
+) -> bool:
+    """
+    Set suggested_strike on the first snapshot (by timestamp) for this prediction and local calendar day.
+    Used when backfilling strike for days that already have a snapshot with null suggested_strike.
+    Returns True if a row was updated.
+    """
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "SELECT id, timestamp FROM prediction_snapshots WHERE prediction_id = ? ORDER BY timestamp ASC",
+            (prediction_id,),
+        )
+        rows = cur.fetchall()
+        for row in rows:
+            snap_id = row[0]
+            ts_str = row[1]
+            try:
+                dt = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                local_date = dt.astimezone().date().isoformat()
+                if local_date == day_str:
+                    conn.execute(
+                        "UPDATE prediction_snapshots SET suggested_strike = ? WHERE id = ?",
+                        (suggested_strike, snap_id),
+                    )
+                    conn.commit()
+                    return True
+            except (ValueError, TypeError):
+                continue
+        return False
+    finally:
+        conn.close()
