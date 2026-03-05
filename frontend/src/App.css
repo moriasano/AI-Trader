@@ -77,6 +77,21 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
+.sort-filter-pane--in-card {
+  margin: 0 0 var(--space-md) 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  padding: 0 0 var(--space-md) 0;
+}
+/* Log modals (Best Trade log, Predictions Archive): no border around sort/filter */
+.modal .sort-filter-pane {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
 .sort-filter-inner {
   display: flex;
   align-items: center;
@@ -245,6 +260,10 @@
 }
 .performance-widget-actions {
   margin-top: var(--space-sm);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
 }
 
 .best-trade-watchlist-form {

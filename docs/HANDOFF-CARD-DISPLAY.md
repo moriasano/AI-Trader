@@ -72,7 +72,7 @@
 | [frontend/src/ResolvedPredictionCard.tsx](../frontend/src/ResolvedPredictionCard.tsx) | Dedicated card for **resolved** predictions (Result ✓/✗). Title, then Results: label, Entry/Close, price chart (period prices + strike overlay), outcome message in green/red bubble at bottom. Chart stretches; message rooted to bottom. Uses CardShared. |
 | [frontend/src/CardShared.tsx](../frontend/src/CardShared.tsx) | Shared presentational pieces: CardStatus, CardDaysLeft, CardDateRange, CardTitleHeader, CardMetaBlock, CardActionsPredictions. Used by PredictionCard and ResolvedPredictionCard. |
 | [frontend/src/PredictionCards.tsx](../frontend/src/PredictionCards.tsx) | Grouping by chosen sort; renders **ResolvedPredictionCard** when Result is ✓/✗, else **PredictionCard**. Expand-all; scrollable row of cards per group; within-group order days left ↑ then confidence ↓. |
-| [frontend/src/PredictionsSortFilter.tsx](../frontend/src/PredictionsSortFilter.tsx) | Sort by dropdown + filters: Result, Source, Direction (dropdowns in same pane). |
+| [frontend/src/PredictionsSortFilter.tsx](../frontend/src/PredictionsSortFilter.tsx) | Sort by dropdown + filters: Result, Source, Direction (dropdowns in same pane). Used inside predictions-pane with `inCard` (no border). |
 | [frontend/src/predictionSortUtils.ts](../frontend/src/predictionSortUtils.ts) | getGroupKey, getGroupKeys, compareWithinGroup for sort/group logic; getEffectiveDaysRemaining(row) treats resolved (✓/✗) as 0 days so they sort first. |
 | [frontend/src/predictionFilterUtils.ts](../frontend/src/predictionFilterUtils.ts) | PredictionsFilters type, applyPredictionsFilters(rows, filters) for Result/Source/Direction. |
 | [frontend/src/index.css](../frontend/src/index.css) | Typography and vars in `:root`. Card: **.card-title-header**, **.card-title-main**, **.card-title-horizon**; **.card-date-under-days** (tight under title, margin below for separation from meta); **.card-meta-block**, **.card-meta-line**; **.card-changes**, **.card-changes-pill-wrap**; **.prediction-card--best-trade**, **.prediction-card--rank-1/2/3**; `.card-status` / rank; divider above `.card-actions`. **Resolved card:** `.card-results`, etc.; flex layout so chart stretches and message bubble stays at bottom; `[data-tooltip]`. |
@@ -85,7 +85,7 @@
 
 ## Sort and filter
 
-**Layout:** Predictions tab order: **Sort & filter pane** (top) → **Cards** (grouped by chosen sort) → spacing → **Manual Prediction** (single-row widget: label left, ticker + timeframe + Predict; extra margin above) → **Footer**.
+**Layout:** Predictions tab: the **card container** (predictions-pane) contains **Sort & filter** at the top (above the first row of cards), with no border; then **Cards** (grouped by chosen sort). Below the pane: **Manual Prediction** (single-row widget: label left, ticker + timeframe + Predict; extra margin above) → **Footer**.
 
 **Sort (one active):** "Sort by" controls how cards are grouped. The chosen dimension becomes the **collapsible section headers**: **Ticker** (one section per symbol), **Days left** (buckets: 0–7, 8–14, 15–30, 31+ **trading** days), **Timeframe** (1 d, 1 wk, 2 wk, 1 mo, 2 mo, 3 mo), **Confidence** (10% buckets high-first: 90–100%, 80–90%, …). Within each group: order by **effective** trading days left ↑ then confidence ↓. **Resolved** predictions (✓/✗) count as **0 trading days left** for grouping and ordering so they appear first; backend sends `Days remaining = 0` for resolved, and frontend `getEffectiveDaysRemaining()` treats Result ✓/✗ as 0. Default sort = Ticker.
 

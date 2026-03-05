@@ -15,7 +15,7 @@ import {
 import { getPrediction, getPredictionSnapshots, getPrices } from "./api"
 import type { Prediction, PriceRow, SnapshotDay } from "./types"
 import type { ToastType } from "./Toast"
-import { getErrorMessage } from "./utils"
+import { getErrorMessage, formatChartDate } from "./utils"
 
 /** Format "Ends in N days" or "Ended N days ago" from end_date (YYYY-MM-DD). */
 function formatEndsIn(endDate: string): string {
@@ -339,7 +339,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                           <XAxis
                             dataKey="date"
                             tick={{ fontSize: 11 }}
-                            tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
+                            tickFormatter={(v) => (v ? formatChartDate(String(v)) : "")}
                           />
                           <YAxis
                             yAxisId="price"
@@ -356,7 +356,7 @@ export function ModalAdvanced({ predictionId, symbol, onClose, onNotify }: Modal
                           />
                           <Tooltip
                             contentStyle={{ fontSize: "12px" }}
-                            labelFormatter={(label) => `Date: ${label}`}
+                            labelFormatter={(label) => `Date: ${label ? formatChartDate(String(label)) : ""}`}
                             formatter={(value: number | undefined, name?: string) => {
                               if (value == null) return ["—", name ?? ""]
                               if (name === "Price" || name === "Strike") return [`$${value.toFixed(2)}`, name]

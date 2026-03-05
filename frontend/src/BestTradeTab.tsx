@@ -199,13 +199,13 @@ export function BestTradeTab({
     <div className="best-trade-tab">
       {/* 1. Performance: unified widget (tracked Best Trade accuracy) + link to full log */}
       <section className="best-trade-section best-trade-dashboard">
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", marginBottom: "var(--space-sm)" }}>
-          <h2 className="best-trade-section-title">Performance</h2>
-          <button type="button" className="button-sm" onClick={() => setLogModalOpen(true)} data-tooltip="View all Best Trade suggestions (log)">
-            View log
-          </button>
-        </div>
-        <PerformanceWidget scope="best_trade" onOpenAnalytics={onOpenAnalytics} onNotify={onNotify} />
+        <h2 className="best-trade-section-title">Performance</h2>
+        <PerformanceWidget
+          scope="best_trade"
+          onOpenAnalytics={onOpenAnalytics}
+          onNotify={onNotify}
+          secondaryButton={{ label: "View log", onClick: () => setLogModalOpen(true), tooltip: "View all Best Trade suggestions (log)" }}
+        />
       </section>
       {logModalOpen && (
         <ModalBestTradeLog

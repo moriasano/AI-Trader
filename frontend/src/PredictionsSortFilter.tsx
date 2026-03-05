@@ -44,6 +44,8 @@ interface PredictionsSortFilterProps {
   disabled?: boolean
   expandCollapseLabel?: string
   onExpandCollapseAll?: () => void
+  /** When true, no border/box-shadow/background (e.g. inside card container). */
+  inCard?: boolean
 }
 
 export function PredictionsSortFilter({
@@ -54,9 +56,10 @@ export function PredictionsSortFilter({
   disabled = false,
   expandCollapseLabel,
   onExpandCollapseAll,
+  inCard = false,
 }: PredictionsSortFilterProps) {
   return (
-    <section className="sort-filter-pane" aria-label="Sort and filter predictions">
+    <section className={`sort-filter-pane${inCard ? " sort-filter-pane--in-card" : ""}`} aria-label="Sort and filter predictions">
       <div className="sort-filter-inner">
         <label htmlFor="predictions-sort-by" className="sort-filter-label">
           Sort by

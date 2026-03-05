@@ -209,26 +209,27 @@ export default function App() {
       {activeTab === "predictions" && (
         <>
           <div className="performance-widget-wrapper">
-            <h2 className="performance-widget-label">Performance</h2>
             <div className="performance-widget-card">
+              <h2 className="performance-widget-label">Performance</h2>
               <PerformanceWidget
                 scope="all"
                 onOpenAnalytics={() => setAnalyticsScope("all")}
                 onNotify={notify}
+                secondaryButton={{ label: "Archive", onClick: () => setShowLog(true), tooltip: "View archived predictions" }}
               />
             </div>
           </div>
-          <PredictionsSortFilter
-            sortBy={sortBy}
-            onSortByChange={setSortByPersisted}
-            filters={filters}
-            onFiltersChange={setFilters}
-            disabled={loading}
-            expandCollapseLabel={rows.length > 0 ? (allExpanded ? "Collapse all" : "Expand all") : undefined}
-            onExpandCollapseAll={rows.length > 0 ? handleExpandCollapseAll : undefined}
-          />
-
           <div className="predictions-pane">
+            <PredictionsSortFilter
+              sortBy={sortBy}
+              onSortByChange={setSortByPersisted}
+              filters={filters}
+              onFiltersChange={setFilters}
+              disabled={loading}
+              expandCollapseLabel={rows.length > 0 ? (allExpanded ? "Collapse all" : "Expand all") : undefined}
+              onExpandCollapseAll={rows.length > 0 ? handleExpandCollapseAll : undefined}
+              inCard
+            />
             {loading && <p>Loading predictions…</p>}
             {!loading && loadError && (
               <div className="empty-state empty-state--error">
@@ -274,11 +275,12 @@ export default function App() {
           <CreatePrediction onCreated={() => fetchPredictions({ showLoading: false })} onNotify={notify} />
 
           <Footer
-            onViewArchived={() => setShowLog(true)}
             onRefresh={handleRefresh}
             onBackfill={handleBackfill}
             refreshing={refreshing}
             backfilling={backfilling}
+            expandCollapseLabel={rows.length > 0 ? (allExpanded ? "Collapse all" : "Expand all") : undefined}
+            onExpandCollapseAll={rows.length > 0 ? handleExpandCollapseAll : undefined}
           />
         </>
       )}

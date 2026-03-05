@@ -16,7 +16,7 @@ import {
 import { getAnalytics, getAccuracyOverTime } from "./api"
 import type { Analytics } from "./types"
 import type { ToastType } from "./Toast"
-import { getErrorMessage } from "./utils"
+import { getErrorMessage, formatChartDate } from "./utils"
 
 const CHART_DAYS = 90
 
@@ -25,12 +25,15 @@ interface PerformanceWidgetProps {
   scope: "all" | "best_trade"
   onOpenAnalytics: () => void
   onNotify?: (type: ToastType, text: string) => void
+  /** Optional second button (e.g. "Archive" on Predictions, "View log" on Best Trade); shown next to Analytics, centered. */
+  secondaryButton?: { label: string; onClick: () => void; tooltip?: string }
 }
 
 export function PerformanceWidget({
   scope,
   onOpenAnalytics,
   onNotify,
+  secondaryButton,
 }: PerformanceWidgetProps) {
   const [analytics, setAnalytics] = useState<Analytics | null>(null)
   const [points, setPoints] = useState<{ date: string; accuracy_pct: number; total_resolved: number; correct: number }[]>([])
@@ -88,7 +91,7 @@ export function PerformanceWidget({
                   <XAxis
                     dataKey="date"
                     tick={{ fontSize: 11 }}
-                    tickFormatter={(v) => (v ? String(v).slice(0, 10) : "")}
+                    tickFormatter={(v) => (v ? formatChartDate(String(v)) : "")}
                   />
                   <YAxis
                     domain={[0, 100]}
@@ -97,7 +100,7 @@ export function PerformanceWidget({
                   />
                   <Tooltip
                     contentStyle={{ fontSize: "12px" }}
-                    labelFormatter={(label) => `Date: ${label}`}
+                    labelFormatter={(label) => `Date: ${label ? formatChartDate(String(label)) : ""}`}
                     formatter={(value: number | undefined, _name, props) => {
                       const p = props?.payload
                       if (p && typeof value === "number") {
@@ -123,6 +126,11 @@ export function PerformanceWidget({
             </p>
           )}
           <div className="performance-widget-actions">
+            {secondaryButton && (
+              <button type="button" className="button-sm" onClick={secondaryButton.onClick} data-tooltip={secondaryButton.tooltip ?? secondaryButton.label}>
+                {secondaryButton.label}
+              </button>
+            )}
             <button type="button" className="button-sm" onClick={onOpenAnalytics} data-tooltip="View analytics and accuracy">
               Analytics
             </button>
