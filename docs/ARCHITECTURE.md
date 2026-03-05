@@ -142,6 +142,7 @@ Single local SQLite file: **`ai_trader_local.db`** (next to project root, gitign
 | **tracked_predictions** | Watchlist: symbol, recommendation, confidence, horizon, created_at, end_date, starting_price, suggested_strike, outcome (✓/✗), source (manual \| best_trade), archived, etc. |
 | **prediction_snapshots** | Per-prediction, per-day: confidence (and strike) over time; used for charts and Updated bubble. |
 | **symbol_watchlist** | Best Trade tab: list of symbols for “Get Best”. |
+| **best_trade_log** | Best Trade full log: every Get Best suggestion per symbol/horizon/day; resolution, exclude-from-training; used for Performance widget and Phase D+ training. |
 
 Horizons (1d, 1w, 2w, 1mo) are defined in `ai_trader/db.py` (HORIZON_OPTIONS, HORIZON_DAYS); frontend mirrors via `getHorizons()` from API. 2mo/3mo removed for now; legacy rows may still have them. See [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md).
 

@@ -11,6 +11,7 @@
 | [CODEBASE-MAINTENANCE.md](CODEBASE-MAINTENANCE.md) | Centralized patterns (API, horizons, toast, design tokens); CENTRAL markers |
 | [GLOSSARY.md](GLOSSARY.md) | Terms: put, call, strike, confidence, horizon, entry, resolved, Best Trade |
 | [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) | Card layout (Predictions / Best Trade), sort/filter, key files |
+| [HANDOFF-EXPERIMENTS.md](HANDOFF-EXPERIMENTS.md) | Experiments (registry, backtest, tab); agent-only creation |
 | [HANDOFF-ML.md](HANDOFF-ML.md) | Model, features, labels, tuning, hybrid model |
 | [HANDOFF-SELF-IMPROVING.md](HANDOFF-SELF-IMPROVING.md) | Archive, resolve, Phase D/D+, accuracy-as-feature |
 | [HANDOFF-STRIKE.md](HANDOFF-STRIKE.md) | Strike price, backfill, Updated semantics, resolution |

@@ -24,7 +24,7 @@
 |----------|--------|
 | **Widget placement** | One shared widget at the **top** of Predictions and at the **top** of Best Trade (same as current Best Trade performance area). |
 | **Unify** | One shared component for both tabs; scope prop (e.g. `scope="all"` vs `scope="best_trade"`) so Predictions shows All, Best Trade shows Best Trade only. |
-| **Widget content** | Summary (counts, current accuracy %) + **accuracy-over-time chart** inline; detailed breakdown (by symbol, by horizon, confidence buckets, strike hit %) in a **modal** (e.g. "View details" / "Analytics" opens modal). |
+| **Widget content** | Summary (counts, current accuracy %) + **accuracy-over-time chart** inline; detailed breakdown (by symbol, by horizon, confidence buckets, strike hit %) in a **modal** (Analytics button opens modal). |
 | **Accuracy-over-time metric** | Cumulative accuracy as of each date (resolved predictions with `end_date <= date` so same-day resolutions appear). Optional: rolling window (e.g. last N resolutions) — see TODO. |
 | **Order** | This feature is built **before** Experiments (registry, backtest, Experiments tab). |
 
@@ -44,7 +44,7 @@
 1. **Unified widget component:** One component (e.g. `PerformanceWidget` or `AnalyticsWidget`) used on both Predictions and Best Trade.
    - Props: `scope: "all" | "best_trade"` (and any API params).
    - Renders: summary line (e.g. active/archived counts, current accuracy %, N resolved) + one **Recharts** line chart (X = date, Y = accuracy_pct). Reuse chart pattern from [ModalAdvanced](frontend/src/ModalAdvanced.tsx) (LineChart, XAxis, YAxis, Tooltip, Legend).
-   - "View details" or "Analytics" button opens the existing Analytics modal (or a details modal) with by-symbol, by-horizon, confidence buckets, strike hit %.
+   - **Analytics** button opens the existing Analytics modal with by-symbol, by-horizon, confidence buckets, strike hit %.
 2. **Predictions tab:** Add the widget at the top (above cards); scope = All. Remove or repurpose the footer "Analytics" button (e.g. "View full Analytics" if widget is summary-only and modal has detail).
 3. **Best Trade tab:** Replace or extend the current performance dashboard with the same unified widget; scope = Best Trade only. Same layout and chart; data filtered by source.
 4. **API usage:** Widget calls `getAnalytics()` (existing) for summary and a new `getAccuracyOverTime(days?, source?)` for the chart. Types in `frontend/src/types.ts`; new function in `frontend/src/api.ts`.

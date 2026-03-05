@@ -75,7 +75,7 @@ The app has **two tabs**: **Predictions** (sort by Ticker/Days left/Timeframe/Co
 | `ai_trader/` | Main package (data, model, db, app logic, UI helpers) |
 | `ai_trader/data/` | Fetch (yfinance) and store (SQLite cache) |
 | `ai_trader/model/` | Per-symbol prediction (features, labels, train, predict). See [docs/HANDOFF-ML.md](docs/HANDOFF-ML.md). |
-| `ai_trader/db.py` | Local SQLite (price_cache, tracked_predictions, prediction_snapshots); add/list/delete predictions, snapshots; strike in snapshots; start_close/end_close at resolution |
+| `ai_trader/db.py` | Local SQLite (price_cache, tracked_predictions, prediction_snapshots, symbol_watchlist, best_trade_log); add/list/delete predictions, snapshots; strike in snapshots; start_close/end_close at resolution |
 | `ai_trader/app_logic.py` | Business logic: refresh_watchlist_cache, create_prediction, resolve, backfill, Best Trade preview/track |
 | `ai_trader/ui/` | Display helpers: formatting (date range, bubble CSS), build_prediction_display_rows for table |
 | `ai_trader/symbols.py` | Ticker autocomplete (suggestions after 1 character in Create Prediction) |

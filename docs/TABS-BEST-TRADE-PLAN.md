@@ -6,15 +6,15 @@
 
 ## Implementation status (2025-02-10)
 
-**Backend: done.** DB: `source` column, `add_tracked_prediction(source=)` default `manual`, `get_accuracy_stats(source=...)`; symbol_watchlist + list/add/remove; `get_best_predictions_preview(horizon)` (no DB write); POST `/api/best-prediction/preview`, POST `/api/best-prediction/track`, GET `/api/best-prediction/latest` (dashboard only). Performance dashboard counts only predictions the user explicitly tracked (source=best_trade). No 1 run/day limit: user can run Get Best as often as they like; nothing is added to Predictions until they click Track on a card.
+**Backend: done.** DB: `source` column, `add_tracked_prediction(source=)` default `manual`, `get_accuracy_stats(source=...)`; symbol_watchlist + list/add/remove; `get_best_predictions_preview(horizon)` (writes to best_trade_log); POST `/api/best-prediction/preview`, POST `/api/best-prediction/track`, GET `/api/best-prediction/latest` (dashboard from log). Performance dashboard uses all suggestions from best_trade_log (get_accuracy_stats_log). No 1 run/day limit: user can run Get Best as often as they like; nothing is added to Predictions until they click Track on a card.
 
-**Frontend: done.** Best Trade tab: Performance (tracked only) → **Today's Predictions** (4 rows: 1 day, 1 week, 2 weeks, 1 month; 3 cards per row, progressive load; rank badges 1st/2nd/3rd in gold/silver/bronze; **Get Best** / **Refresh** button at bottom of pane) → Watchlist (narrow, ~2 cards width, centered). Each card has **Track** / **Tracked** button (fixed width); only on Track is the suggestion added. Grid + tracked state in sessionStorage (`bestTradeSuggestions`). Analytics modal: Best Trade–only block when present, then All.
+**Frontend: done.** Best Trade tab: Performance (all suggestions from log) → **Today's Predictions** (4 rows: 1 day, 1 week, 2 weeks, 1 month; 3 cards per row, progressive load; rank badges 1st/2nd/3rd in gold/silver/bronze; **Get Best** / **Refresh** button at bottom of pane) → Watchlist (narrow, ~2 cards width, centered). Each card has **Track** / **Tracked** button (fixed width); only on Track is the suggestion added. Grid + tracked state in sessionStorage (`bestTradeSuggestions`). Analytics modal: Best Trade–only block when present, then All.
 
 ---
 
 ## Purpose
 
-Single reference for: (1) two-tab layout — **Predictions** and **Best Trade** (default); (2) **symbol watchlist** (DB-backed list on the Best Trade tab); (3) **Get Best** — one button loads 3 suggestions per timeframe (1d, 1w, 2w, 1mo) without writing to the DB; (4) **Track** — user clicks Track on a card to add that suggestion to the Predictions tab (source=best_trade). Performance dashboard shows only tracked Best Trade predictions.
+Single reference for: (1) two-tab layout — **Predictions** and **Best Trade** (default); (2) **symbol watchlist** (DB-backed list on the Best Trade tab); (3) **Get Best** — one button loads 3 suggestions per timeframe (1d, 1w, 2w, 1mo), writing each run to best_trade_log; (4) **Track** — user clicks Track on a card to add that suggestion to the Predictions tab (source=best_trade). Performance dashboard shows all suggestions from the log (not only tracked).
 
 ---
 
@@ -41,8 +41,8 @@ Section order: **Performance** → **Today's Predictions** → **Watchlist**. Ea
 
 ### Performance dashboard
 
-- **Metrics:** Number of **tracked** suggestions (only those added via Track), how many resolved right → percent score. Raw counts: right, wrong, pending.
-- **Data:** `tracked_predictions` with `source = 'best_trade'` only. Same accuracy logic as Analytics, scoped to Best Trade.
+- **Metrics:** All suggestions from the log (every Get Best run): how many resolved, how many right → percent score. Raw counts: right, wrong, pending. "View log" opens full log modal.
+- **Data:** `get_accuracy_stats_log()` and `get_accuracy_series_log()` (best_trade_log). Analytics modal still has a Best Trade–only (tracked) block plus All.
 
 ### Get Best (preview, no DB write)
 
