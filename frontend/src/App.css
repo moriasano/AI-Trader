@@ -77,6 +77,7 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
+/* TODO: Center sort/filter options when in-card (Predictions tab). Previous attempts (width: fit-content + margin auto, text-align: center + inline-flex) had no effect in browser. */
 .sort-filter-pane--in-card {
   margin: 0 0 var(--space-md) 0;
   border: none;
@@ -216,10 +217,6 @@
 .performance-widget-wrapper {
   margin-bottom: var(--space-md);
 }
-.performance-widget-label {
-  font-size: var(--font-size-default);
-  margin: 0 0 var(--space-sm) 0;
-}
 .performance-widget-card {
   width: 66.666vw;
   max-width: 100%;
@@ -233,27 +230,32 @@
   box-sizing: border-box;
 }
 
-/* Performance widget (Predictions + Best Trade): summary + accuracy-over-time chart */
+/* Performance widget (Predictions + Best Trade): title + Accuracy summary on one line, then chart */
 .performance-widget {
   margin-bottom: 0;
 }
 .performance-widget-card .performance-widget {
   margin-bottom: 0;
 }
+.performance-widget-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-sm);
+}
+.performance-widget-title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+}
+.performance-widget-summary-inline {
+  font-size: var(--font-size-body);
+}
 .performance-widget-loading,
 .performance-widget-error,
 .performance-widget-empty {
   margin: 0 0 var(--space-sm) 0;
-}
-.performance-widget-summary {
-  margin: 0 0 var(--space-sm) 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  align-items: baseline;
-}
-.performance-widget-summary-item {
-  margin-right: var(--space-xs);
 }
 .performance-widget-chart {
   margin: var(--space-sm) 0;

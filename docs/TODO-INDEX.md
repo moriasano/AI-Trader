@@ -69,6 +69,7 @@
 | Item | Where | Doc ref |
 |------|--------|---------|
 | **UI polish (next)** | Align UI with recent functionality: Best Trade full log (Performance “all suggestions,” View log modal), Hybrid Option A, Phase D+ from log. Polish Advanced modal, Analytics modal, Best Trade log modal styling, layout/copy. | [PLAN.md](PLAN.md) §5 Next work |
+| **Predictions sort/filter: center options** | Sort and filter bar on Predictions tab (in-card) is left-aligned; center the options row. See TODO in frontend/src/App.css at .sort-filter-pane--in-card. | [HANDOFF-CARD-DISPLAY.md](HANDOFF-CARD-DISPLAY.md) § Sort and filter |
 | **UI layout cleanup** | 3 stacked sections (Make prediction, Watchlist, Footer); React has this; Streamlit align | [PLAN.md](PLAN.md) §5 |
 | **Non-blocking refresh with per-row progress** | Spinner or progress per row when refreshing many predictions | [PLAN.md](PLAN.md) §5 |
 

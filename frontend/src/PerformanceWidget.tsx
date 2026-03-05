@@ -27,6 +27,8 @@ interface PerformanceWidgetProps {
   onNotify?: (type: ToastType, text: string) => void
   /** Optional second button (e.g. "Archive" on Predictions, "View log" on Best Trade); shown next to Analytics, centered. */
   secondaryButton?: { label: string; onClick: () => void; tooltip?: string }
+  /** When set, shown as larger heading on same line as Accuracy summary (e.g. "Performance"). */
+  title?: string
 }
 
 export function PerformanceWidget({
@@ -34,6 +36,7 @@ export function PerformanceWidget({
   onOpenAnalytics,
   onNotify,
   secondaryButton,
+  title,
 }: PerformanceWidgetProps) {
   const [analytics, setAnalytics] = useState<Analytics | null>(null)
   const [points, setPoints] = useState<{ date: string; accuracy_pct: number; total_resolved: number; correct: number }[]>([])
@@ -74,15 +77,16 @@ export function PerformanceWidget({
       )}
       {!loading && !error && (
         <>
-          <p className="performance-widget-summary">
-            <span className="performance-widget-summary-item">Resolved: <strong>{totalResolved}</strong></span>
-            {totalResolved > 0 && (
-              <>
-                <span className="performance-widget-summary-item">Correctness: <strong>{accuracyPct}%</strong></span>
-                <span className="performance-widget-summary-item text-caption">({correct} of {totalResolved})</span>
-              </>
-            )}
-          </p>
+          <div className="performance-widget-header">
+            {title && <h2 className="performance-widget-title">{title}</h2>}
+            <span className="performance-widget-summary-inline">
+              {totalResolved > 0 ? (
+                <>Accuracy <strong>{accuracyPct}%</strong> ({correct} of {totalResolved})</>
+              ) : (
+                <>Accuracy —</>
+              )}
+            </span>
+          </div>
           {points.length > 0 ? (
             <div className="chart-placeholder performance-widget-chart" style={{ minHeight: 200 }}>
               <ResponsiveContainer width="100%" height={200}>

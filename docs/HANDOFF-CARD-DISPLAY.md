@@ -85,7 +85,7 @@
 
 ## Sort and filter
 
-**Layout:** Predictions tab: the **card container** (predictions-pane) contains **Sort & filter** at the top (above the first row of cards), with no border; then **Cards** (grouped by chosen sort). Below the pane: **Manual Prediction** (single-row widget: label left, ticker + timeframe + Predict; extra margin above) → **Footer**.
+**Layout:** Predictions tab: the **card container** (predictions-pane) contains **Sort & filter** at the top (no border), then **Cards** (grouped by chosen sort). Below the pane: **Manual Prediction** (single-row widget: label left, ticker + timeframe + Predict; extra margin above) → **Footer**.
 
 **Sort (one active):** "Sort by" controls how cards are grouped. The chosen dimension becomes the **collapsible section headers**: **Ticker** (one section per symbol), **Days left** (buckets: 0–7, 8–14, 15–30, 31+ **trading** days), **Timeframe** (1 d, 1 wk, 2 wk, 1 mo, 2 mo, 3 mo), **Confidence** (10% buckets high-first: 90–100%, 80–90%, …). Within each group: order by **effective** trading days left ↑ then confidence ↓. **Resolved** predictions (✓/✗) count as **0 trading days left** for grouping and ordering so they appear first; backend sends `Days remaining = 0` for resolved, and frontend `getEffectiveDaysRemaining()` treats Result ✓/✗ as 0. Default sort = Ticker.
 
@@ -95,7 +95,7 @@
 
 ## Expand all / Collapse all
 
-- Single button in the footer; label is “Expand all” or “Collapse all” depending on state. Toggles all group rows open/closed (groups = current sort dimension). Default is all rows expanded.
+- Single button in the **sort/filter pane** (not in the footer); label is “Expand all” or “Collapse all” depending on state. Toggles all group rows open/closed (groups = current sort dimension). Default is all rows expanded.
 
 ---
 

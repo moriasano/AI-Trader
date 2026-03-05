@@ -210,8 +210,8 @@ export default function App() {
         <>
           <div className="performance-widget-wrapper">
             <div className="performance-widget-card">
-              <h2 className="performance-widget-label">Performance</h2>
               <PerformanceWidget
+                title="Performance"
                 scope="all"
                 onOpenAnalytics={() => setAnalyticsScope("all")}
                 onNotify={notify}
@@ -279,8 +279,6 @@ export default function App() {
             onBackfill={handleBackfill}
             refreshing={refreshing}
             backfilling={backfilling}
-            expandCollapseLabel={rows.length > 0 ? (allExpanded ? "Collapse all" : "Expand all") : undefined}
-            onExpandCollapseAll={rows.length > 0 ? handleExpandCollapseAll : undefined}
           />
         </>
       )}

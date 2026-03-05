@@ -199,8 +199,8 @@ export function BestTradeTab({
     <div className="best-trade-tab">
       {/* 1. Performance: unified widget (tracked Best Trade accuracy) + link to full log */}
       <section className="best-trade-section best-trade-dashboard">
-        <h2 className="best-trade-section-title">Performance</h2>
         <PerformanceWidget
+          title="Performance"
           scope="best_trade"
           onOpenAnalytics={onOpenAnalytics}
           onNotify={onNotify}
